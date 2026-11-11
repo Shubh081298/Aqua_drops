@@ -1,0 +1,572 @@
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../providers/history_provider.dart';
+import '../../../models/history_entry_model.dart';
+import '../../../app_colors.dart';
+import '../../../app_constants.dart';
+
+const _kBg      = Color(0xFFF0F4F8);
+const _kShadow  = [
+  BoxShadow(color: Color(0x0A172B4D), blurRadius: 12, offset: Offset(0, 4)),
+  BoxShadow(color: Color(0x06172B4D), blurRadius:  4, offset: Offset(0, 1)),
+];
+
+class HistoryScreen extends ConsumerWidget {
+  const HistoryScreen({super.key, required this.deviceId});
+  final String deviceId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final range    = ref.watch(historyRangeProvider);
+    final histAsync = ref.watch(
+        deviceHistoryProvider((deviceId: deviceId, range: range)));
+
+    return Container(
+      color: _kBg,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          // Header + range picker
+          Row(children: [
+            const Text('History', style: TextStyle(fontSize: 20,
+                fontWeight: FontWeight.w800, color: AppColors.textPrimary,
+                letterSpacing: -0.4)),
+            const Spacer(),
+            _RangePicker(
+              selected: range,
+              onChanged: (r) {
+                ref.read(historyRangeProvider.notifier).state = r;
+                ref.invalidate(deviceHistoryProvider);
+              },
+            ),
+          ]),
+          const SizedBox(height: 14),
+
+          histAsync.when(
+            loading: () => const SizedBox(height: 300,
+                child: Center(child: CircularProgressIndicator(
+                    color: AppColors.primary))),
+            error: (e, _) => _ErrorCard(message: e.toString()),
+            data: (entries) => entries.isEmpty
+                ? _EmptyCard(range: range)
+                : _HistoryContent(entries: entries, range: range),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Range picker ──────────────────────────────────────────────────────────────
+class _RangePicker extends StatelessWidget {
+  const _RangePicker({required this.selected, required this.onChanged});
+  final HistoryRange selected;
+  final ValueChanged<HistoryRange> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        boxShadow: _kShadow),
+    child: Row(mainAxisSize: MainAxisSize.min, children:
+        HistoryRange.values.map((r) {
+      final sel = r == selected;
+      return GestureDetector(
+        onTap: () => onChanged(r),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: sel ? AppColors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(r.label, style: TextStyle(
+              fontSize: 12, fontWeight: FontWeight.w700,
+              color: sel ? Colors.white : AppColors.textSecondary)),
+        ),
+      );
+    }).toList()),
+  );
+}
+
+// ── Main content ──────────────────────────────────────────────────────────────
+class _HistoryContent extends StatelessWidget {
+  const _HistoryContent({required this.entries, required this.range});
+  final List<HistoryEntryModel> entries;
+  final HistoryRange range;
+
+  @override
+  Widget build(BuildContext context) {
+    final validEntries = entries.where((e) => e.isValid).toList();
+    if (validEntries.isEmpty) return _EmptyCard(range: range);
+
+    final minLevel = validEntries.map((e) => e.waterLevelPercent).reduce(
+        (a, b) => a < b ? a : b);
+    final maxLevel = validEntries.map((e) => e.waterLevelPercent).reduce(
+        (a, b) => a > b ? a : b);
+    final avgLevel = validEntries.isEmpty ? 0
+        : (validEntries.map((e) => e.waterLevelPercent)
+            .reduce((a, b) => a + b) / validEntries.length).round();
+
+    final motorRuns = _countMotorRuns(entries);
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // Stat chips
+      Row(children: [
+        Expanded(child: _StatChip(label: 'Min Level', value: '$minLevel%',
+            color: AppColors.critical)),
+        const SizedBox(width: 10),
+        Expanded(child: _StatChip(label: 'Avg Level', value: '$avgLevel%',
+            color: AppColors.primary)),
+        const SizedBox(width: 10),
+        Expanded(child: _StatChip(label: 'Max Level', value: '$maxLevel%',
+            color: AppColors.success)),
+      ]),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: _StatChip(label: 'Readings', value: '${validEntries.length}',
+            color: AppColors.info)),
+        const SizedBox(width: 10),
+        Expanded(child: _StatChip(label: 'Motor Runs', value: '$motorRuns',
+            color: AppColors.warning)),
+        const SizedBox(width: 10),
+        Expanded(child: _StatChip(label: 'Period', value: range.label,
+            color: AppColors.textSecondary)),
+      ]),
+
+      const SizedBox(height: 14),
+
+      // Level chart card
+      _LevelChartCard(entries: validEntries, range: range),
+
+      const SizedBox(height: 14),
+
+      // Motor activity card
+      _MotorActivityCard(entries: entries),
+
+      const SizedBox(height: 14),
+
+      // Recent readings table
+      _ReadingsTable(entries: entries.reversed.take(50).toList()),
+    ]);
+  }
+
+  int _countMotorRuns(List<HistoryEntryModel> entries) {
+    int runs = 0;
+    bool wasRunning = false;
+    for (final e in entries) {
+      final running = e.motorState == AppConstants.motorRunning ||
+          e.motorState == AppConstants.motorRequested;
+      if (running && !wasRunning) runs++;
+      wasRunning = running;
+    }
+    return runs;
+  }
+}
+
+// ── Level chart ───────────────────────────────────────────────────────────────
+class _LevelChartCard extends StatelessWidget {
+  const _LevelChartCard({required this.entries, required this.range});
+  final List<HistoryEntryModel> entries;
+  final HistoryRange range;
+
+  @override
+  Widget build(BuildContext context) {
+    if (entries.isEmpty) return const SizedBox.shrink();
+
+    final first = entries.first.timestamp;
+    final spots = entries.asMap().entries.map((e) {
+      final mins = e.value.timestamp.difference(first).inMinutes.toDouble();
+      return FlSpot(mins, e.value.waterLevelPercent.toDouble());
+    }).toList();
+
+    return Container(
+      decoration: BoxDecoration(color: Colors.white,
+          borderRadius: BorderRadius.circular(16), boxShadow: _kShadow),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.show_chart_rounded, size: 14,
+              color: AppColors.textSecondary),
+          const SizedBox(width: 6),
+          const Text('WATER LEVEL TREND',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary, letterSpacing: 1.0)),
+        ]),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 180,
+          child: LineChart(LineChartData(
+            minY: 0, maxY: 100,
+            clipData: const FlClipData.all(),
+            gridData: FlGridData(
+              show: true,
+              drawVerticalLine: false,
+              horizontalInterval: 25,
+              getDrawingHorizontalLine: (_) =>
+                  const FlLine(color: Color(0xFFE2E8F0), strokeWidth: 1),
+            ),
+            borderData: FlBorderData(show: false),
+            titlesData: FlTitlesData(
+              leftTitles: AxisTitles(sideTitles: SideTitles(
+                showTitles: true, reservedSize: 32, interval: 25,
+                getTitlesWidget: (v, _) => Text('${v.toInt()}%',
+                    style: const TextStyle(fontSize: 9,
+                        color: AppColors.textSecondary)),
+              )),
+              bottomTitles: AxisTitles(sideTitles: SideTitles(
+                showTitles: true, reservedSize: 20,
+                getTitlesWidget: (v, _) {
+                  final dt = first.add(Duration(minutes: v.toInt()));
+                  return Text(_fmtAxis(dt, range),
+                      style: const TextStyle(fontSize: 8,
+                          color: AppColors.textSecondary));
+                },
+                interval: _axisInterval(range),
+              )),
+              rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false)),
+              topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false)),
+            ),
+            lineBarsData: [
+              LineChartBarData(
+                spots: spots,
+                isCurved: true, curveSmoothness: 0.3,
+                color: AppColors.primary, barWidth: 2.5,
+                dotData: const FlDotData(show: false),
+                belowBarData: BarAreaData(
+                  show: true,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                    colors: [
+                      AppColors.primary.withValues(alpha: 0.18),
+                      AppColors.primary.withValues(alpha: 0.02),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            lineTouchData: LineTouchData(
+              touchTooltipData: LineTouchTooltipData(
+                getTooltipColor: (_) => const Color(0xFF1E3A5F),
+                getTooltipItems: (spots) => spots.map((s) =>
+                    LineTooltipItem('${s.y.toInt()}%',
+                        const TextStyle(color: Colors.white,
+                            fontWeight: FontWeight.bold, fontSize: 12))).toList(),
+              ),
+            ),
+          )),
+        ),
+      ]),
+    );
+  }
+
+  double _axisInterval(HistoryRange r) => switch (r) {
+    HistoryRange.h24 => 180,   // every 3h in minutes
+    HistoryRange.d7  => 1440,  // every 1d in minutes
+    HistoryRange.d30 => 7200,  // every 5d in minutes
+  };
+
+  String _fmtAxis(DateTime dt, HistoryRange r) => switch (r) {
+    HistoryRange.h24 => '${dt.hour.toString().padLeft(2,'0')}:00',
+    HistoryRange.d7  => _kDays[dt.weekday % 7],
+    HistoryRange.d30 => '${dt.day}/${dt.month}',
+  };
+}
+
+const _kDays = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+// ── Motor activity bar chart ───────────────────────────────────────────────────
+class _MotorActivityCard extends StatelessWidget {
+  const _MotorActivityCard({required this.entries});
+  final List<HistoryEntryModel> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    // Group by hour: count how many readings had motor running
+    final Map<int, int> runningByHour = {};
+    final Map<int, int> totalByHour   = {};
+
+    for (final e in entries) {
+      final h = e.timestamp.hour;
+      totalByHour[h]   = (totalByHour[h]   ?? 0) + 1;
+      if (e.motorState == AppConstants.motorRunning ||
+          e.motorState == AppConstants.motorRequested) {
+        runningByHour[h] = (runningByHour[h] ?? 0) + 1;
+      }
+    }
+
+    final hours = List.generate(24, (i) => i);
+    final barGroups = hours.map((h) {
+      final total   = totalByHour[h]   ?? 0;
+      final running = runningByHour[h] ?? 0;
+      final pct = total == 0 ? 0.0 : (running / total * 100);
+      return BarChartGroupData(x: h, barRods: [
+        BarChartRodData(
+          toY: pct,
+          color: pct > 0 ? AppColors.success : AppColors.border,
+          width: 8, borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(3))),
+      ]);
+    }).toList();
+
+    return Container(
+      decoration: BoxDecoration(color: Colors.white,
+          borderRadius: BorderRadius.circular(16), boxShadow: _kShadow),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.electric_bolt_outlined, size: 14,
+              color: AppColors.textSecondary),
+          const SizedBox(width: 6),
+          const Text('MOTOR ACTIVITY BY HOUR',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary, letterSpacing: 1.0)),
+        ]),
+        const SizedBox(height: 4),
+        const Text('% of readings with motor running',
+            style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 100,
+          child: BarChart(BarChartData(
+            minY: 0, maxY: 100,
+            barGroups: barGroups,
+            gridData: const FlGridData(show: false),
+            borderData: FlBorderData(show: false),
+            titlesData: FlTitlesData(
+              bottomTitles: AxisTitles(sideTitles: SideTitles(
+                showTitles: true, reservedSize: 16,
+                getTitlesWidget: (v, _) {
+                  final h = v.toInt();
+                  if (h % 6 != 0) return const SizedBox.shrink();
+                  return Text('${h.toString().padLeft(2,"0")}h',
+                      style: const TextStyle(fontSize: 8,
+                          color: AppColors.textSecondary));
+                },
+              )),
+              leftTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false)),
+              rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false)),
+              topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false)),
+            ),
+            barTouchData: BarTouchData(
+              touchTooltipData: BarTouchTooltipData(
+                getTooltipColor: (_) => const Color(0xFF1E3A5F),
+                getTooltipItem: (g, _, r, _) =>
+                    BarTooltipItem('${g.x}:00\n${r.toY.toInt()}%',
+                        const TextStyle(color: Colors.white,
+                            fontSize: 11, fontWeight: FontWeight.bold)),
+              ),
+            ),
+          )),
+        ),
+      ]),
+    );
+  }
+}
+
+// ── Recent readings table ─────────────────────────────────────────────────────
+class _ReadingsTable extends StatelessWidget {
+  const _ReadingsTable({required this.entries});
+  final List<HistoryEntryModel> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(color: Colors.white,
+          borderRadius: BorderRadius.circular(16), boxShadow: _kShadow),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          child: Row(children: [
+            const Icon(Icons.format_list_bulleted, size: 14,
+                color: AppColors.textSecondary),
+            const SizedBox(width: 6),
+            const Text('RECENT READINGS',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary, letterSpacing: 1.0)),
+            const Spacer(),
+            Text('${entries.length} records',
+                style: const TextStyle(fontSize: 11,
+                    color: AppColors.textSecondary)),
+          ]),
+        ),
+        const Divider(height: 1, color: Color(0xFFE2E8F0)),
+
+        // Header row
+        Container(
+          color: const Color(0xFFF7FAFF),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(children: const [
+            Expanded(flex: 3, child: Text('Time',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary))),
+            Expanded(flex: 2, child: Text('Level',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary))),
+            Expanded(flex: 2, child: Text('Motor',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary))),
+            Expanded(flex: 2, child: Text('CT (A)',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary))),
+          ]),
+        ),
+        const Divider(height: 1, color: Color(0xFFE2E8F0)),
+
+        ...entries.take(30).map((e) => _ReadingRow(entry: e)),
+
+        if (entries.length > 30) ...[
+          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text('+${entries.length - 30} more readings',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 11,
+                    color: AppColors.textSecondary)),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+class _ReadingRow extends StatelessWidget {
+  const _ReadingRow({required this.entry});
+  final HistoryEntryModel entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final levelColor = entry.isValid
+        ? AppColors.forLevel(entry.waterLevelPercent)
+        : AppColors.textDisabled;
+    final motorColor = _motorColor(entry.motorState);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+      decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: Color(0xFFF0F4F8)))),
+      child: Row(children: [
+        Expanded(flex: 3, child: Text(_fmtTime(entry.timestamp),
+            style: const TextStyle(fontSize: 11,
+                color: AppColors.textSecondary))),
+        Expanded(flex: 2, child: Text(
+            entry.isValid ? '${entry.waterLevelPercent}%' : '—',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
+                color: levelColor))),
+        Expanded(flex: 2, child: Row(children: [
+          Container(width: 7, height: 7,
+              decoration: BoxDecoration(color: motorColor,
+                  shape: BoxShape.circle)),
+          const SizedBox(width: 5),
+          Text(_motorShort(entry.motorState),
+              style: TextStyle(fontSize: 11, color: motorColor,
+                  fontWeight: FontWeight.w600)),
+        ])),
+        Expanded(flex: 2, child: Text(
+            entry.motorCurrentAmps != null
+                ? entry.motorCurrentAmps!.toStringAsFixed(1)
+                : '—',
+            style: const TextStyle(fontSize: 11,
+                color: AppColors.textSecondary))),
+      ]),
+    );
+  }
+
+  Color _motorColor(String s) => switch (s) {
+    AppConstants.motorRunning   => AppColors.success,
+    AppConstants.motorRequested => AppColors.warning,
+    AppConstants.motorFault     => AppColors.critical,
+    AppConstants.motorCooldown  => AppColors.info,
+    _                           => AppColors.textDisabled,
+  };
+
+  String _motorShort(String s) => switch (s) {
+    AppConstants.motorRunning   => 'Run',
+    AppConstants.motorRequested => 'Start',
+    AppConstants.motorStopping  => 'Stop',
+    AppConstants.motorCooldown  => 'Cool',
+    AppConstants.motorFault     => 'Fault',
+    _                           => 'Idle',
+  };
+
+  String _fmtTime(DateTime dt) {
+    final now = DateTime.now();
+    if (now.difference(dt).inHours < 24) {
+      return '${dt.hour.toString().padLeft(2,'0')}:${dt.minute.toString().padLeft(2,'0')}';
+    }
+    return '${dt.day}/${dt.month} ${dt.hour.toString().padLeft(2,'0')}:${dt.minute.toString().padLeft(2,'0')}';
+  }
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+class _StatChip extends StatelessWidget {
+  const _StatChip({required this.label, required this.value,
+      required this.color});
+  final String label;
+  final String value;
+  final Color  color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(color: Colors.white,
+        borderRadius: BorderRadius.circular(12), boxShadow: _kShadow),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, style: const TextStyle(fontSize: 10,
+          fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+      const SizedBox(height: 2),
+      Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900,
+          color: color, letterSpacing: -0.5)),
+    ]),
+  );
+}
+
+class _EmptyCard extends StatelessWidget {
+  const _EmptyCard({required this.range});
+  final HistoryRange range;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(32),
+    decoration: BoxDecoration(color: Colors.white,
+        borderRadius: BorderRadius.circular(16), boxShadow: _kShadow),
+    child: Column(children: [
+      Container(padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.07),
+              shape: BoxShape.circle),
+          child: const Icon(Icons.show_chart_rounded, size: 36,
+              color: AppColors.primary)),
+      const SizedBox(height: 14),
+      const Text('No history yet', style: TextStyle(fontSize: 16,
+          fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+      const SizedBox(height: 6),
+      Text('Readings for the last ${range.label} will appear here once your hub starts logging.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+    ]),
+  );
+}
+
+class _ErrorCard extends StatelessWidget {
+  const _ErrorCard({required this.message});
+  final String message;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(color: Colors.white,
+        borderRadius: BorderRadius.circular(16), boxShadow: _kShadow),
+    child: Row(children: [
+      const Icon(Icons.error_outline_rounded, color: AppColors.critical),
+      const SizedBox(width: 12),
+      Expanded(child: Text(message,
+          style: const TextStyle(color: AppColors.critical))),
+    ]),
+  );
+}

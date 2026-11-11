@@ -9,6 +9,7 @@ import '../../../models/device_status_model.dart';
 import '../../../models/device_config_model.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
+import 'history_screen.dart';
 
 // ─── Shared style ─────────────────────────────────────────────────────────────
 const _kShadow = [
@@ -160,7 +161,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
               status.isOnline, src.id, config?.sourceName ?? ''),
           body: IndexedStack(index: _currentTab, children: [
             _homeTab(deviceId, status, config),
-            _comingSoonTab(Icons.show_chart_rounded, 'History'),
+            HistoryScreen(deviceId: deviceId),
             _comingSoonTab(Icons.notifications_active_outlined, 'Alerts'),
             _settingsTab(deviceId),
           ]),
