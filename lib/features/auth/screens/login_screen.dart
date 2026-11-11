@@ -244,8 +244,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                 setState(() => _obscure = !_obscure),
                           ),
                           validator: (v) {
-                            if (v == null || v.isEmpty)
+                            if (v == null || v.isEmpty) {
                               return 'Password is required';
+                            }
                             if (v.length < 6) return 'Minimum 6 characters';
                             return null;
                           },

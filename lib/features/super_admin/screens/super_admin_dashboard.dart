@@ -320,6 +320,11 @@ class _ActivityChartCard extends StatelessWidget {
 
     return _Card(
       title: 'Device Activity — Last 24 hrs',
+      footer: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        _Legend(color: _primary, label: 'Online'),
+        const SizedBox(width: 20),
+        _Legend(color: _warning, label: 'Offline'),
+      ]),
       child: SizedBox(
         height: 200,
         child: Padding(
@@ -348,11 +353,6 @@ class _ActivityChartCard extends StatelessWidget {
           )),
         ),
       ),
-      footer: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        _Legend(color: _primary, label: 'Online'),
-        const SizedBox(width: 20),
-        _Legend(color: _warning, label: 'Offline'),
-      ]),
     );
   }
 }
@@ -460,7 +460,7 @@ class _StatCard extends ConsumerWidget {
         value.when(
           data: (n) => Text('$n', style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: color)),
           loading: () => const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(strokeWidth: 2)),
-          error: (_, __) => const Text('—', style: TextStyle(fontSize: 28, color: _textGrey)),
+          error: (_, _) => const Text('—', style: TextStyle(fontSize: 28, color: _textGrey)),
         ),
       ]),
     );

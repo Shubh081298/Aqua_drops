@@ -106,7 +106,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
             }
             return ListView.separated(
               itemCount: owners.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (ctx, i) => _OwnerCard(
                 owner: owners[i],
                 onAddDevice: () => _showAddDeviceDialog(
@@ -547,7 +547,7 @@ class _Field extends StatelessWidget {
   const _Field({
     required this.ctrl, required this.label, required this.icon,
     this.required = false, this.keyboard = TextInputType.text,
-    this.hint, this.validator,
+    this.hint,
   });
   final TextEditingController ctrl;
   final String   label;
@@ -555,7 +555,6 @@ class _Field extends StatelessWidget {
   final bool     required;
   final TextInputType keyboard;
   final String?  hint;
-  final String? Function(String?)? validator;
 
   @override
   Widget build(BuildContext context) {
@@ -574,9 +573,9 @@ class _Field extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
       ),
-      validator: validator ??
-          (required ? (v) => (v == null || v.trim().isEmpty)
-              ? '$label is required' : null : null),
+      validator: required
+          ? (v) => (v == null || v.trim().isEmpty) ? '$label is required' : null
+          : null,
     );
   }
 }
