@@ -10,6 +10,7 @@ import '../../../models/device_config_model.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import 'history_screen.dart';
+import 'alerts_screen.dart';
 
 // ─── Shared style ─────────────────────────────────────────────────────────────
 const _kShadow = [
@@ -162,7 +163,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
           body: IndexedStack(index: _currentTab, children: [
             _homeTab(deviceId, status, config),
             HistoryScreen(deviceId: deviceId),
-            _comingSoonTab(Icons.notifications_active_outlined, 'Alerts'),
+            AlertsScreen(deviceId: deviceId),
             _settingsTab(deviceId),
           ]),
           bottomNavigationBar: _bottomNav(status.activeAlertCount),
@@ -421,19 +422,6 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
     ],
   );
 
-  Widget _comingSoonTab(IconData icon, String label) => Center(
-    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Container(padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.07),
-              shape: BoxShape.circle),
-          child: Icon(icon, size: 40, color: AppColors.primary)),
-      const SizedBox(height: 16),
-      Text('$label coming soon',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary)),
-    ]),
-  );
 
   // ── Helpers ───────────────────────────────────────────────────────────────
   String _motorLabel(String s, bool c) => switch (s) {

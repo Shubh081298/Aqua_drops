@@ -139,7 +139,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
 }
 
 // ── Owner Card ────────────────────────────────────────────────────────────────
-class _OwnerCard extends StatelessWidget {
+class _OwnerCard extends ConsumerWidget {
   const _OwnerCard({
     required this.owner,
     required this.onAddDevice,
@@ -150,15 +150,18 @@ class _OwnerCard extends StatelessWidget {
   final VoidCallback onToggleStatus;
 
   @override
-  Widget build(BuildContext context) {
-    final name   = owner['name']   as String? ?? 'Unknown';
-    final email  = owner['email']  as String? ?? '';
-    final phone  = owner['phone']  as String?;
-    final status = owner['status'] as String? ?? 'active';
-    final active = status == AppConstants.statusActive;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ownerId  = owner['id'] as String;
+    final name     = owner['name']   as String? ?? 'Unknown';
+    final email    = owner['email']  as String? ?? '';
+    final phone    = owner['phone']  as String?;
+    final status   = owner['status'] as String? ?? 'active';
+    final active   = status == AppConstants.statusActive;
     final initials = name.trim().split(' ')
         .where((s) => s.isNotEmpty).take(2)
         .map((s) => s[0].toUpperCase()).join();
+
+    final devicesAsync = ref.watch(ownerDevicesProvider(ownerId));
 
     return Container(
       decoration: BoxDecoration(
@@ -173,8 +176,8 @@ class _OwnerCard extends StatelessWidget {
       ),
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // Owner header row
         Row(children: [
-          // Avatar
           Container(width: 44, height: 44, decoration: BoxDecoration(
             color: AppColors.primary.withValues(alpha: 0.1),
             shape: BoxShape.circle,
@@ -191,7 +194,6 @@ class _OwnerCard extends StatelessWidget {
             if (phone != null) Text(phone, style: const TextStyle(fontSize: 12,
                 color: AppColors.textSecondary)),
           ])),
-          // Status badge
           GestureDetector(
             onTap: onToggleStatus,
             child: Container(
@@ -215,17 +217,18 @@ class _OwnerCard extends StatelessWidget {
         const SizedBox(height: 10),
         const Divider(height: 1, color: AppColors.border),
         const SizedBox(height: 10),
-        // UID copy
+
+        // UID + Add Device row
         Row(children: [
           const Icon(Icons.fingerprint, size: 14, color: AppColors.textSecondary),
           const SizedBox(width: 4),
-          Expanded(child: Text('UID: ${owner['id']}',
+          Expanded(child: Text('UID: $ownerId',
               style: const TextStyle(fontSize: 11, color: AppColors.textSecondary,
                   fontFamily: 'monospace'),
               overflow: TextOverflow.ellipsis)),
           InkWell(
             onTap: () {
-              Clipboard.setData(ClipboardData(text: owner['id'] as String));
+              Clipboard.setData(ClipboardData(text: ownerId));
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                 content: Text('UID copied'),
                 duration: Duration(seconds: 1),
@@ -236,7 +239,6 @@ class _OwnerCard extends StatelessWidget {
                 color: AppColors.textSecondary),
           ),
           const SizedBox(width: 10),
-          // Add device button
           TextButton.icon(
             style: TextButton.styleFrom(
               foregroundColor: AppColors.primary,
@@ -249,6 +251,77 @@ class _OwnerCard extends StatelessWidget {
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
           ),
         ]),
+
+        // Devices section
+        devicesAsync.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.only(top: 10),
+            child: LinearProgressIndicator(
+                color: AppColors.primary, minHeight: 2)),
+          error: (_, _) => const SizedBox.shrink(),
+          data: (devices) {
+            if (devices.isEmpty) return const SizedBox.shrink();
+            return Column(
+                crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const SizedBox(height: 10),
+              const Divider(height: 1, color: AppColors.border),
+              const SizedBox(height: 10),
+              Row(children: [
+                const Icon(Icons.devices_outlined, size: 12,
+                    color: AppColors.textSecondary),
+                const SizedBox(width: 5),
+                Text('DEVICES (${devices.length})',
+                    style: const TextStyle(fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textSecondary, letterSpacing: 0.8)),
+              ]),
+              const SizedBox(height: 8),
+              ...devices.map((d) => _DeviceRow(device: d)),
+            ]);
+          },
+        ),
+      ]),
+    );
+  }
+}
+
+// ── Device row (inside owner card) ───────────────────────────────────────────
+class _DeviceRow extends StatelessWidget {
+  const _DeviceRow({required this.device});
+  final Map<String, dynamic> device;
+
+  @override
+  Widget build(BuildContext context) {
+    final name     = device['deviceName'] as String? ?? 'Unnamed Device';
+    final location = device['location']   as String?;
+    final hwId     = device['hardwareId'] as String?;
+    final status   = device['status']     as String? ?? 'inactive';
+    final isActive = status == AppConstants.statusActive;
+    final color    = isActive ? AppColors.success : AppColors.textDisabled;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7FAFF),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(children: [
+        Container(width: 7, height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 8),
+        Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(name, style: const TextStyle(fontSize: 12,
+              fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          if (location != null && location.isNotEmpty)
+            Text(location, style: const TextStyle(fontSize: 11,
+                color: AppColors.textSecondary)),
+        ])),
+        if (hwId != null && hwId.isNotEmpty)
+          Text('HW: $hwId', style: const TextStyle(fontSize: 10,
+              color: AppColors.textSecondary, fontFamily: 'monospace')),
       ]),
     );
   }

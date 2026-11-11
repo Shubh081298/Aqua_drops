@@ -28,6 +28,15 @@ final activeAlertsProvider = StreamProvider<int>((ref) =>
       return total;
     }));
 
+/// Devices for a specific owner — used in the owner card expansion.
+final ownerDevicesProvider =
+    StreamProvider.family<List<Map<String, dynamic>>, String>((ref, ownerId) =>
+        _db.collection(AppConstants.colDevices)
+            .where('ownerId', isEqualTo: ownerId)
+            .snapshots()
+            .map((s) => s.docs
+                .map((d) => {'id': d.id, ...d.data()}).toList()));
+
 final allOwnersProvider = StreamProvider<List<Map<String, dynamic>>>((ref) =>
     _db.collection(AppConstants.colUsers)
         .where('role', isEqualTo: AppConstants.roleOwner)

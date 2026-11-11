@@ -1,48 +1,51 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../app_constants.dart';
 
 class AlertModel {
   const AlertModel({
-    required this.alertId,
+    required this.id,
     required this.deviceId,
-    required this.customerId,
     required this.alertType,
-    required this.severity,
-    required this.message,
     required this.status,
     required this.createdAt,
+    this.message,
     this.acknowledgedAt,
-    this.acknowledgedBy,
+    this.resolvedAt,
+    this.level,
+    this.motorAmps,
   });
 
-  final String    alertId;
+  final String    id;
   final String    deviceId;
-  final String    customerId;
   final String    alertType;
-  final String    severity;
-  final String    message;
   final String    status;
   final DateTime  createdAt;
+  final String?   message;
   final DateTime? acknowledgedAt;
-  final String?   acknowledgedBy;
+  final DateTime? resolvedAt;
+  final int?      level;
+  final double?   motorAmps;
 
-  bool get isActive    => status == 'active';
-  bool get isCritical  => severity == 'critical';
+  bool get isActive       => status == AppConstants.alertActive;
+  bool get isAcknowledged => status == AppConstants.alertAcknowledged;
+  bool get isResolved     => status == AppConstants.alertResolved;
 
   factory AlertModel.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> doc,
+    String deviceId,
   ) {
-    final d = doc.data()!;
+    final d = doc.data() ?? {};
     return AlertModel(
-      alertId:        doc.id,
-      deviceId:       d['deviceId']       as String,
-      customerId:     d['customerId']     as String,
-      alertType:      d['alertType']      as String,
-      severity:       d['severity']       as String? ?? 'warning',
-      message:        d['message']        as String? ?? '',
-      status:         d['status']         as String? ?? 'active',
-      createdAt:      (d['createdAt']     as Timestamp).toDate(),
-      acknowledgedAt: (d['acknowledgedAt']as Timestamp?)?.toDate(),
-      acknowledgedBy: d['acknowledgedBy'] as String?,
+      id:              doc.id,
+      deviceId:        deviceId,
+      alertType:       d['alertType']  as String? ?? 'unknown',
+      status:          d['status']     as String? ?? AppConstants.alertActive,
+      createdAt:       (d['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      message:         d['message']    as String?,
+      acknowledgedAt:  (d['acknowledgedAt'] as Timestamp?)?.toDate(),
+      resolvedAt:      (d['resolvedAt']     as Timestamp?)?.toDate(),
+      level:           (d['waterLevelPercent'] as num?)?.toInt(),
+      motorAmps:       (d['motorCurrentAmps'] as num?)?.toDouble(),
     );
   }
 }
