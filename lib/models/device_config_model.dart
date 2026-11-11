@@ -1,63 +1,78 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../app_constants.dart';
 
 class DeviceConfigModel {
   const DeviceConfigModel({
+    required this.operatingMode,
     required this.minLevelPercent,
     required this.maxLevelPercent,
     required this.motorEnabled,
-    required this.inletTimeoutMinutes,
     required this.cooldownMinutes,
+    this.configVersion       = 1,
+    this.tankCapacityLitres  = 1000,
+    this.levelPercentages    = const [25, 50, 75, 100],
+    this.sourceType          = 'open_well',
+    this.sourceName          = '',
   });
 
-  final int  minLevelPercent;
-  final int  maxLevelPercent;
-  final bool motorEnabled;
-  final int  inletTimeoutMinutes;
-  final int  cooldownMinutes;
+  final String      operatingMode;
+  final int         minLevelPercent;   // motor-on threshold
+  final int         maxLevelPercent;   // motor-off threshold
+  final bool        motorEnabled;
+  final int         cooldownMinutes;
+  final int         configVersion;
+  final int         tankCapacityLitres;
+  final List<int>   levelPercentages;  // e.g. [25,50,75,100] or [20,50,100]
+  final String      sourceType;        // 'open_well' | 'ug_tank' | 'borewell' | …
+  final String      sourceName;
+
+  int get levelCount => levelPercentages.length;
+
+  bool get isAuto       => operatingMode == AppConstants.modeAuto;
+  bool get isManual     => operatingMode == AppConstants.modeManual;
+  bool get isStatusOnly => operatingMode == AppConstants.modeStatusOnly;
+
+  int volumeAtPercent(int pct) =>
+      (tankCapacityLitres * pct / 100).round();
 
   factory DeviceConfigModel.defaults() => const DeviceConfigModel(
-    minLevelPercent:     25,
-    maxLevelPercent:     100,
-    motorEnabled:        true,
-    inletTimeoutMinutes: 5,
-    cooldownMinutes:     10,
+    operatingMode:      AppConstants.modeAuto,
+    minLevelPercent:    AppConstants.defaultMinLevel,
+    maxLevelPercent:    AppConstants.defaultMaxLevel,
+    motorEnabled:       true,
+    cooldownMinutes:    AppConstants.defaultCooldownMin,
+    tankCapacityLitres: 1000,
+    levelPercentages:   [25, 50, 75, 100],
+    sourceType:         'open_well',
+    sourceName:         '',
   );
 
   factory DeviceConfigModel.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> doc,
   ) {
     final d = doc.data() ?? {};
-    return DeviceConfigModel(
-      minLevelPercent:     (d['minLevelPercent']      as num?)?.toInt() ?? 25,
-      maxLevelPercent:     (d['maxLevelPercent']      as num?)?.toInt() ?? 100,
-      motorEnabled:        d['motorEnabled']           as bool?          ?? true,
-      inletTimeoutMinutes: (d['inletTimeoutMinutes']  as num?)?.toInt() ?? 5,
-      cooldownMinutes:     (d['cooldownMinutes']       as num?)?.toInt() ?? 10,
-    );
-  }
 
-  Map<String, dynamic> toFirestore() => {
-    'minLevelPercent':     minLevelPercent,
-    'maxLevelPercent':     maxLevelPercent,
-    'motorEnabled':        motorEnabled,
-    'inletTimeoutMinutes': inletTimeoutMinutes,
-    'cooldownMinutes':     cooldownMinutes,
-    'updatedAt':           FieldValue.serverTimestamp(),
-  };
+    // Parse level percentages — fall back to count-based defaults
+    final rawLevels = d['levelPercentages'];
+    final List<int> levels;
+    if (rawLevels is List && rawLevels.isNotEmpty) {
+      levels = rawLevels.map((e) => (e as num).toInt()).toList();
+    } else {
+      final count = (d['levelCount'] as num?)?.toInt() ?? 4;
+      levels = count == 3 ? [20, 50, 100] : [25, 50, 75, 100];
+    }
 
-  DeviceConfigModel copyWith({
-    int?  minLevelPercent,
-    int?  maxLevelPercent,
-    bool? motorEnabled,
-    int?  inletTimeoutMinutes,
-    int?  cooldownMinutes,
-  }) {
     return DeviceConfigModel(
-      minLevelPercent:     minLevelPercent     ?? this.minLevelPercent,
-      maxLevelPercent:     maxLevelPercent     ?? this.maxLevelPercent,
-      motorEnabled:        motorEnabled        ?? this.motorEnabled,
-      inletTimeoutMinutes: inletTimeoutMinutes ?? this.inletTimeoutMinutes,
-      cooldownMinutes:     cooldownMinutes     ?? this.cooldownMinutes,
+      operatingMode:      d['operatingMode']       as String? ?? AppConstants.modeAuto,
+      minLevelPercent:    (d['minLevelPercent']    as num?)?.toInt() ?? 25,
+      maxLevelPercent:    (d['maxLevelPercent']    as num?)?.toInt() ?? 100,
+      motorEnabled:       d['motorEnabled']         as bool?   ?? true,
+      cooldownMinutes:    (d['cooldownMinutes']    as num?)?.toInt() ?? 10,
+      configVersion:      (d['configVersion']      as num?)?.toInt() ?? 1,
+      tankCapacityLitres: (d['tankCapacityLitres'] as num?)?.toInt() ?? 1000,
+      levelPercentages:   levels,
+      sourceType:         d['sourceType']           as String? ?? 'open_well',
+      sourceName:         d['sourceName']           as String? ?? '',
     );
   }
 }

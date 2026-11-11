@@ -4,72 +4,105 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../models/device_model.dart';
 import '../../../models/device_status_model.dart';
 import '../../../models/device_config_model.dart';
+import '../../../app_constants.dart';
 
-// Current logged-in user's device (first device found for their customer)
-final userDeviceProvider = StreamProvider<DeviceModel?>((ref) async* {
+final _db = FirebaseFirestore.instance;
+
+/// Current owner's first active device — query by ownerId directly (no customer lookup).
+final userDeviceProvider = StreamProvider<DeviceModel?>((ref) {
   final uid = FirebaseAuth.instance.currentUser?.uid;
-  if (uid == null) { yield null; return; }
-
-  final userDoc = await FirebaseFirestore.instance
-      .collection('users').doc(uid).get();
-  final customerId = userDoc.data()?['customerId'] as String?;
-  if (customerId == null) { yield null; return; }
-
-  yield* FirebaseFirestore.instance
-      .collection('devices')
-      .where('customerId', isEqualTo: customerId)
-      .where('status', isEqualTo: 'active')
+  if (uid == null) return Stream.value(null);
+  return _db
+      .collection(AppConstants.colDevices)
+      .where('ownerId', isEqualTo: uid)
+      .where('status',  isEqualTo: AppConstants.statusActive)
       .limit(1)
       .snapshots()
       .map((snap) => snap.docs.isEmpty
           ? null
-          : DeviceModel.fromFirestore(
-              snap.docs.first as DocumentSnapshot<Map<String, dynamic>>));
+          : DeviceModel.fromFirestore(snap.docs.first));
 });
 
-// Stream device status (live updates every 60s from hub)
+/// Live status — updated every 60s by hub.
 final deviceStatusProvider =
     StreamProvider.family<DeviceStatusModel?, String>((ref, deviceId) {
-  return FirebaseFirestore.instance
-      .collection('devices')
+  return _db
+      .collection(AppConstants.colDevices)
       .doc(deviceId)
-      .collection('status')
-      .doc('current')
+      .collection(AppConstants.colStatus)
+      .doc(AppConstants.docCurrent)
       .snapshots()
       .map((snap) => snap.exists
-          ? DeviceStatusModel.fromFirestore(
-              snap as DocumentSnapshot<Map<String, dynamic>>)
+          ? DeviceStatusModel.fromFirestore(snap)
           : null);
 });
 
-// Device config
+/// Device config — thresholds + operating mode + tank + levels + source.
 final deviceConfigProvider =
     StreamProvider.family<DeviceConfigModel, String>((ref, deviceId) {
-  return FirebaseFirestore.instance
-      .collection('devices')
+  return _db
+      .collection(AppConstants.colDevices)
       .doc(deviceId)
-      .collection('config')
-      .doc('settings')
+      .collection(AppConstants.colConfig)
+      .doc(AppConstants.docSettings)
       .snapshots()
       .map((snap) => snap.exists
-          ? DeviceConfigModel.fromFirestore(
-              snap as DocumentSnapshot<Map<String, dynamic>>)
+          ? DeviceConfigModel.fromFirestore(snap)
           : DeviceConfigModel.defaults());
 });
 
-// Motor command sender
-Future<void> sendMotorCommand(String deviceId, String command) async {
-  await FirebaseFirestore.instance
-      .collection('devices')
+/// Save full device config to Firestore.
+Future<void> saveDeviceConfig(String deviceId, {
+  required String   operatingMode,
+  required int      minLevelPercent,
+  required int      maxLevelPercent,
+  required bool     motorEnabled,
+  required int      cooldownMinutes,
+  int?              tankCapacityLitres,
+  List<int>?        levelPercentages,
+  String?           sourceType,
+  String?           sourceName,
+}) async {
+  final data = <String, dynamic>{
+    'operatingMode':   operatingMode,
+    'minLevelPercent': minLevelPercent,
+    'maxLevelPercent': maxLevelPercent,
+    'motorEnabled':    motorEnabled,
+    'cooldownMinutes': cooldownMinutes,
+    'configVersion':   FieldValue.increment(1),
+    'updatedAt':       FieldValue.serverTimestamp(),
+  };
+  if (tankCapacityLitres != null) data['tankCapacityLitres'] = tankCapacityLitres;
+  if (levelPercentages != null) {
+    data['levelPercentages'] = levelPercentages;
+    data['levelCount']       = levelPercentages.length;
+  }
+  if (sourceType != null) data['sourceType'] = sourceType;
+  if (sourceName != null) data['sourceName'] = sourceName;
+
+  await _db
+      .collection(AppConstants.colDevices)
       .doc(deviceId)
-      .collection('commands')
+      .collection(AppConstants.colConfig)
+      .doc(AppConstants.docSettings)
+      .set(data, SetOptions(merge: true));
+}
+
+/// Send a motor command.
+Future<String> sendMotorCommand(String deviceId, String commandType) async {
+  final uid = FirebaseAuth.instance.currentUser?.uid ?? 'unknown';
+  final ref = await _db
+      .collection(AppConstants.colDevices)
+      .doc(deviceId)
+      .collection(AppConstants.colCommands)
       .add({
-    'commandType':   command,
-    'requestedBy':   FirebaseAuth.instance.currentUser?.uid ?? 'unknown',
-    'requestedMode': 'manual',
-    'status':        'pending',
-    'createdAt':     FieldValue.serverTimestamp(),
-    'expiresAt':     Timestamp.fromDate(
-        DateTime.now().add(const Duration(minutes: 2))),
+    'commandType': commandType,
+    'requestedBy': uid,
+    'status':      AppConstants.cmdPending,
+    'createdAt':   FieldValue.serverTimestamp(),
+    'expiresAt':   Timestamp.fromDate(
+        DateTime.now().add(
+            const Duration(minutes: AppConstants.commandExpiryMin))),
   });
+  return ref.id;
 }

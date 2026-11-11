@@ -1,44 +1,150 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../app_constants.dart';
 
 final _db = FirebaseFirestore.instance;
 
-// Simplified — no composite index needed
-final totalCustomersProvider = StreamProvider<int>((ref) {
-  return _db
-      .collection('users')
-      .where('role', isEqualTo: 'customer_admin')
-      .snapshots()
-      .map((s) => s.size);
+final totalOwnersProvider = StreamProvider<int>((ref) =>
+    _db.collection(AppConstants.colUsers)
+        .where('role', isEqualTo: AppConstants.roleOwner)
+        .snapshots().map((s) => s.size));
+
+final totalDevicesProvider = StreamProvider<int>((ref) =>
+    _db.collection(AppConstants.colDevices).snapshots().map((s) => s.size));
+
+final onlineDevicesProvider = StreamProvider<int>((ref) =>
+    _db.collection(AppConstants.colDevices)
+        .where('hubStatus', isEqualTo: 'online')
+        .snapshots().map((s) => s.size));
+
+final activeAlertsProvider = StreamProvider<int>((ref) =>
+    _db.collection(AppConstants.colDevices).snapshots().asyncMap((snap) async {
+      int total = 0;
+      for (final doc in snap.docs) {
+        final s = await _db.collection(AppConstants.colDevices).doc(doc.id)
+            .collection(AppConstants.colStatus).doc(AppConstants.docCurrent).get();
+        total += (s.data()?['activeAlertCount'] as num?)?.toInt() ?? 0;
+      }
+      return total;
+    }));
+
+final allOwnersProvider = StreamProvider<List<Map<String, dynamic>>>((ref) =>
+    _db.collection(AppConstants.colUsers)
+        .where('role', isEqualTo: AppConstants.roleOwner)
+        .snapshots()
+        .map((s) => s.docs.map((d) => {'id': d.id, ...d.data()}).toList()));
+
+final ownerSearchProvider = StateProvider<String>((ref) => '');
+
+final filteredOwnersProvider =
+    Provider<AsyncValue<List<Map<String, dynamic>>>>((ref) {
+  final q  = ref.watch(ownerSearchProvider).toLowerCase();
+  final all = ref.watch(allOwnersProvider);
+  if (q.isEmpty) return all;
+  return all.whenData((list) => list.where((o) {
+    final name  = (o['name']  as String? ?? '').toLowerCase();
+    final email = (o['email'] as String? ?? '').toLowerCase();
+    return name.contains(q) || email.contains(q);
+  }).toList());
 });
 
-final totalDevicesProvider = StreamProvider<int>((ref) {
-  return _db.collection('tanks').snapshots().map((s) => s.size);
-});
+// ── Add Owner + Device notifier ──────────────────────────────────────────────
+final addOwnerProvider =
+    StateNotifierProvider<AddOwnerNotifier, AddOwnerState>((ref) =>
+        AddOwnerNotifier());
 
-final onlineDevicesProvider = StreamProvider<int>((ref) {
-  return _db
-      .collection('tanks')
-      .where('status', isEqualTo: 'online')
-      .snapshots()
-      .map((s) => s.size);
-});
+class AddOwnerState {
+  const AddOwnerState({this.isLoading = false, this.error, this.success = false});
+  final bool isLoading; final String? error; final bool success;
+  AddOwnerState copyWith({bool? isLoading, String? error, bool? success}) =>
+      AddOwnerState(
+        isLoading: isLoading ?? this.isLoading,
+        error: error,
+        success: success ?? this.success,
+      );
+}
 
-final activeAlertsProvider = StreamProvider<int>((ref) {
-  return _db
-      .collection('tanks')
-      .where('alert', isEqualTo: true)
-      .snapshots()
-      .map((s) => s.size);
-});
+class AddOwnerNotifier extends StateNotifier<AddOwnerState> {
+  AddOwnerNotifier() : super(const AddOwnerState());
 
-// No orderBy — avoids composite index requirement
-final recentCustomersProvider =
-    StreamProvider<List<Map<String, dynamic>>>((ref) {
-  return _db
-      .collection('users')
-      .where('role', isEqualTo: 'customer_admin')
-      .limit(10)
-      .snapshots()
-      .map((s) => s.docs.map((d) => {'id': d.id, ...d.data()}).toList());
-});
+  /// Creates a user doc with role=owner.
+  /// Firebase Auth account must be created separately (Firebase Console / Admin SDK).
+  Future<bool> addOwner({
+    required String uid,   // Firebase Auth UID — entered by super admin
+    required String name,
+    required String email,
+    String? phone,
+  }) async {
+    state = state.copyWith(isLoading: true, error: null, success: false);
+    try {
+      await _db.collection(AppConstants.colUsers).doc(uid).set({
+        'name':      name.trim(),
+        'email':     email.trim(),
+        'phone':     phone?.trim(),
+        'role':      AppConstants.roleOwner,
+        'status':    AppConstants.statusActive,
+        'language':  'en',
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      state = state.copyWith(isLoading: false, success: true);
+      return true;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+      return false;
+    }
+  }
+
+  /// Adds a device and assigns it to an owner.
+  Future<bool> addDevice({
+    required String ownerId,
+    required String deviceName,
+    required String location,
+    required String hardwareId,
+    required String operatingMode,
+    required int    minLevel,
+    required int    maxLevel,
+  }) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final ref = await _db.collection(AppConstants.colDevices).add({
+        'ownerId':    ownerId,
+        'deviceName': deviceName.trim(),
+        'location':   location.trim(),
+        'hardwareId': hardwareId.trim(),
+        'status':     AppConstants.statusActive,
+        'configVersion': 1,
+        'createdAt':  FieldValue.serverTimestamp(),
+        'updatedAt':  FieldValue.serverTimestamp(),
+      });
+      // Write default config
+      await ref.collection(AppConstants.colConfig)
+          .doc(AppConstants.docSettings).set({
+        'operatingMode':   operatingMode,
+        'minLevelPercent': minLevel,
+        'maxLevelPercent': maxLevel,
+        'motorEnabled':    true,
+        'cooldownMinutes': AppConstants.defaultCooldownMin,
+        'configVersion':   1,
+        'updatedAt':       FieldValue.serverTimestamp(),
+      });
+      state = state.copyWith(isLoading: false, success: true);
+      return true;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> toggleOwnerStatus(String uid, String current) async {
+    final next = current == AppConstants.statusActive
+        ? AppConstants.statusInactive : AppConstants.statusActive;
+    try {
+      await _db.collection(AppConstants.colUsers).doc(uid)
+          .update({'status': next, 'updatedAt': FieldValue.serverTimestamp()});
+      return true;
+    } catch (_) { return false; }
+  }
+
+  void reset() => state = const AddOwnerState();
+}
