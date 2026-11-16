@@ -8,7 +8,7 @@ import '../../../app_constants.dart';
 
 final _db = FirebaseFirestore.instance;
 
-/// Current owner's first active device — query by ownerId directly (no customer lookup).
+/// Current owner's first active device (used for single-device fallback).
 final userDeviceProvider = StreamProvider<DeviceModel?>((ref) {
   final uid = FirebaseAuth.instance.currentUser?.uid;
   if (uid == null) return Stream.value(null);
@@ -21,6 +21,25 @@ final userDeviceProvider = StreamProvider<DeviceModel?>((ref) {
       .map((snap) => snap.docs.isEmpty
           ? null
           : DeviceModel.fromFirestore(snap.docs.first));
+});
+
+/// All active devices for the current owner — sorted by name in Dart.
+final userDevicesProvider = StreamProvider<List<DeviceModel>>((ref) {
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  if (uid == null) return Stream.value([]);
+  return _db
+      .collection(AppConstants.colDevices)
+      .where('ownerId', isEqualTo: uid)
+      .where('status',  isEqualTo: AppConstants.statusActive)
+      .snapshots()
+      .map((snap) {
+        final list = snap.docs
+            .map((d) => DeviceModel.fromFirestore(d))
+            .toList();
+        list.sort((a, b) =>
+            a.deviceName.toLowerCase().compareTo(b.deviceName.toLowerCase()));
+        return list;
+      });
 });
 
 /// Live status — updated every 60s by hub.
@@ -62,6 +81,8 @@ Future<void> saveDeviceConfig(String deviceId, {
   List<int>?        levelPercentages,
   String?           sourceType,
   String?           sourceName,
+  bool?             ugTankEnabled,
+  int?              ugTankCapacityLitres,
 }) async {
   final data = <String, dynamic>{
     'operatingMode':   operatingMode,
@@ -72,13 +93,15 @@ Future<void> saveDeviceConfig(String deviceId, {
     'configVersion':   FieldValue.increment(1),
     'updatedAt':       FieldValue.serverTimestamp(),
   };
-  if (tankCapacityLitres != null) data['tankCapacityLitres'] = tankCapacityLitres;
+  if (tankCapacityLitres != null)    data['tankCapacityLitres']    = tankCapacityLitres;
   if (levelPercentages != null) {
     data['levelPercentages'] = levelPercentages;
     data['levelCount']       = levelPercentages.length;
   }
-  if (sourceType != null) data['sourceType'] = sourceType;
-  if (sourceName != null) data['sourceName'] = sourceName;
+  if (sourceType != null)            data['sourceType']            = sourceType;
+  if (sourceName != null)            data['sourceName']            = sourceName;
+  if (ugTankEnabled != null)         data['ugTankEnabled']         = ugTankEnabled;
+  if (ugTankCapacityLitres != null)  data['ugTankCapacityLitres']  = ugTankCapacityLitres;
 
   await _db
       .collection(AppConstants.colDevices)

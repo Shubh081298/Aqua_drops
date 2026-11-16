@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/auth/screens/splash_screen.dart';
 import 'features/super_admin/screens/super_admin_dashboard.dart';
-import 'features/user/screens/user_dashboard.dart';
+import 'features/user/screens/owner_home_screen.dart';
 import 'firebase_options.dart';
 import 'app_colors.dart';
 
@@ -32,7 +32,7 @@ class AquaDropsApp extends StatelessWidget {
         '/':            (_) => const SplashScreen(),
         '/login':       (_) => const LoginScreen(),
         '/super-admin': (_) => const SuperAdminDashboard(),
-        '/home':        (_) => const UserDashboard(),
+        '/home':        (_) => const OwnerHomeScreen(),
       },
     );
   }

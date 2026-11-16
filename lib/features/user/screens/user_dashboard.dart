@@ -52,7 +52,10 @@ String _fmtVol(int v) {
 // USER DASHBOARD
 // ═══════════════════════════════════════════════════════════════════════════════
 class UserDashboard extends ConsumerStatefulWidget {
-  const UserDashboard({super.key});
+  const UserDashboard({super.key, this.deviceId, this.deviceName});
+  /// When provided, skips the userDeviceProvider lookup.
+  final String? deviceId;
+  final String? deviceName;
   @override
   ConsumerState<UserDashboard> createState() => _UserDashboardState();
 }
@@ -87,6 +90,10 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
 
   @override
   Widget build(BuildContext context) {
+    // If launched with a specific device (from OwnerHomeScreen), skip lookup.
+    if (widget.deviceId != null) {
+      return _dashboardScaffold(widget.deviceId!, widget.deviceName ?? 'My Tank');
+    }
     final deviceAsync = ref.watch(userDeviceProvider);
     return Scaffold(
       backgroundColor: _kBg,
@@ -259,6 +266,12 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
           else
             _narrowLayout(status, config),
 
+          // Underground tank card (when enabled)
+          if (config != null && config.ugTankEnabled) ...[
+            const SizedBox(height: 14),
+            _UgTankCard(status: status, config: config),
+          ],
+
           const SizedBox(height: 14),
 
           // Motor control — always full width
@@ -270,12 +283,11 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
 
   // Desktop: tank left, status + sensors right
   Widget _wideLayout(DeviceStatusModel status, DeviceConfigModel? config) {
-    return IntrinsicHeight(child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SizedBox(width: 230,
-          child: _TankPanel(
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(width: 260,
+          child: _WaterSystemPanel(
               status: status, config: config,
-              fillAnim: _fillAnim, waveCtrl: _waveCtrl)),
+              fillAnim: _fillAnim, waveCtrl: _waveCtrl, flowCtrl: _flowCtrl)),
       const SizedBox(width: 14),
       Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -283,14 +295,14 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
         const SizedBox(height: 12),
         _inletSection(status),
       ])),
-    ]));
+    ]);
   }
 
   // Mobile: stacked
   Widget _narrowLayout(DeviceStatusModel status, DeviceConfigModel? config) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _TankPanel(status: status, config: config,
-          fillAnim: _fillAnim, waveCtrl: _waveCtrl),
+      _WaterSystemPanel(status: status, config: config,
+          fillAnim: _fillAnim, waveCtrl: _waveCtrl, flowCtrl: _flowCtrl),
       const SizedBox(height: 14),
       _statusGrid(status),
       const SizedBox(height: 14),
@@ -361,20 +373,14 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
         child: Row(children: const [
           Icon(Icons.sensors, size: 12, color: AppColors.textSecondary),
           SizedBox(width: 5),
-          Text('INLET SENSORS',
+          Text('INLET SENSOR',
               style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                   color: AppColors.textSecondary, letterSpacing: 1.0)),
         ]),
       ),
-      Row(children: [
-        Expanded(child: _InletSensorCard(
-          sensorId: 'S1', location: 'Tank Entry',
-          isFlowing: status.inletFlowDetected)),
-        const SizedBox(width: 10),
-        Expanded(child: _InletSensorCard(
-          sensorId: 'S2', location: 'Upstream (~20 cm)',
-          isFlowing: status.inletFlowDetected)),
-      ]),
+      _InletSensorCard(
+        sensorId: 'S1', location: 'Inlet',
+        isFlowing: status.inletFlowDetected),
     ]);
   }
 
@@ -459,19 +465,21 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// TANK PANEL (left column)
+// WATER SYSTEM PANEL — overhead tank + animated pipes + motor + source
 // ═══════════════════════════════════════════════════════════════════════════════
-class _TankPanel extends StatelessWidget {
-  const _TankPanel({
+class _WaterSystemPanel extends StatelessWidget {
+  const _WaterSystemPanel({
     required this.status,
     required this.config,
     required this.fillAnim,
     required this.waveCtrl,
+    required this.flowCtrl,
   });
   final DeviceStatusModel   status;
   final DeviceConfigModel?  config;
   final Animation<double>   fillAnim;
   final AnimationController waveCtrl;
+  final AnimationController flowCtrl;
 
   @override
   Widget build(BuildContext context) {
@@ -481,12 +489,17 @@ class _TankPanel extends StatelessWidget {
     final markers    = config != null
         ? config!.levelPercentages.where((p) => p < 100).toList()
         : const [25, 50, 75];
-    final volume     = config != null && isValid
-        ? config!.volumeAtPercent(level) : null;
+    final volume     = config != null && isValid ? config!.volumeAtPercent(level) : null;
     final capacity   = config?.tankCapacityLitres;
+    final src        = _srcDef(config?.sourceType ?? 'open_well');
+    final srcName    = (config?.sourceType == 'custom' &&
+            (config?.sourceName ?? '').isNotEmpty)
+        ? config!.sourceName : src.label;
+    final isRunning  = status.motorConfirmedRunning;
+    final motorColor = AppColors.forMotorState(status.motorState, isRunning);
 
     return _SaasCard(padding: EdgeInsets.zero, child: Column(children: [
-      // Header strip
+      // ── Header strip ──────────────────────────────────────────
       Container(
         padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
         decoration: BoxDecoration(
@@ -496,9 +509,9 @@ class _TankPanel extends StatelessWidget {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
         ),
         child: Row(children: [
-          const Icon(Icons.water_outlined, size: 13, color: Colors.white70),
+          Icon(src.icon, size: 13, color: Colors.white70),
           const SizedBox(width: 5),
-          const Text('WATER LEVEL',
+          const Text('WATER SYSTEM',
               style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                   color: Colors.white70, letterSpacing: 1.0)),
           const Spacer(),
@@ -511,21 +524,32 @@ class _TankPanel extends StatelessWidget {
         ]),
       ),
 
-      // Tank + info
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
         child: Column(children: [
-          // Tank
+          // ── OVERHEAD TANK label ───────────────────────────────
+          Row(mainAxisAlignment: MainAxisAlignment.start, children: const [
+            Icon(Icons.water_damage_outlined, size: 11,
+                color: AppColors.textSecondary),
+            SizedBox(width: 4),
+            Text('OVERHEAD TANK', style: TextStyle(fontSize: 9,
+                fontWeight: FontWeight.w700, color: AppColors.textSecondary,
+                letterSpacing: 0.8)),
+          ]),
+          const SizedBox(height: 8),
+
+          // ── Tank visual ───────────────────────────────────────
           AnimatedBuilder(
             animation: Listenable.merge([fillAnim, waveCtrl]),
             builder: (ctx, _) => SizedBox(
-              width: double.infinity, height: 220,
+              width: double.infinity, height: 170,
               child: CustomPaint(
                 painter: TankLevelPainter(
                   levelPercent:    level,
                   isValid:         isValid,
                   animValue:       fillAnim.value,
-                  wavePhase:       waveCtrl.value * 2 * math.pi,
+                  wavePhase:       isRunning
+                      ? waveCtrl.value * 2 * math.pi : 0.0,
                   levelMarkers:    markers,
                   motorOnPercent:  config?.isAuto == true
                       ? config!.minLevelPercent : null,
@@ -535,47 +559,117 @@ class _TankPanel extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
 
-          // Level %
-          Text(isValid ? '$level%' : '—',
-              style: TextStyle(fontSize: 54, fontWeight: FontWeight.w900,
-                  color: levelColor, height: 1.0, letterSpacing: -2)),
+          // ── Level % + volume ──────────────────────────────────
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(isValid ? '$level%' : '—',
+                style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900,
+                    color: levelColor, height: 1.0, letterSpacing: -2)),
+            if (volume != null && capacity != null && capacity > 0) ...[
+              const SizedBox(width: 10),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${_fmtVol(volume)} L',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
+                        color: levelColor.withValues(alpha: 0.8))),
+                Text('/ ${_fmtVol(capacity)} L',
+                    style: const TextStyle(fontSize: 11,
+                        color: AppColors.textSecondary)),
+              ]),
+            ],
+          ]),
 
-          // Volume in litres
-          if (volume != null && capacity != null && capacity > 0) ...[
-            const SizedBox(height: 2),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('${_fmtVol(volume)} L',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
-                      color: levelColor.withValues(alpha: 0.75))),
-              Text(' / ${_fmtVol(capacity)} L',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondary)),
-            ]),
-          ],
-
-          const SizedBox(height: 8),
-
-          // Level label chip
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            decoration: BoxDecoration(
-              color: levelColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: levelColor.withValues(alpha: 0.35))),
-            child: Text(_levelLabel(level, isValid),
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
-                    color: levelColor)),
-          ),
-          const SizedBox(height: 12),
-
-          // Configured level steps bar
+          const SizedBox(height: 6),
           _ConfiguredLevelBar(
             currentLevel: level,
             isValid: isValid,
             levels: config?.levelPercentages ?? [25, 50, 75, 100],
           ),
+
+          // ── Flow diagram: pipe → motor → pipe → source ────────
+          const SizedBox(height: 10),
+
+          // Pipe from tank outlet downward
+          AnimatedBuilder(
+            animation: flowCtrl,
+            builder: (ctx, _) => SizedBox(
+              width: 20, height: 26,
+              child: CustomPaint(
+                painter: _PipeFlowPainter(
+                    flowValue: flowCtrl.value, isFlowing: isRunning),
+              ),
+            ),
+          ),
+
+          // Motor node
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 400),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(
+              color: motorColor.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: motorColor.withValues(alpha: 0.3)),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                    color: motorColor.withValues(alpha: 0.14),
+                    shape: BoxShape.circle),
+                child: Icon(
+                  isRunning
+                      ? Icons.settings_outlined
+                      : Icons.power_settings_new_outlined,
+                  size: 16, color: motorColor),
+              ),
+              const SizedBox(width: 10),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('MOTOR / PUMP', style: TextStyle(
+                    fontSize: 9, fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary, letterSpacing: 0.5)),
+                Text(
+                  isRunning ? 'Running' : _motorStaticLabel(status.motorState),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
+                      color: motorColor)),
+              ]),
+            ]),
+          ),
+
+          // Pipe from source up to motor
+          AnimatedBuilder(
+            animation: flowCtrl,
+            builder: (ctx, _) => SizedBox(
+              width: 20, height: 26,
+              child: CustomPaint(
+                painter: _PipeFlowPainter(
+                    flowValue: flowCtrl.value, isFlowing: isRunning),
+              ),
+            ),
+          ),
+
+          // Water source node
+          Column(children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: src.color.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+                border: Border.all(
+                    color: src.color.withValues(alpha: 0.35), width: 1.5),
+              ),
+              child: Icon(src.icon, size: 24, color: src.color),
+            ),
+            const SizedBox(height: 4),
+            Text(srcName, style: TextStyle(fontSize: 11,
+                fontWeight: FontWeight.w700, color: src.color)),
+            const Text('Water Source', style: TextStyle(fontSize: 10,
+                color: AppColors.textSecondary)),
+            // Show UG tank level in source node when monitoring is enabled
+            if (config?.ugTankEnabled == true) ...[
+              const SizedBox(height: 5),
+              _UgLevelChip(status: status),
+            ],
+          ]),
         ]),
       ),
     ]));
@@ -589,15 +683,192 @@ class _TankPanel extends StatelessWidget {
     return '${diff.inDays}d ago';
   }
 
-  String _levelLabel(int pct, bool valid) {
-    if (!valid) return 'Invalid';
-    if (pct <= 0)   return 'Empty';
-    if (pct <= 20)  return 'Critical';
-    if (pct <= 40)  return 'Low';
-    if (pct <= 60)  return 'Half';
-    if (pct <= 80)  return 'Good';
-    if (pct <= 99)  return 'High';
-    return 'Full';
+  String _motorStaticLabel(String s) => switch (s) {
+    'idle'      => 'Idle',
+    'requested' => 'Starting…',
+    'running'   => 'Starting…',
+    'stopping'  => 'Stopping…',
+    'cooldown'  => 'Cooldown',
+    'fault'     => 'Fault',
+    _           => 'Standby',
+  };
+}
+
+// ── Pipe flow painter (animated dots moving upward when motor running) ─────────
+class _PipeFlowPainter extends CustomPainter {
+  const _PipeFlowPainter({required this.flowValue, required this.isFlowing});
+  final double flowValue;
+  final bool   isFlowing;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final h  = size.height;
+
+    // Pipe background
+    canvas.drawLine(
+      Offset(cx, 0), Offset(cx, h),
+      Paint()
+        ..color = AppColors.border
+        ..strokeWidth = 5
+        ..strokeCap = StrokeCap.round,
+    );
+
+    if (!isFlowing) return;
+
+    // Three animated segments moving upward
+    final dotPaint = Paint()
+      ..color = AppColors.secondary.withValues(alpha: 0.85)
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+
+    for (int i = 0; i < 3; i++) {
+      final phase  = (flowValue + i / 3.0) % 1.0;
+      final dotY   = h * (1.0 - phase);
+      final dotLen = h * 0.18;
+      canvas.drawLine(
+        Offset(cx, dotY.clamp(0.0, h)),
+        Offset(cx, (dotY - dotLen).clamp(0.0, h)),
+        dotPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PipeFlowPainter old) =>
+      old.flowValue != flowValue || old.isFlowing != isFlowing;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// UNDERGROUND TANK CARD
+// ═══════════════════════════════════════════════════════════════════════════════
+class _UgTankCard extends StatelessWidget {
+  const _UgTankCard({required this.status, required this.config});
+  final DeviceStatusModel  status;
+  final DeviceConfigModel  config;
+
+  @override
+  Widget build(BuildContext context) {
+    final level    = status.ugTankLevelPercent;
+    final isValid  = status.ugTankLevelValidity == AppConstants.levelValid;
+    final levelColor = AppColors.forLevel(level);
+    final volume   = isValid && config.ugTankCapacityLitres > 0
+        ? (config.ugTankCapacityLitres * level / 100).round() : null;
+
+    return _SaasCard(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        const Icon(Icons.storage_outlined, size: 14,
+            color: AppColors.textSecondary),
+        const SizedBox(width: 6),
+        const Text('UNDERGROUND TANK',
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary, letterSpacing: 1.0)),
+        const Spacer(),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: (isValid ? AppColors.success : AppColors.textDisabled)
+                .withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 6, height: 6,
+                decoration: BoxDecoration(
+                    color: isValid ? AppColors.success : AppColors.textDisabled,
+                    shape: BoxShape.circle)),
+            const SizedBox(width: 4),
+            Text(isValid ? 'Sensor OK' : 'No data',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600,
+                    color: isValid ? AppColors.success : AppColors.textDisabled)),
+          ]),
+        ),
+      ]),
+      const SizedBox(height: 10),
+      const Divider(height: 1, color: AppColors.border),
+      const SizedBox(height: 10),
+
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Text(isValid ? '$level%' : '—',
+            style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900,
+                color: levelColor, height: 1.0, letterSpacing: -2)),
+        if (volume != null) ...[
+          const SizedBox(width: 10),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${_fmtVol(volume)} L',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
+                      color: levelColor.withValues(alpha: 0.8))),
+              Text('/ ${_fmtVol(config.ugTankCapacityLitres)} L',
+                  style: const TextStyle(fontSize: 11,
+                      color: AppColors.textSecondary)),
+            ]),
+          ),
+        ],
+        const Spacer(),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+              color: levelColor.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8)),
+          child: Text(_levelLabel(level),
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                  color: levelColor)),
+        ),
+      ]),
+
+      const SizedBox(height: 10),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(5),
+        child: LinearProgressIndicator(
+          value: isValid ? level / 100.0 : 0,
+          backgroundColor: AppColors.border,
+          valueColor: AlwaysStoppedAnimation<Color>(levelColor),
+          minHeight: 10,
+        ),
+      ),
+      const SizedBox(height: 6),
+      Text('UG Storage — ${_fmtVol(config.ugTankCapacityLitres)} L capacity',
+          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+    ]));
+  }
+
+  String _levelLabel(int pct) => switch (pct) {
+    0        => 'Empty',
+    <= 25    => 'Low',
+    <= 50    => 'Half',
+    <= 75    => 'Good',
+    <= 99    => 'High',
+    _        => 'Full',
+  };
+}
+
+// ── UG level chip shown in source node ───────────────────────────────────────
+class _UgLevelChip extends StatelessWidget {
+  const _UgLevelChip({required this.status});
+  final DeviceStatusModel status;
+
+  @override
+  Widget build(BuildContext context) {
+    final ugValid = status.ugTankLevelValidity == AppConstants.levelValid;
+    final ugLevel = status.ugTankLevelPercent;
+    final color = ugValid ? AppColors.forLevel(ugLevel) : AppColors.textDisabled;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.storage, size: 10, color: color),
+        const SizedBox(width: 3),
+        Text(ugValid ? '$ugLevel%' : '—',
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                color: color)),
+      ]),
+    );
   }
 }
 
@@ -1156,6 +1427,10 @@ class _DeviceSettingsEditorState
   // Tank capacity
   late final TextEditingController _capacityCtrl;
 
+  // Underground tank
+  late bool _ugTankEnabled;
+  late final TextEditingController _ugCapacityCtrl;
+
   // Level configuration
   late List<int> _levelPercentages; // e.g. [25,50,75,100] or [20,50,100]
 
@@ -1173,6 +1448,8 @@ class _DeviceSettingsEditorState
   int get _capacityLitres   {
     return int.tryParse(_capacityCtrl.text.trim()) ?? 1000;
   }
+  int get _ugCapacityLitres =>
+      int.tryParse(_ugCapacityCtrl.text.trim()) ?? 2000;
 
   @override
   void initState() {
@@ -1181,6 +1458,8 @@ class _DeviceSettingsEditorState
     _customNameCtrl = TextEditingController(text: widget.config.sourceName);
     _capacityCtrl   = TextEditingController(
         text: widget.config.tankCapacityLitres.toString());
+    _ugCapacityCtrl = TextEditingController(
+        text: widget.config.ugTankCapacityLitres.toString());
   }
 
   void _initFromConfig(DeviceConfigModel c) {
@@ -1191,6 +1470,7 @@ class _DeviceSettingsEditorState
     _levelPercentages = List<int>.from(c.levelPercentages);
     _motorOnIdx       = _closestIdx(_levelPercentages, c.minLevelPercent);
     _motorOffIdx      = _closestIdx(_levelPercentages, c.maxLevelPercent);
+    _ugTankEnabled    = c.ugTankEnabled;
     // Ensure OFF > ON
     if (_motorOffIdx <= _motorOnIdx) {
       _motorOffIdx = (_motorOnIdx + 1).clamp(0, _levelCount - 1);
@@ -1213,8 +1493,9 @@ class _DeviceSettingsEditorState
     if (old.config != widget.config) {
       setState(() {
         _initFromConfig(widget.config);
-        _customNameCtrl.text = widget.config.sourceName;
-        _capacityCtrl.text   = widget.config.tankCapacityLitres.toString();
+        _customNameCtrl.text  = widget.config.sourceName;
+        _capacityCtrl.text    = widget.config.tankCapacityLitres.toString();
+        _ugCapacityCtrl.text  = widget.config.ugTankCapacityLitres.toString();
       });
     }
   }
@@ -1223,6 +1504,7 @@ class _DeviceSettingsEditorState
   void dispose() {
     _customNameCtrl.dispose();
     _capacityCtrl.dispose();
+    _ugCapacityCtrl.dispose();
     super.dispose();
   }
 
@@ -1254,15 +1536,17 @@ class _DeviceSettingsEditorState
     try {
       await saveDeviceConfig(
         widget.deviceId,
-        operatingMode:      _mode,
-        minLevelPercent:    _minLevel,
-        maxLevelPercent:    _maxLevel,
-        motorEnabled:       _motorEnabled,
-        cooldownMinutes:    _cooldown,
-        tankCapacityLitres: cap,
-        levelPercentages:   _levelPercentages,
-        sourceType:         _sourceType,
-        sourceName:         _customNameCtrl.text.trim(),
+        operatingMode:        _mode,
+        minLevelPercent:      _minLevel,
+        maxLevelPercent:      _maxLevel,
+        motorEnabled:         _motorEnabled,
+        cooldownMinutes:      _cooldown,
+        tankCapacityLitres:   cap,
+        levelPercentages:     _levelPercentages,
+        sourceType:           _sourceType,
+        sourceName:           _customNameCtrl.text.trim(),
+        ugTankEnabled:        _ugTankEnabled,
+        ugTankCapacityLitres: _ugCapacityLitres,
       );
       if (mounted) setState(() { _saving = false; _saved = true; });
       await Future.delayed(const Duration(seconds: 2));
@@ -1293,6 +1577,10 @@ class _DeviceSettingsEditorState
 
         // ── 2. Tank capacity ──────────────────────────────────────
         _tankCapacitySection(),
+        const SizedBox(height: 12),
+
+        // ── 3. Underground tank ───────────────────────────────────
+        _ugTankSection(),
         const SizedBox(height: 12),
 
         // ── 3. Level configuration ────────────────────────────────
@@ -1355,37 +1643,34 @@ class _DeviceSettingsEditorState
     const SizedBox(height: 12),
     const Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 14),
-    GridView.count(
-      crossAxisCount: 4,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisSpacing: 8,
-      mainAxisSpacing: 8,
-      childAspectRatio: 0.9,
-      children: _kSrcDefs.map((src) {
-        final sel = _sourceType == src.id;
-        return GestureDetector(
-          onTap: () => setState(() => _sourceType = src.id),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            decoration: BoxDecoration(
-              color: sel ? src.color.withValues(alpha: 0.08)
-                  : const Color(0xFFF7FAFF),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                  color: sel ? src.color : AppColors.border,
-                  width: sel ? 1.5 : 1)),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-              Icon(src.icon, size: 20, color: sel ? src.color : AppColors.textSecondary),
-              const SizedBox(height: 5),
-              Text(src.label, textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600,
-                      color: sel ? src.color : AppColors.textSecondary)),
-            ]),
-          ),
-        );
-      }).toList(),
+    DropdownButtonFormField<String>(
+      // ignore: deprecated_member_use
+      value: _sourceType,
+      decoration: InputDecoration(
+        labelText: 'Water Source Type',
+        prefixIcon: Icon(_srcDef(_sourceType).icon,
+            color: _srcDef(_sourceType).color, size: 20),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        filled: true,
+        fillColor: const Color(0xFFF7FAFF),
+      ),
+      borderRadius: BorderRadius.circular(12),
+      items: _kSrcDefs.map((src) => DropdownMenuItem(
+        value: src.id,
+        child: Row(children: [
+          Icon(src.icon, size: 16, color: src.color),
+          const SizedBox(width: 10),
+          Text(src.label, style: const TextStyle(
+              fontSize: 14, color: AppColors.textPrimary)),
+        ]),
+      )).toList(),
+      onChanged: (v) {
+        if (v != null) setState(() => _sourceType = v);
+      },
     ),
     if (_sourceType == 'custom') ...[
       const SizedBox(height: 14),
@@ -1465,6 +1750,65 @@ class _DeviceSettingsEditorState
           ]),
         ]),
       ),
+  ]));
+
+  // ── Underground tank ──────────────────────────────────────────────────────
+  Widget _ugTankSection() => _SaasCard(child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _secHeader(Icons.storage_outlined, 'UNDERGROUND TANK'),
+    const SizedBox(height: 12),
+    const Divider(height: 1, color: AppColors.border),
+    const SizedBox(height: 14),
+
+    // Enable / disable toggle
+    Row(children: [
+      const Icon(Icons.storage_outlined, size: 16, color: AppColors.textSecondary),
+      const SizedBox(width: 8),
+      const Expanded(child: Text('Enable UG tank monitoring',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary))),
+      Switch.adaptive(
+        value: _ugTankEnabled,
+        activeThumbColor: Colors.white,
+        activeTrackColor: AppColors.primary,
+        onChanged: (v) => setState(() => _ugTankEnabled = v),
+      ),
+    ]),
+
+    if (_ugTankEnabled) ...[
+      const SizedBox(height: 8),
+      Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+            color: const Color(0xFFF0F5FB),
+            borderRadius: BorderRadius.circular(8)),
+        child: Row(children: const [
+          Icon(Icons.info_outline, size: 14, color: AppColors.textSecondary),
+          SizedBox(width: 6),
+          Expanded(child: Text(
+            'Firmware: install Sensor 2 inside the underground tank.',
+            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          )),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      TextField(
+        controller: _ugCapacityCtrl,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: InputDecoration(
+          labelText: 'UG Tank Capacity',
+          suffixText: 'L',
+          hintText: '2000',
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
+          contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12, vertical: 12),
+        ),
+      ),
+    ],
   ]));
 
   // ── Level configuration ────────────────────────────────────────────────────

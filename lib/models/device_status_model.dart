@@ -14,6 +14,8 @@ class DeviceStatusModel {
     this.motorConfirmedRunning = false,
     this.rssi,
     this.lastSeenAt,
+    this.ugTankLevelPercent    = 0,
+    this.ugTankLevelValidity   = 'unknown',
   });
 
   final int     waterLevelPercent;
@@ -28,6 +30,8 @@ class DeviceStatusModel {
   final bool      motorConfirmedRunning;
   final int?      rssi;
   final DateTime? lastSeenAt;
+  final int       ugTankLevelPercent;
+  final String    ugTankLevelValidity;
 
   bool get isOnline => hubStatus == 'online';
 
@@ -63,6 +67,8 @@ class DeviceStatusModel {
       motorConfirmedRunning: d['motorConfirmedRunning'] as bool?   ?? false,
       rssi:                 (d['rssi']                  as num?)?.toInt(),
       lastSeenAt:           (d['lastSeenAt']            as Timestamp?)?.toDate(),
+      ugTankLevelPercent:   (d['ugTankLevelPercent']    as num?)?.toInt() ?? 0,
+      ugTankLevelValidity:   d['ugTankLevelValidity']   as String? ?? 'unknown',
     );
   }
 }

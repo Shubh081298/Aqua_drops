@@ -8,23 +8,27 @@ class DeviceConfigModel {
     required this.maxLevelPercent,
     required this.motorEnabled,
     required this.cooldownMinutes,
-    this.configVersion       = 1,
-    this.tankCapacityLitres  = 1000,
-    this.levelPercentages    = const [25, 50, 75, 100],
-    this.sourceType          = 'open_well',
-    this.sourceName          = '',
+    this.configVersion           = 1,
+    this.tankCapacityLitres      = 1000,
+    this.levelPercentages        = const [25, 50, 75, 100],
+    this.sourceType              = 'open_well',
+    this.sourceName              = '',
+    this.ugTankEnabled           = false,
+    this.ugTankCapacityLitres    = 2000,
   });
 
   final String      operatingMode;
-  final int         minLevelPercent;   // motor-on threshold
-  final int         maxLevelPercent;   // motor-off threshold
+  final int         minLevelPercent;        // motor-on threshold
+  final int         maxLevelPercent;        // motor-off threshold
   final bool        motorEnabled;
   final int         cooldownMinutes;
   final int         configVersion;
   final int         tankCapacityLitres;
-  final List<int>   levelPercentages;  // e.g. [25,50,75,100] or [20,50,100]
-  final String      sourceType;        // 'open_well' | 'ug_tank' | 'borewell' | …
+  final List<int>   levelPercentages;       // e.g. [25,50,75,100] or [20,50,100]
+  final String      sourceType;             // 'open_well' | 'ug_tank' | 'borewell' | …
   final String      sourceName;
+  final bool        ugTankEnabled;          // whether hub monitors underground tank
+  final int         ugTankCapacityLitres;   // underground tank capacity
 
   int get levelCount => levelPercentages.length;
 
@@ -36,15 +40,17 @@ class DeviceConfigModel {
       (tankCapacityLitres * pct / 100).round();
 
   factory DeviceConfigModel.defaults() => const DeviceConfigModel(
-    operatingMode:      AppConstants.modeAuto,
-    minLevelPercent:    AppConstants.defaultMinLevel,
-    maxLevelPercent:    AppConstants.defaultMaxLevel,
-    motorEnabled:       true,
-    cooldownMinutes:    AppConstants.defaultCooldownMin,
-    tankCapacityLitres: 1000,
-    levelPercentages:   [25, 50, 75, 100],
-    sourceType:         'open_well',
-    sourceName:         '',
+    operatingMode:         AppConstants.modeAuto,
+    minLevelPercent:       AppConstants.defaultMinLevel,
+    maxLevelPercent:       AppConstants.defaultMaxLevel,
+    motorEnabled:          true,
+    cooldownMinutes:       AppConstants.defaultCooldownMin,
+    tankCapacityLitres:    1000,
+    levelPercentages:      [25, 50, 75, 100],
+    sourceType:            'open_well',
+    sourceName:            '',
+    ugTankEnabled:         false,
+    ugTankCapacityLitres:  2000,
   );
 
   factory DeviceConfigModel.fromFirestore(
@@ -71,8 +77,10 @@ class DeviceConfigModel {
       configVersion:      (d['configVersion']      as num?)?.toInt() ?? 1,
       tankCapacityLitres: (d['tankCapacityLitres'] as num?)?.toInt() ?? 1000,
       levelPercentages:   levels,
-      sourceType:         d['sourceType']           as String? ?? 'open_well',
-      sourceName:         d['sourceName']           as String? ?? '',
+      sourceType:            d['sourceType']              as String? ?? 'open_well',
+      sourceName:            d['sourceName']              as String? ?? '',
+      ugTankEnabled:         d['ugTankEnabled']           as bool?   ?? false,
+      ugTankCapacityLitres:  (d['ugTankCapacityLitres']  as num?)?.toInt() ?? 2000,
     );
   }
 }
