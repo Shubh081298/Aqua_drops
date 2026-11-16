@@ -6,6 +6,7 @@ import '../../../models/device_model.dart';
 import '../../../models/device_status_model.dart';
 import '../../../models/device_config_model.dart';
 import '../../../models/history_entry_model.dart';
+import '../../../models/motor_log_model.dart';
 import '../../../app_constants.dart';
 
 final _db = FirebaseFirestore.instance;
@@ -85,6 +86,9 @@ Future<void> saveDeviceConfig(String deviceId, {
   String?           sourceName,
   bool?             ugTankEnabled,
   int?              ugTankCapacityLitres,
+  int?              alertLowLevelPct,
+  double?           alertMotorOverloadAmps,
+  int?              alertOfflineMinutes,
 }) async {
   final data = <String, dynamic>{
     'operatingMode':   operatingMode,
@@ -102,8 +106,11 @@ Future<void> saveDeviceConfig(String deviceId, {
   }
   if (sourceType != null)            data['sourceType']            = sourceType;
   if (sourceName != null)            data['sourceName']            = sourceName;
-  if (ugTankEnabled != null)         data['ugTankEnabled']         = ugTankEnabled;
-  if (ugTankCapacityLitres != null)  data['ugTankCapacityLitres']  = ugTankCapacityLitres;
+  if (ugTankEnabled != null)           data['ugTankEnabled']           = ugTankEnabled;
+  if (ugTankCapacityLitres != null)    data['ugTankCapacityLitres']    = ugTankCapacityLitres;
+  if (alertLowLevelPct != null)        data['alertLowLevelPct']        = alertLowLevelPct;
+  if (alertMotorOverloadAmps != null)  data['alertMotorOverloadAmps']  = alertMotorOverloadAmps;
+  if (alertOfflineMinutes != null)     data['alertOfflineMinutes']     = alertOfflineMinutes;
 
   await _db
       .collection(AppConstants.colDevices)
@@ -236,4 +243,22 @@ final deviceDailyStatsProvider =
     levelGainedPct:    levelGainedPct,
     lastMotorStartTime: lastStart,
   );
+});
+
+// ─── Motor logs ───────────────────────────────────────────────────────────────
+
+/// Last 30 motor-run records from the motorLogs sub-collection, newest first.
+final motorLogsProvider =
+    StreamProvider.family<List<MotorLogModel>, String>((ref, deviceId) {
+  return _db
+      .collection(AppConstants.colDevices)
+      .doc(deviceId)
+      .collection(AppConstants.colMotorLogs)
+      .orderBy('startedAt', descending: true)
+      .limit(30)
+      .snapshots()
+      .map((snap) => snap.docs
+          .map((d) => MotorLogModel.fromFirestore(
+              d as DocumentSnapshot<Map<String, dynamic>>))
+          .toList());
 });

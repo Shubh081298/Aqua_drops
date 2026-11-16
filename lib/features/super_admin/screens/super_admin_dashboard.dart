@@ -6,6 +6,7 @@ import '../../auth/repositories/auth_repository.dart';
 import '../providers/super_admin_providers.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
+import '../../user/providers/user_device_provider.dart';
 import 'owners_screen.dart';
 
 
@@ -101,8 +102,8 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
   Widget _body() => switch (_selectedIndex) {
     0 => const _DashboardTab(),
     1 => const OwnersScreen(),
+    2 => const _DevicesTab(),
     5 => _SettingsTab(onSignOut: _signOut),
-    
     _ => _ComingSoon(label: _navItems[_selectedIndex].label),
   };
 }
@@ -416,7 +417,14 @@ class _OwnerTable extends StatelessWidget {
                       child: Text(active ? 'Active' : 'Inactive', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: active ? _success : _critical)),
                     )),
                     SizedBox(width: 72, child: OutlinedButton(
-                      onPressed: () {},
+                      onPressed: () => showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.white,
+                        shape: const RoundedRectangleBorder(
+                            borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+                        builder: (_) => _OwnerDetailSheet(owner: c),
+                      ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: _primary,
                         side: const BorderSide(color: _primary),
@@ -437,6 +445,641 @@ class _OwnerTable extends StatelessWidget {
       ),
     );
   }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// OWNER DETAIL SHEET (from dashboard owner table "View" button)
+// ═══════════════════════════════════════════════════════════════════════════════
+class _OwnerDetailSheet extends ConsumerWidget {
+  const _OwnerDetailSheet({required this.owner});
+  final Map<String, dynamic> owner;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ownerId      = owner['id'] as String? ?? '';
+    final devicesAsync = ref.watch(ownerDevicesProvider(ownerId));
+    final active       = (owner['status'] as String? ?? 'active') == 'active';
+
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      maxChildSize: 0.9,
+      builder: (_, ctrl) => ListView(controller: ctrl, padding: const EdgeInsets.all(20), children: [
+        // Handle
+        Center(child: Container(width: 36, height: 4,
+            decoration: BoxDecoration(color: _border, borderRadius: BorderRadius.circular(2)))),
+        const SizedBox(height: 16),
+
+        // Owner header
+        Row(children: [
+          CircleAvatar(radius: 24, backgroundColor: _primary.withValues(alpha: 0.1),
+              child: Text((owner['name'] as String? ?? '?')[0].toUpperCase(),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _primary))),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(owner['name'] as String? ?? 'Unknown',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _textDark)),
+            Text(owner['email'] as String? ?? '',
+                style: const TextStyle(fontSize: 13, color: _textGrey)),
+          ])),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+                color: active ? const Color(0xFFE8F8EF) : const Color(0xFFFFEBEB),
+                borderRadius: BorderRadius.circular(10)),
+            child: Text(active ? 'Active' : 'Inactive',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
+                    color: active ? _success : _critical)),
+          ),
+        ]),
+
+        if ((owner['phone'] as String? ?? '').isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            const Icon(Icons.phone_outlined, size: 14, color: _textGrey),
+            const SizedBox(width: 6),
+            Text(owner['phone'] as String, style: const TextStyle(fontSize: 13, color: _textGrey)),
+          ]),
+        ],
+
+        const SizedBox(height: 20),
+        const Text('Assigned Devices', style: TextStyle(fontSize: 14,
+            fontWeight: FontWeight.w700, color: _textDark)),
+        const SizedBox(height: 10),
+
+        devicesAsync.when(
+          loading: () => const Center(child: Padding(
+              padding: EdgeInsets.all(20), child: CircularProgressIndicator())),
+          error: (e, _) => Text('$e', style: const TextStyle(color: _critical)),
+          data: (devices) => devices.isEmpty
+              ? Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: _bg, borderRadius: BorderRadius.circular(10)),
+                  child: const Text('No devices assigned',
+                      style: TextStyle(color: _textGrey)))
+              : Column(children: devices.map((d) {
+                  final online = (d['hubStatus'] as String?) == 'online';
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: _border)),
+                    child: Row(children: [
+                      Container(padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                              color: _primary.withValues(alpha: 0.08), shape: BoxShape.circle),
+                          child: const Icon(Icons.water_drop_outlined, size: 15, color: _primary)),
+                      const SizedBox(width: 10),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(d['deviceName'] as String? ?? 'Device',
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _textDark)),
+                        if ((d['location'] as String? ?? '').isNotEmpty)
+                          Text(d['location'] as String,
+                              style: const TextStyle(fontSize: 11, color: _textGrey)),
+                      ])),
+                      Container(width: 8, height: 8,
+                          decoration: BoxDecoration(
+                              color: online ? _success : _warning, shape: BoxShape.circle)),
+                      const SizedBox(width: 4),
+                      Text(online ? 'Online' : 'Offline',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
+                              color: online ? _success : _warning)),
+                    ]),
+                  );
+                }).toList()),
+        ),
+      ]),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// DEVICES TAB
+// ═══════════════════════════════════════════════════════════════════════════════
+class _DevicesTab extends ConsumerStatefulWidget {
+  const _DevicesTab();
+  @override
+  ConsumerState<_DevicesTab> createState() => _DevicesTabState();
+}
+
+class _DevicesTabState extends ConsumerState<_DevicesTab> {
+  String _search = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final devicesAsync = ref.watch(allDevicesStreamProvider);
+    final ownersAsync  = ref.watch(allOwnersProvider);
+    final ownerMap = Map.fromEntries(
+        (ownersAsync.valueOrNull ?? [])
+            .map((o) => MapEntry(o['id'] as String, o['name'] as String? ?? '—')));
+
+    return Stack(children: [
+      SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // Header
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            const Text('Devices', style: TextStyle(fontSize: 20,
+                fontWeight: FontWeight.w700, color: _textDark)),
+            FilledButton.icon(
+              onPressed: () => showDialog(
+                context: context,
+                builder: (_) => _AddDeviceDialog(ownerMap: ownerMap),
+              ),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add Device'),
+              style: FilledButton.styleFrom(
+                  backgroundColor: _primary,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10)),
+            ),
+          ]),
+          const SizedBox(height: 14),
+
+          // Search
+          TextField(
+            onChanged: (v) => setState(() => _search = v.toLowerCase()),
+            decoration: InputDecoration(
+              hintText: 'Search by name, location or hardware ID…',
+              prefixIcon: const Icon(Icons.search, size: 20),
+              filled: true, fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: _border)),
+              enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: _border)),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          devicesAsync.when(
+            loading: () => const Center(child: Padding(
+                padding: EdgeInsets.all(40),
+                child: CircularProgressIndicator())),
+            error: (e, _) => Text('$e', style: const TextStyle(color: _critical)),
+            data: (devices) {
+              final filtered = _search.isEmpty ? devices : devices.where((d) {
+                final name = (d['deviceName'] as String? ?? '').toLowerCase();
+                final loc  = (d['location']   as String? ?? '').toLowerCase();
+                final hw   = (d['hardwareId'] as String? ?? '').toLowerCase();
+                return name.contains(_search) || loc.contains(_search) || hw.contains(_search);
+              }).toList();
+
+              if (filtered.isEmpty) {
+                return Center(child: Padding(
+                  padding: const EdgeInsets.all(40),
+                  child: Column(children: [
+                    Icon(Icons.devices_other_outlined, size: 48, color: Colors.grey[400]),
+                    const SizedBox(height: 12),
+                    Text(_search.isEmpty ? 'No devices yet — tap Add Device'
+                        : 'No devices match "$_search"',
+                        style: TextStyle(color: Colors.grey[600])),
+                  ]),
+                ));
+              }
+
+              return Container(
+                decoration: BoxDecoration(color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _border)),
+                child: Column(children: [
+                  // Table header
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(color: _bg,
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(12))),
+                    child: const Row(children: [
+                      Expanded(flex: 3, child: Text('Device',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textGrey))),
+                      Expanded(flex: 2, child: Text('Owner',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textGrey))),
+                      Expanded(flex: 2, child: Text('Location',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textGrey))),
+                      Expanded(flex: 2, child: Text('Status',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textGrey))),
+                      SizedBox(width: 72, child: Text('Actions',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textGrey))),
+                    ]),
+                  ),
+                  const Divider(height: 1, color: _border),
+                  ...filtered.asMap().entries.map((e) {
+                    final d      = e.value;
+                    final isLast = e.key == filtered.length - 1;
+                    return Column(children: [
+                      _DeviceRow(
+                        device: d,
+                        ownerName: ownerMap[d['ownerId'] as String? ?? ''] ?? '—',
+                      ),
+                      if (!isLast) const Divider(height: 1, color: _border),
+                    ]);
+                  }),
+                ]),
+              );
+            },
+          ),
+          const SizedBox(height: 80), // FAB clearance
+        ]),
+      ),
+    ]);
+  }
+}
+
+class _DeviceRow extends StatelessWidget {
+  const _DeviceRow({required this.device, required this.ownerName});
+  final Map<String, dynamic> device;
+  final String ownerName;
+
+  @override
+  Widget build(BuildContext context) {
+    final online  = (device['hubStatus'] as String?) == 'online';
+    final active  = (device['status'] as String? ?? 'active') == 'active';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(children: [
+        // Device name + hardware ID
+        Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(device['deviceName'] as String? ?? 'Device',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _textDark),
+              overflow: TextOverflow.ellipsis),
+          if ((device['hardwareId'] as String? ?? '').isNotEmpty)
+            Text(device['hardwareId'] as String,
+                style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: _textGrey),
+                overflow: TextOverflow.ellipsis),
+        ])),
+        // Owner
+        Expanded(flex: 2, child: Text(ownerName,
+            style: const TextStyle(fontSize: 12, color: _textGrey),
+            overflow: TextOverflow.ellipsis)),
+        // Location
+        Expanded(flex: 2, child: Text(
+            (device['location'] as String? ?? '—').isEmpty
+                ? '—' : device['location'] as String,
+            style: const TextStyle(fontSize: 12, color: _textGrey),
+            overflow: TextOverflow.ellipsis)),
+        // Status
+        Expanded(flex: 2, child: Row(children: [
+          Container(width: 7, height: 7, decoration: BoxDecoration(
+              color: !active ? _warning : online ? _success : const Color(0xFFCBD5E1),
+              shape: BoxShape.circle)),
+          const SizedBox(width: 5),
+          Text(!active ? 'Inactive' : online ? 'Online' : 'Offline',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
+                  color: !active ? _warning : online ? _success : _textGrey)),
+        ])),
+        // Action
+        SizedBox(width: 72, child: OutlinedButton(
+          onPressed: () => showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.white,
+            shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+            builder: (_) => _DeviceDetailSheet(device: device, ownerName: ownerName),
+          ),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _primary,
+            side: const BorderSide(color: _primary),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            textStyle: const TextStyle(fontSize: 12),
+          ),
+          child: const Text('View'),
+        )),
+      ]),
+    );
+  }
+}
+
+// ── Device detail sheet ────────────────────────────────────────────────────────
+class _DeviceDetailSheet extends ConsumerWidget {
+  const _DeviceDetailSheet({required this.device, required this.ownerName});
+  final Map<String, dynamic> device;
+  final String ownerName;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final deviceId = device['id'] as String? ?? '';
+    final statusAsync = ref.watch(deviceStatusProvider(deviceId));
+    final online  = (device['hubStatus'] as String?) == 'online';
+    final active  = (device['status'] as String? ?? 'active') == 'active';
+
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.55,
+      maxChildSize: 0.85,
+      builder: (_, ctrl) => ListView(controller: ctrl, padding: const EdgeInsets.all(20), children: [
+        // Handle
+        Center(child: Container(width: 36, height: 4,
+            decoration: BoxDecoration(color: _border, borderRadius: BorderRadius.circular(2)))),
+        const SizedBox(height: 16),
+
+        // Device name + status
+        Row(children: [
+          Container(padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                  color: _primary.withValues(alpha: 0.08), shape: BoxShape.circle),
+              child: const Icon(Icons.water_drop_outlined, size: 22, color: _primary)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(device['deviceName'] as String? ?? 'Device',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _textDark)),
+            if ((device['location'] as String? ?? '').isNotEmpty)
+              Row(children: [
+                const Icon(Icons.location_on_outlined, size: 12, color: _textGrey),
+                const SizedBox(width: 3),
+                Text(device['location'] as String,
+                    style: const TextStyle(fontSize: 12, color: _textGrey)),
+              ]),
+          ])),
+          _StatusPill(online: online, active: active),
+        ]),
+
+        const SizedBox(height: 16),
+        const Divider(color: _border),
+        const SizedBox(height: 12),
+
+        // Info rows
+        _InfoRow(label: 'Owner',       value: ownerName),
+        _InfoRow(label: 'Hardware ID', value: (device['hardwareId'] as String? ?? '').isEmpty
+            ? 'Not set' : device['hardwareId'] as String, mono: true),
+        _InfoRow(label: 'Device ID',   value: deviceId, mono: true),
+
+        // Live status
+        const SizedBox(height: 14),
+        const Text('Live Status', style: TextStyle(fontSize: 13,
+            fontWeight: FontWeight.w700, color: _textDark)),
+        const SizedBox(height: 8),
+        statusAsync.when(
+          loading: () => const SizedBox(height: 40,
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
+          error: (_, _) => const Text('Could not load status',
+              style: TextStyle(color: _textGrey, fontSize: 12)),
+          data: (s) => s == null
+              ? const Text('No data yet', style: TextStyle(color: _textGrey, fontSize: 12))
+              : Row(children: [
+                  _MiniInfoTile(label: 'Level',
+                      value: s.levelValidity == 'valid'
+                          ? '${s.waterLevelPercent}%' : '—',
+                      color: AppColors.forLevel(s.waterLevelPercent)),
+                  const SizedBox(width: 10),
+                  _MiniInfoTile(label: 'Motor',
+                      value: s.motorState,
+                      color: AppColors.forMotorState(s.motorState, s.motorConfirmedRunning)),
+                  const SizedBox(width: 10),
+                  _MiniInfoTile(label: 'Last seen',
+                      value: s.lastSeenAt != null ? _ago(s.lastSeenAt!) : '—',
+                      color: _textGrey),
+                ]),
+        ),
+
+        const SizedBox(height: 20),
+        // Toggle active/inactive
+        OutlinedButton.icon(
+          onPressed: () async {
+            final cur = device['status'] as String? ?? AppConstants.statusActive;
+            await toggleDeviceStatus(deviceId, cur);
+            if (context.mounted) Navigator.pop(context);
+          },
+          icon: Icon(active ? Icons.pause_circle_outline : Icons.play_circle_outline, size: 18),
+          label: Text(active ? 'Deactivate Device' : 'Activate Device'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: active ? _warning : _success,
+            side: BorderSide(color: active ? _warning : _success),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  String _ago(DateTime dt) {
+    final diff = DateTime.now().difference(dt);
+    if (diff.inSeconds < 60) return 'just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours   < 24) return '${diff.inHours}h ago';
+    return '${diff.inDays}d ago';
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.online, required this.active});
+  final bool online, active;
+  @override
+  Widget build(BuildContext context) {
+    final color = !active ? _warning : online ? _success : const Color(0xFF94A3B8);
+    final label = !active ? 'Inactive' : online ? 'Online' : 'Offline';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withValues(alpha: 0.4))),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 7, height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 5),
+        Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color)),
+      ]),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.value, this.mono = false});
+  final String label, value;
+  final bool mono;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Row(children: [
+      SizedBox(width: 100, child: Text(label,
+          style: const TextStyle(fontSize: 12, color: _textGrey))),
+      Expanded(child: Text(value,
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textDark,
+              fontFamily: mono ? 'monospace' : null),
+          overflow: TextOverflow.ellipsis)),
+    ]),
+  );
+}
+
+class _MiniInfoTile extends StatelessWidget {
+  const _MiniInfoTile({required this.label, required this.value, required this.color});
+  final String label, value;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Expanded(child: Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(8)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, style: const TextStyle(fontSize: 10, color: _textGrey)),
+      const SizedBox(height: 2),
+      Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color),
+          overflow: TextOverflow.ellipsis),
+    ]),
+  ));
+}
+
+// ── Add Device Dialog ──────────────────────────────────────────────────────────
+class _AddDeviceDialog extends ConsumerStatefulWidget {
+  const _AddDeviceDialog({required this.ownerMap});
+  final Map<String, String> ownerMap;
+  @override
+  ConsumerState<_AddDeviceDialog> createState() => _AddDeviceDialogState();
+}
+
+class _AddDeviceDialogState extends ConsumerState<_AddDeviceDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameCtrl = TextEditingController();
+  final _hwCtrl   = TextEditingController();
+  final _locCtrl  = TextEditingController();
+  String? _ownerId;
+  String _mode = AppConstants.modeAuto;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose(); _hwCtrl.dispose(); _locCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_ownerId == null) {
+      setState(() => _error = 'Please select an owner');
+      return;
+    }
+    setState(() { _saving = true; _error = null; });
+    final ok = await ref.read(addOwnerProvider.notifier).addDevice(
+      ownerId:        _ownerId!,
+      deviceName:     _nameCtrl.text.trim(),
+      location:       _locCtrl.text.trim(),
+      hardwareId:     _hwCtrl.text.trim(),
+      operatingMode:  _mode,
+      minLevel:       AppConstants.defaultMinLevel,
+      maxLevel:       AppConstants.defaultMaxLevel,
+    );
+    if (!mounted) return;
+    if (ok) {
+      Navigator.pop(context);
+    } else {
+      setState(() {
+        _saving = false;
+        _error  = ref.read(addOwnerProvider).error ?? 'Unknown error';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Form(
+          key: _formKey,
+          child: Column(mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // Header
+            Row(children: [
+              Container(padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: _primary.withValues(alpha: 0.08), shape: BoxShape.circle),
+                  child: const Icon(Icons.add_circle_outline, color: _primary, size: 20)),
+              const SizedBox(width: 10),
+              const Text('Add New Device', style: TextStyle(fontSize: 17,
+                  fontWeight: FontWeight.w700, color: _textDark)),
+              const Spacer(),
+              IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(context)),
+            ]),
+            const SizedBox(height: 20),
+
+            // Device name
+            TextFormField(
+              controller: _nameCtrl,
+              decoration: _inputDec('Device Name', Icons.water_drop_outlined),
+              validator: (v) => (v?.trim().isEmpty ?? true) ? 'Required' : null,
+            ),
+            const SizedBox(height: 12),
+
+            // Hardware ID
+            TextFormField(
+              controller: _hwCtrl,
+              decoration: _inputDec('Hardware / Chip ID', Icons.memory_outlined),
+              validator: (v) => (v?.trim().isEmpty ?? true) ? 'Required' : null,
+            ),
+            const SizedBox(height: 12),
+
+            // Location
+            TextFormField(
+              controller: _locCtrl,
+              decoration: _inputDec('Location (optional)', Icons.location_on_outlined),
+            ),
+            const SizedBox(height: 12),
+
+            // Owner dropdown
+            DropdownButtonFormField<String>(
+              initialValue: _ownerId,
+              decoration: _inputDec('Assign to Owner', Icons.person_outline),
+              items: widget.ownerMap.entries.map((e) =>
+                  DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+              onChanged: (v) => setState(() { _ownerId = v; _error = null; }),
+              hint: const Text('Select owner'),
+            ),
+            const SizedBox(height: 12),
+
+            // Operating mode
+            DropdownButtonFormField<String>(
+              initialValue: _mode,
+              decoration: _inputDec('Operating Mode', Icons.tune),
+              items: const [
+                DropdownMenuItem(value: 'auto',        child: Text('Auto')),
+                DropdownMenuItem(value: 'manual',      child: Text('Manual')),
+                DropdownMenuItem(value: 'status_only', child: Text('Status Only')),
+              ],
+              onChanged: (v) { if (v != null) setState(() => _mode = v); },
+            ),
+
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!, style: const TextStyle(color: _critical, fontSize: 12)),
+            ],
+
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: _saving ? null : _submit,
+              style: FilledButton.styleFrom(
+                  backgroundColor: _primary,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+              child: _saving
+                  ? const SizedBox(width: 18, height: 18,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
+                  : const Text('Create Device', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+          ]),
+        ),
+      ),
+    ),
+  );
+
+  InputDecoration _inputDec(String label, IconData icon) => InputDecoration(
+    labelText: label,
+    prefixIcon: Icon(icon, size: 18),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: _primary, width: 1.5)),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+    filled: true, fillColor: _bg,
+  );
 }
 
 // ── Shared widgets ─────────────────────────────────────────────────────────────

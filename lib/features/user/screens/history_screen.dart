@@ -2,7 +2,9 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/history_provider.dart';
+import '../providers/user_device_provider.dart';
 import '../../../models/history_entry_model.dart';
+import '../../../models/motor_log_model.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 
@@ -50,7 +52,8 @@ class HistoryScreen extends ConsumerWidget {
             error: (e, _) => _ErrorCard(message: e.toString()),
             data: (entries) => entries.isEmpty
                 ? _EmptyCard(range: range)
-                : _HistoryContent(entries: entries, range: range),
+                : _HistoryContent(
+                    entries: entries, range: range, deviceId: deviceId),
           ),
         ],
       ),
@@ -93,9 +96,14 @@ class _RangePicker extends StatelessWidget {
 
 // ── Main content ──────────────────────────────────────────────────────────────
 class _HistoryContent extends StatelessWidget {
-  const _HistoryContent({required this.entries, required this.range});
+  const _HistoryContent({
+    required this.entries,
+    required this.range,
+    required this.deviceId,
+  });
   final List<HistoryEntryModel> entries;
   final HistoryRange range;
+  final String deviceId;
 
   @override
   Widget build(BuildContext context) {
@@ -145,6 +153,11 @@ class _HistoryContent extends StatelessWidget {
 
       // Motor activity card
       _MotorActivityCard(entries: entries),
+
+      const SizedBox(height: 14),
+
+      // Motor runs log
+      _MotorRunsCard(deviceId: deviceId),
 
       const SizedBox(height: 14),
 
@@ -552,6 +565,111 @@ class _EmptyCard extends StatelessWidget {
           style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
     ]),
   );
+}
+
+// ── Motor runs log ────────────────────────────────────────────────────────────
+class _MotorRunsCard extends ConsumerWidget {
+  const _MotorRunsCard({required this.deviceId});
+  final String deviceId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final logsAsync = ref.watch(motorLogsProvider(deviceId));
+    return Container(
+      decoration: BoxDecoration(color: Colors.white,
+          borderRadius: BorderRadius.circular(16), boxShadow: _kShadow),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.history_outlined, size: 14,
+              color: AppColors.textSecondary),
+          const SizedBox(width: 6),
+          const Text('MOTOR RUNS', style: TextStyle(fontSize: 11,
+              fontWeight: FontWeight.w700, color: AppColors.textSecondary,
+              letterSpacing: 1.0)),
+        ]),
+        const SizedBox(height: 10),
+        logsAsync.when(
+          loading: () => const SizedBox(height: 60,
+              child: Center(child: CircularProgressIndicator(
+                  color: AppColors.primary, strokeWidth: 2))),
+          error: (e, _) => Text('Failed to load: $e',
+              style: const TextStyle(color: AppColors.critical, fontSize: 12)),
+          data: (logs) => logs.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(child: Text('No motor run records yet',
+                      style: TextStyle(fontSize: 13,
+                          color: AppColors.textSecondary))))
+              : Column(children: logs.map((log) => _MotorRunRow(log: log)).toList()),
+        ),
+      ]),
+    );
+  }
+}
+
+class _MotorRunRow extends StatelessWidget {
+  const _MotorRunRow({required this.log});
+  final MotorLogModel log;
+
+  @override
+  Widget build(BuildContext context) {
+    final timeStr = _fmt(log.startedAt);
+    final trigger = log.startedBy == 'auto' ? 'Auto' : 'Manual';
+    final triggerColor =
+        log.startedBy == 'auto' ? AppColors.primary : AppColors.warning;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.border))),
+      child: Row(children: [
+        Container(
+          width: 6, height: 6,
+          decoration: const BoxDecoration(
+              color: AppColors.motorRunning, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(timeStr, style: const TextStyle(fontSize: 13,
+              fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+          const SizedBox(height: 2),
+          Row(children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                  color: triggerColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(4)),
+              child: Text(trigger, style: TextStyle(fontSize: 10,
+                  fontWeight: FontWeight.w700, color: triggerColor)),
+            ),
+            const SizedBox(width: 6),
+            if (log.startLevel > 0 || log.endLevel > 0)
+              Text('${log.startLevel}% → ${log.endLevel}%',
+                  style: const TextStyle(fontSize: 11,
+                      color: AppColors.textSecondary)),
+          ]),
+        ])),
+        Text(log.durationFormatted, style: const TextStyle(
+            fontSize: 13, fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary)),
+      ]),
+    );
+  }
+
+  String _fmt(DateTime dt) {
+    final now = DateTime.now();
+    final diff = now.difference(dt);
+    if (diff.inDays == 0) {
+      return 'Today ${dt.hour.toString().padLeft(2, '0')}:'
+          '${dt.minute.toString().padLeft(2, '0')}';
+    } else if (diff.inDays == 1) {
+      return 'Yesterday ${dt.hour.toString().padLeft(2, '0')}:'
+          '${dt.minute.toString().padLeft(2, '0')}';
+    }
+    return '${dt.day}/${dt.month} ${dt.hour.toString().padLeft(2, '0')}:'
+        '${dt.minute.toString().padLeft(2, '0')}';
+  }
 }
 
 class _ErrorCard extends StatelessWidget {

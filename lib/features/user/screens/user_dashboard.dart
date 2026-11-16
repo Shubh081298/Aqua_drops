@@ -1585,6 +1585,14 @@ class _DeviceSettingsEditorState
   late bool _ugTankEnabled;
   late final TextEditingController _ugCapacityCtrl;
 
+  // Alert rules
+  late int    _alertLowLevel;
+  late double _alertOverloadAmps;
+  late int    _alertOfflineMin;
+  late final TextEditingController _alertLowCtrl;
+  late final TextEditingController _alertAmpsCtrl;
+  late final TextEditingController _alertOfflineCtrl;
+
   // Level configuration
   late List<int> _levelPercentages; // e.g. [25,50,75,100] or [20,50,100]
 
@@ -1609,11 +1617,17 @@ class _DeviceSettingsEditorState
   void initState() {
     super.initState();
     _initFromConfig(widget.config);
-    _customNameCtrl = TextEditingController(text: widget.config.sourceName);
-    _capacityCtrl   = TextEditingController(
+    _customNameCtrl    = TextEditingController(text: widget.config.sourceName);
+    _capacityCtrl      = TextEditingController(
         text: widget.config.tankCapacityLitres.toString());
-    _ugCapacityCtrl = TextEditingController(
+    _ugCapacityCtrl    = TextEditingController(
         text: widget.config.ugTankCapacityLitres.toString());
+    _alertLowCtrl      = TextEditingController(
+        text: widget.config.alertLowLevelPct.toString());
+    _alertAmpsCtrl     = TextEditingController(
+        text: widget.config.alertMotorOverloadAmps.toStringAsFixed(1));
+    _alertOfflineCtrl  = TextEditingController(
+        text: widget.config.alertOfflineMinutes.toString());
   }
 
   void _initFromConfig(DeviceConfigModel c) {
@@ -1622,9 +1636,12 @@ class _DeviceSettingsEditorState
     _cooldown         = c.cooldownMinutes;
     _sourceType       = c.sourceType;
     _levelPercentages = List<int>.from(c.levelPercentages);
-    _motorOnIdx       = _closestIdx(_levelPercentages, c.minLevelPercent);
-    _motorOffIdx      = _closestIdx(_levelPercentages, c.maxLevelPercent);
-    _ugTankEnabled    = c.ugTankEnabled;
+    _motorOnIdx          = _closestIdx(_levelPercentages, c.minLevelPercent);
+    _motorOffIdx         = _closestIdx(_levelPercentages, c.maxLevelPercent);
+    _ugTankEnabled       = c.ugTankEnabled;
+    _alertLowLevel       = c.alertLowLevelPct;
+    _alertOverloadAmps   = c.alertMotorOverloadAmps;
+    _alertOfflineMin     = c.alertOfflineMinutes;
     // Ensure OFF > ON
     if (_motorOffIdx <= _motorOnIdx) {
       _motorOffIdx = (_motorOnIdx + 1).clamp(0, _levelCount - 1);
@@ -1647,9 +1664,12 @@ class _DeviceSettingsEditorState
     if (old.config != widget.config) {
       setState(() {
         _initFromConfig(widget.config);
-        _customNameCtrl.text  = widget.config.sourceName;
-        _capacityCtrl.text    = widget.config.tankCapacityLitres.toString();
-        _ugCapacityCtrl.text  = widget.config.ugTankCapacityLitres.toString();
+        _customNameCtrl.text   = widget.config.sourceName;
+        _capacityCtrl.text     = widget.config.tankCapacityLitres.toString();
+        _ugCapacityCtrl.text   = widget.config.ugTankCapacityLitres.toString();
+        _alertLowCtrl.text     = widget.config.alertLowLevelPct.toString();
+        _alertAmpsCtrl.text    = widget.config.alertMotorOverloadAmps.toStringAsFixed(1);
+        _alertOfflineCtrl.text = widget.config.alertOfflineMinutes.toString();
       });
     }
   }
@@ -1659,6 +1679,9 @@ class _DeviceSettingsEditorState
     _customNameCtrl.dispose();
     _capacityCtrl.dispose();
     _ugCapacityCtrl.dispose();
+    _alertLowCtrl.dispose();
+    _alertAmpsCtrl.dispose();
+    _alertOfflineCtrl.dispose();
     super.dispose();
   }
 
@@ -1699,8 +1722,11 @@ class _DeviceSettingsEditorState
         levelPercentages:     _levelPercentages,
         sourceType:           _sourceType,
         sourceName:           _customNameCtrl.text.trim(),
-        ugTankEnabled:        _ugTankEnabled,
-        ugTankCapacityLitres: _ugCapacityLitres,
+        ugTankEnabled:          _ugTankEnabled,
+        ugTankCapacityLitres:   _ugCapacityLitres,
+        alertLowLevelPct:       int.tryParse(_alertLowCtrl.text) ?? _alertLowLevel,
+        alertMotorOverloadAmps: double.tryParse(_alertAmpsCtrl.text) ?? _alertOverloadAmps,
+        alertOfflineMinutes:    int.tryParse(_alertOfflineCtrl.text) ?? _alertOfflineMin,
       );
       if (mounted) setState(() { _saving = false; _saved = true; });
       await Future.delayed(const Duration(seconds: 2));
@@ -1756,6 +1782,10 @@ class _DeviceSettingsEditorState
           _motorSection(),
           const SizedBox(height: 12),
         ],
+
+        // ── 7. Alert rules ────────────────────────────────────────
+        _alertRulesSection(),
+        const SizedBox(height: 12),
 
         // ── Save button ───────────────────────────────────────────
         const SizedBox(height: 8),
@@ -2261,6 +2291,56 @@ class _DeviceSettingsEditorState
         onChanged: (v) => setState(() => _cooldown = v.toInt()),
       ),
     ],
+  ]));
+
+  // ── Alert rules ───────────────────────────────────────────────────────────
+  Widget _alertRulesSection() => _SaasCard(child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _secHeader(Icons.notifications_outlined, 'ALERT RULES'),
+    const SizedBox(height: 12),
+    const Divider(height: 1, color: AppColors.border),
+    const SizedBox(height: 14),
+    TextFormField(
+      controller: _alertLowCtrl,
+      keyboardType: TextInputType.number,
+      decoration: const InputDecoration(
+        labelText: 'Low Level Alert (%)',
+        hintText: 'e.g. 15',
+        prefixIcon: Icon(Icons.water_drop_outlined),
+        helperText: 'Send alert when level drops below this %',
+        border: OutlineInputBorder(),
+      ),
+      onChanged: (v) => _alertLowLevel = int.tryParse(v) ?? _alertLowLevel,
+    ),
+    const SizedBox(height: 12),
+    TextFormField(
+      controller: _alertAmpsCtrl,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: const InputDecoration(
+        labelText: 'Motor Overload (A)',
+        hintText: 'e.g. 10.0',
+        prefixIcon: Icon(Icons.bolt_outlined),
+        helperText: 'Send alert when motor current exceeds this value',
+        border: OutlineInputBorder(),
+      ),
+      onChanged: (v) =>
+          _alertOverloadAmps = double.tryParse(v) ?? _alertOverloadAmps,
+    ),
+    const SizedBox(height: 12),
+    TextFormField(
+      controller: _alertOfflineCtrl,
+      keyboardType: TextInputType.number,
+      decoration: const InputDecoration(
+        labelText: 'Offline Alert (minutes)',
+        hintText: 'e.g. 15',
+        prefixIcon: Icon(Icons.wifi_off_outlined),
+        helperText: 'Send alert when hub is silent for this many minutes',
+        border: OutlineInputBorder(),
+      ),
+      onChanged: (v) =>
+          _alertOfflineMin = int.tryParse(v) ?? _alertOfflineMin,
+    ),
+    const SizedBox(height: 4),
   ]));
 
   // ── Helpers ────────────────────────────────────────────────────────────────

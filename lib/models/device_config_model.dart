@@ -15,6 +15,9 @@ class DeviceConfigModel {
     this.sourceName              = '',
     this.ugTankEnabled           = false,
     this.ugTankCapacityLitres    = 2000,
+    this.alertLowLevelPct        = 15,
+    this.alertMotorOverloadAmps  = 10.0,
+    this.alertOfflineMinutes     = 15,
   });
 
   final String      operatingMode;
@@ -29,6 +32,9 @@ class DeviceConfigModel {
   final String      sourceName;
   final bool        ugTankEnabled;          // whether hub monitors underground tank
   final int         ugTankCapacityLitres;   // underground tank capacity
+  final int         alertLowLevelPct;       // alert when level drops below this %
+  final double      alertMotorOverloadAmps; // alert when motor current exceeds this A
+  final int         alertOfflineMinutes;    // alert when hub is silent for this many minutes
 
   int get levelCount => levelPercentages.length;
 
@@ -40,17 +46,20 @@ class DeviceConfigModel {
       (tankCapacityLitres * pct / 100).round();
 
   factory DeviceConfigModel.defaults() => const DeviceConfigModel(
-    operatingMode:         AppConstants.modeAuto,
-    minLevelPercent:       AppConstants.defaultMinLevel,
-    maxLevelPercent:       AppConstants.defaultMaxLevel,
-    motorEnabled:          true,
-    cooldownMinutes:       AppConstants.defaultCooldownMin,
-    tankCapacityLitres:    1000,
-    levelPercentages:      [25, 50, 75, 100],
-    sourceType:            'open_well',
-    sourceName:            '',
-    ugTankEnabled:         false,
-    ugTankCapacityLitres:  2000,
+    operatingMode:            AppConstants.modeAuto,
+    minLevelPercent:          AppConstants.defaultMinLevel,
+    maxLevelPercent:          AppConstants.defaultMaxLevel,
+    motorEnabled:             true,
+    cooldownMinutes:          AppConstants.defaultCooldownMin,
+    tankCapacityLitres:       1000,
+    levelPercentages:         [25, 50, 75, 100],
+    sourceType:               'open_well',
+    sourceName:               '',
+    ugTankEnabled:            false,
+    ugTankCapacityLitres:     2000,
+    alertLowLevelPct:         15,
+    alertMotorOverloadAmps:   10.0,
+    alertOfflineMinutes:      15,
   );
 
   factory DeviceConfigModel.fromFirestore(
@@ -79,8 +88,11 @@ class DeviceConfigModel {
       levelPercentages:   levels,
       sourceType:            d['sourceType']              as String? ?? 'open_well',
       sourceName:            d['sourceName']              as String? ?? '',
-      ugTankEnabled:         d['ugTankEnabled']           as bool?   ?? false,
-      ugTankCapacityLitres:  (d['ugTankCapacityLitres']  as num?)?.toInt() ?? 2000,
+      ugTankEnabled:           d['ugTankEnabled']            as bool?   ?? false,
+      ugTankCapacityLitres:    (d['ugTankCapacityLitres']   as num?)?.toInt() ?? 2000,
+      alertLowLevelPct:        (d['alertLowLevelPct']       as num?)?.toInt() ?? 15,
+      alertMotorOverloadAmps:  (d['alertMotorOverloadAmps'] as num?)?.toDouble() ?? 10.0,
+      alertOfflineMinutes:     (d['alertOfflineMinutes']    as num?)?.toInt() ?? 15,
     );
   }
 }

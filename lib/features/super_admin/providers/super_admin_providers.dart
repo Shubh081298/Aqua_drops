@@ -57,6 +57,23 @@ final filteredOwnersProvider =
   }).toList());
 });
 
+/// All devices across all owners — for super admin Devices tab.
+final allDevicesStreamProvider = StreamProvider<List<Map<String, dynamic>>>((ref) =>
+    _db.collection(AppConstants.colDevices)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((s) => s.docs.map((d) => {'id': d.id, ...d.data()}).toList()));
+
+/// Toggle a device active / inactive.
+Future<void> toggleDeviceStatus(String deviceId, String current) async {
+  final next = current == AppConstants.statusActive
+      ? AppConstants.statusInactive : AppConstants.statusActive;
+  await _db.collection(AppConstants.colDevices).doc(deviceId).update({
+    'status':    next,
+    'updatedAt': FieldValue.serverTimestamp(),
+  });
+}
+
 // ── Add Owner + Device notifier ──────────────────────────────────────────────
 final addOwnerProvider =
     StateNotifierProvider<AddOwnerNotifier, AddOwnerState>((ref) =>
