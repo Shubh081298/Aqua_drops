@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../models/device_model.dart';
 import '../../../models/device_status_model.dart';
 import '../../../models/device_config_model.dart';
+import '../../../models/history_entry_model.dart';
 import '../../../app_constants.dart';
 
 final _db = FirebaseFirestore.instance;
@@ -129,3 +131,109 @@ Future<String> sendMotorCommand(String deviceId, String commandType) async {
   });
   return ref.id;
 }
+
+// ─── Daily stats ──────────────────────────────────────────────────────────────
+
+class DailyStats {
+  const DailyStats({
+    required this.motorRunMinutes,
+    required this.maxLevel,
+    required this.minLevel,
+    required this.validReadings,
+    required this.totalReadings,
+    this.levelGainedPct = 0,
+    this.lastMotorStartTime,
+  });
+
+  final int      motorRunMinutes;    // approx motor-on minutes in last 24h
+  final int      maxLevel;           // highest valid level % today
+  final int      minLevel;           // lowest valid level % today
+  final int      validReadings;
+  final int      totalReadings;
+  final int      levelGainedPct;     // net level rise attributed to motor
+  final DateTime? lastMotorStartTime;
+
+  static const DailyStats empty = DailyStats(
+    motorRunMinutes: 0, maxLevel: 0, minLevel: 0,
+    validReadings: 0, totalReadings: 0,
+  );
+
+  String get motorRunFormatted {
+    if (motorRunMinutes == 0) return 'No activity';
+    if (motorRunMinutes < 60) return '${motorRunMinutes}m';
+    final h = motorRunMinutes ~/ 60;
+    final m = motorRunMinutes % 60;
+    return m == 0 ? '${h}h' : '${h}h ${m}m';
+  }
+}
+
+/// 24-hour stats derived from the history sub-collection.
+/// Sampling: hub writes ~every 5 min → up to 288 docs/day.
+final deviceDailyStatsProvider =
+    FutureProvider.family<DailyStats, String>((ref, deviceId) async {
+  final since = DateTime.now().subtract(const Duration(hours: 24));
+  final snap = await _db
+      .collection(AppConstants.colDevices)
+      .doc(deviceId)
+      .collection(AppConstants.colHistory)
+      .where('timestamp', isGreaterThan: Timestamp.fromDate(since))
+      .orderBy('timestamp', descending: false)
+      .limit(300)
+      .get();
+
+  if (snap.docs.isEmpty) return DailyStats.empty;
+
+  final entries = snap.docs
+      .map((d) => HistoryEntryModel.fromFirestore(
+          d as DocumentSnapshot<Map<String, dynamic>>))
+      .toList();
+
+  // Motor run time: count "running" state entries × avg interval (5 min)
+  final runningEntries =
+      entries.where((e) => e.motorState == AppConstants.motorRunning).toList();
+  final motorRunMinutes = runningEntries.length * 5;
+
+  // Level range
+  final valid = entries.where((e) => e.isValid).toList();
+  final maxLevel = valid.isEmpty
+      ? 0
+      : valid.map((e) => e.waterLevelPercent).reduce(math.max);
+  final minLevel = valid.isEmpty
+      ? 0
+      : valid.map((e) => e.waterLevelPercent).reduce(math.min);
+
+  // Net level gain while motor was running (simple peak - trough during runs)
+  int levelGainedPct = 0;
+  if (runningEntries.isNotEmpty && valid.isNotEmpty) {
+    // Before first motor-run vs after last motor-run
+    final firstRunIdx = entries.indexOf(runningEntries.first);
+    final lastRunIdx  = entries.indexOf(runningEntries.last);
+    final beforeLevel = firstRunIdx > 0 && entries[firstRunIdx - 1].isValid
+        ? entries[firstRunIdx - 1].waterLevelPercent : -1;
+    final afterLevel  = lastRunIdx < entries.length - 1 &&
+            entries[lastRunIdx + 1].isValid
+        ? entries[lastRunIdx + 1].waterLevelPercent : -1;
+    if (beforeLevel >= 0 && afterLevel >= 0 && afterLevel > beforeLevel) {
+      levelGainedPct = afterLevel - beforeLevel;
+    }
+  }
+
+  // Last time motor started
+  DateTime? lastStart;
+  for (int i = 1; i < entries.length; i++) {
+    if (entries[i].motorState == AppConstants.motorRunning &&
+        entries[i - 1].motorState != AppConstants.motorRunning) {
+      lastStart = entries[i].timestamp;
+    }
+  }
+
+  return DailyStats(
+    motorRunMinutes:   motorRunMinutes,
+    maxLevel:          maxLevel,
+    minLevel:          minLevel,
+    validReadings:     valid.length,
+    totalReadings:     entries.length,
+    levelGainedPct:    levelGainedPct,
+    lastMotorStartTime: lastStart,
+  );
+});

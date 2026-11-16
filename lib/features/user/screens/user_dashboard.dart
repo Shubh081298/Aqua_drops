@@ -276,6 +276,11 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
 
           // Motor control — always full width
           _MotorCard(deviceId: deviceId, status: status, onCommand: _sendCmd),
+
+          const SizedBox(height: 14),
+
+          // Today's stats card
+          _TodayStatsCard(deviceId: deviceId, config: config),
         ]),
       );
     });
@@ -870,6 +875,155 @@ class _UgLevelChip extends StatelessWidget {
       ]),
     );
   }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TODAY'S STATS CARD
+// ═══════════════════════════════════════════════════════════════════════════════
+class _TodayStatsCard extends ConsumerWidget {
+  const _TodayStatsCard({required this.deviceId, this.config});
+  final String            deviceId;
+  final DeviceConfigModel? config;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final statsAsync = ref.watch(deviceDailyStatsProvider(deviceId));
+    return _SaasCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // Header
+        Row(children: [
+          const Icon(Icons.bar_chart_rounded, size: 14,
+              color: AppColors.textSecondary),
+          const SizedBox(width: 6),
+          const Text('TODAY\'S ACTIVITY',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary, letterSpacing: 1.0)),
+          const Spacer(),
+          const Text('Last 24 h',
+              style: TextStyle(fontSize: 10, color: AppColors.textDisabled)),
+        ]),
+        const SizedBox(height: 10),
+        const Divider(height: 1, color: AppColors.border),
+        const SizedBox(height: 12),
+
+        statsAsync.when(
+          loading: () => const SizedBox(height: 56,
+              child: Center(child: CircularProgressIndicator(
+                  color: AppColors.primary, strokeWidth: 2))),
+          error: (_, _) => const Text('Could not load stats',
+              style: TextStyle(color: AppColors.textDisabled, fontSize: 12)),
+          data: (stats) => _StatsRow(stats: stats, config: config),
+        ),
+      ]),
+    );
+  }
+}
+
+class _StatsRow extends StatelessWidget {
+  const _StatsRow({required this.stats, this.config});
+  final DailyStats        stats;
+  final DeviceConfigModel? config;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasData   = stats.totalReadings > 0;
+    final volGained = config != null && stats.levelGainedPct > 0
+        ? (config!.tankCapacityLitres * stats.levelGainedPct / 100).round()
+        : null;
+
+    return Row(children: [
+      // Motor runtime
+      Expanded(child: _StatTile(
+        icon: Icons.power_settings_new_outlined,
+        iconColor: stats.motorRunMinutes > 0
+            ? AppColors.success : AppColors.textDisabled,
+        label: 'Motor Runtime',
+        value: stats.motorRunFormatted,
+        sub: stats.lastMotorStartTime != null
+            ? 'Last: ${_fmtAgo(stats.lastMotorStartTime!)}' : null,
+      )),
+      _vDivider(),
+      // Level range
+      Expanded(child: _StatTile(
+        icon: Icons.show_chart_rounded,
+        iconColor: AppColors.primary,
+        label: 'Level Range',
+        value: hasData
+            ? '${stats.minLevel}%–${stats.maxLevel}%'
+            : '—',
+        sub: hasData ? '${stats.validReadings} readings' : 'No data',
+      )),
+      _vDivider(),
+      // Water gained / pumped
+      Expanded(child: _StatTile(
+        icon: Icons.water_drop_outlined,
+        iconColor: AppColors.secondary,
+        label: 'Water Gained',
+        value: stats.levelGainedPct > 0
+            ? '+${stats.levelGainedPct}%' : '—',
+        sub: volGained != null
+            ? '≈ ${_fmtVol(volGained)} L' : null,
+      )),
+    ]);
+  }
+
+  Widget _vDivider() => Container(
+    width: 1, height: 48, margin: const EdgeInsets.symmetric(horizontal: 4),
+    color: AppColors.border,
+  );
+
+  String _fmtAgo(DateTime dt) {
+    final diff = DateTime.now().difference(dt);
+    if (diff.inMinutes < 1)  return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours   < 24) return '${diff.inHours}h ago';
+    return '${diff.inDays}d ago';
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    required this.value,
+    this.sub,
+  });
+  final IconData icon;
+  final Color    iconColor;
+  final String   label;
+  final String   value;
+  final String?  sub;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      Container(
+        padding: const EdgeInsets.all(7),
+        decoration: BoxDecoration(
+          color: iconColor.withValues(alpha: 0.08),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, size: 15, color: iconColor),
+      ),
+      const SizedBox(height: 6),
+      Text(value, style: const TextStyle(
+          fontSize: 15, fontWeight: FontWeight.w900,
+          color: AppColors.textPrimary, letterSpacing: -0.5)),
+      const SizedBox(height: 2),
+      Text(label, style: const TextStyle(
+          fontSize: 9, fontWeight: FontWeight.w600,
+          color: AppColors.textSecondary, letterSpacing: 0.3),
+          textAlign: TextAlign.center),
+      if (sub != null) ...[
+        const SizedBox(height: 1),
+        Text(sub!, style: const TextStyle(
+            fontSize: 9, color: AppColors.textDisabled),
+            textAlign: TextAlign.center),
+      ],
+    ],
+  );
 }
 
 // ── Configured level steps bar ────────────────────────────────────────────────
