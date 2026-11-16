@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -103,6 +104,8 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
     0 => const _DashboardTab(),
     1 => const OwnersScreen(),
     2 => const _DevicesTab(),
+    3 => const _UsersTab(),
+    4 => const _AlertsTab(),
     5 => _SettingsTab(onSignOut: _signOut),
     _ => _ComingSoon(label: _navItems[_selectedIndex].label),
   };
@@ -309,52 +312,81 @@ class _SystemOverviewCard extends StatelessWidget {
   }
 }
 
-// ── Activity line chart ────────────────────────────────────────────────────────
-class _ActivityChartCard extends StatelessWidget {
+// ── Device status breakdown card (replaces fake line chart) ───────────────────
+class _ActivityChartCard extends ConsumerWidget {
   const _ActivityChartCard();
 
   @override
-  Widget build(BuildContext context) {
-    // Placeholder data points for 24 hours
-    final onlineSpots  = List.generate(8, (i) => FlSpot(i.toDouble(), [3,4,4,5,4,5,6,5][i].toDouble()));
-    final offlineSpots = List.generate(8, (i) => FlSpot(i.toDouble(), [2,2,1,1,2,1,1,2][i].toDouble()));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final totalAsync    = ref.watch(totalDevicesProvider);
+    final onlineAsync   = ref.watch(onlineDevicesProvider);
+    final inactiveAsync = ref.watch(inactiveDevicesProvider);
+
+    final total    = totalAsync.valueOrNull    ?? 0;
+    final online   = onlineAsync.valueOrNull   ?? 0;
+    final inactive = inactiveAsync.valueOrNull ?? 0;
+    final offline  = (total - online - inactive).clamp(0, total);
 
     return _Card(
-      title: 'Device Activity — Last 24 hrs',
-      footer: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        _Legend(color: _primary, label: 'Online'),
-        const SizedBox(width: 20),
-        _Legend(color: _warning, label: 'Offline'),
-      ]),
+      title: 'Device Status Breakdown',
       child: SizedBox(
         height: 200,
-        child: Padding(
-          padding: const EdgeInsets.only(right: 8, top: 4, bottom: 4),
-          child: LineChart(LineChartData(
-            gridData: FlGridData(
-              show: true,
-              drawVerticalLine: false,
-              getDrawingHorizontalLine: (_) => const FlLine(color: _border, strokeWidth: 1),
-            ),
-            titlesData: FlTitlesData(
-              leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 28, getTitlesWidget: (v, _) => Text('${v.toInt()}', style: const TextStyle(fontSize: 10, color: _textGrey)))),
-              bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 20, getTitlesWidget: (v, _) {
-                const labels = ['0h','3h','6h','9h','12h','15h','18h','21h'];
-                final i = v.toInt();
-                return i >= 0 && i < labels.length ? Text(labels[i], style: const TextStyle(fontSize: 9, color: _textGrey)) : const SizedBox();
-              })),
-              rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              topTitles:   const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            ),
-            borderData: FlBorderData(show: false),
-            lineBarsData: [
-              LineChartBarData(spots: onlineSpots,  color: _primary,  isCurved: true, curveSmoothness: 0.4, barWidth: 3, dotData: const FlDotData(show: false), belowBarData: BarAreaData(show: true, color: _primary.withValues(alpha: 0.08))),
-              LineChartBarData(spots: offlineSpots, color: _warning, isCurved: true, curveSmoothness: 0.4, barWidth: 3, dotData: const FlDotData(show: false), belowBarData: BarAreaData(show: true, color: _warning.withValues(alpha: 0.08))),
-            ],
-          )),
-        ),
+        child: total == 0
+            ? const Center(child: Text('No devices yet',
+                style: TextStyle(color: _textGrey)))
+            : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                // Stacked horizontal bar
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    height: 24,
+                    child: Row(children: [
+                      if (online > 0)
+                        Expanded(flex: online,
+                            child: Container(color: _success)),
+                      if (offline > 0)
+                        Expanded(flex: offline,
+                            child: Container(color: _warning)),
+                      if (inactive > 0)
+                        Expanded(flex: inactive,
+                            child: Container(color: _border)),
+                    ]),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                // Legend rows
+                _StatusRow(color: _success, label: 'Online',   count: online,   total: total),
+                const SizedBox(height: 10),
+                _StatusRow(color: _warning, label: 'Offline',  count: offline,  total: total),
+                const SizedBox(height: 10),
+                _StatusRow(color: _border,  label: 'Inactive', count: inactive, total: total),
+              ]),
       ),
     );
+  }
+}
+
+class _StatusRow extends StatelessWidget {
+  const _StatusRow({required this.color, required this.label,
+      required this.count, required this.total});
+  final Color  color;
+  final String label;
+  final int    count;
+  final int    total;
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = total == 0 ? 0 : (count / total * 100).round();
+    return Row(children: [
+      Container(width: 10, height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+      const SizedBox(width: 8),
+      Expanded(child: Text(label,
+          style: const TextStyle(fontSize: 13, color: _textGrey))),
+      Text('$count  ($pct%)',
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
+              color: _textDark)),
+    ]);
   }
 }
 
@@ -1111,10 +1143,9 @@ class _StatCard extends ConsumerWidget {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.title, required this.child, this.footer});
+  const _Card({required this.title, required this.child});
   final String title;
   final Widget child;
-  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -1125,24 +1156,8 @@ class _Card extends StatelessWidget {
         Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _textDark)),
         const SizedBox(height: 10),
         child,
-        if (footer != null) ...[const SizedBox(height: 10), footer!],
       ]),
     );
-  }
-}
-
-class _Legend extends StatelessWidget {
-  const _Legend({required this.color, required this.label});
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-      const SizedBox(width: 5),
-      Text(label, style: const TextStyle(fontSize: 11, color: _textGrey)),
-    ]);
   }
 }
 
@@ -1150,6 +1165,411 @@ class _NavItem {
   const _NavItem({required this.icon, required this.label});
   final IconData icon;
   final String label;
+}
+
+// ── Users tab ─────────────────────────────────────────────────────────────────
+class _UsersTab extends ConsumerStatefulWidget {
+  const _UsersTab();
+  @override
+  ConsumerState<_UsersTab> createState() => _UsersTabState();
+}
+
+class _UsersTabState extends ConsumerState<_UsersTab> {
+  String _search = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final usersAsync   = ref.watch(allUsersStreamProvider);
+    final devicesAsync = ref.watch(allDevicesStreamProvider);
+
+    return Container(
+      color: _bg,
+      child: Column(children: [
+        // Header
+        Container(
+          color: _cardBg,
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          child: Row(children: [
+            const Expanded(child: Text('Users', style: TextStyle(fontSize: 18,
+                fontWeight: FontWeight.w700, color: _textDark))),
+          ]),
+        ),
+        // Search
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: TextField(
+            decoration: InputDecoration(
+              hintText: 'Search by name or email…',
+              prefixIcon: const Icon(Icons.search, size: 18),
+              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: _border)),
+              filled: true, fillColor: _cardBg,
+            ),
+            onChanged: (v) => setState(() => _search = v.toLowerCase()),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Expanded(child: usersAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: Text('$e',
+              style: const TextStyle(color: _critical))),
+          data: (users) {
+            // Build deviceCount map per owner
+            final deviceCounts = <String, int>{};
+            devicesAsync.whenData((devices) {
+              for (final d in devices) {
+                final oid = d['ownerId'] as String? ?? '';
+                if (oid.isNotEmpty) {
+                  deviceCounts[oid] = (deviceCounts[oid] ?? 0) + 1;
+                }
+              }
+            });
+
+            final filtered = _search.isEmpty ? users : users.where((u) {
+              final name  = (u['name']  as String? ?? '').toLowerCase();
+              final email = (u['email'] as String? ?? '').toLowerCase();
+              return name.contains(_search) || email.contains(_search);
+            }).toList();
+
+            if (filtered.isEmpty) {
+              return const Center(child: Text('No users found',
+                  style: TextStyle(color: _textGrey)));
+            }
+
+            return ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              itemCount: filtered.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (_, i) {
+                final u    = filtered[i];
+                final uid  = u['id'] as String? ?? '';
+                final name = u['name']  as String? ?? 'Unknown';
+                final email= u['email'] as String? ?? '';
+                final role = u['role']  as String? ?? '';
+                final status = u['status'] as String? ?? AppConstants.statusActive;
+                final isOwner = role == AppConstants.roleOwner;
+                final devCount = isOwner ? (deviceCounts[uid] ?? 0) : null;
+                final isActive = status == AppConstants.statusActive;
+
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                      color: _cardBg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: _border)),
+                  child: Row(children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: (isOwner ? _primary : _success)
+                          .withValues(alpha: 0.12),
+                      child: Text(name.isEmpty ? '?' : name[0].toUpperCase(),
+                          style: TextStyle(fontWeight: FontWeight.bold,
+                              color: isOwner ? _primary : _success)),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(name, style: const TextStyle(fontSize: 13,
+                          fontWeight: FontWeight.w600, color: _textDark),
+                          overflow: TextOverflow.ellipsis),
+                      Text(email, style: const TextStyle(fontSize: 11,
+                          color: _textGrey),
+                          overflow: TextOverflow.ellipsis),
+                    ])),
+                    const SizedBox(width: 8),
+                    // Role badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                          color: (isOwner ? _primary : _success)
+                              .withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8)),
+                      child: Text(isOwner ? 'Owner' : 'Admin',
+                          style: TextStyle(fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: isOwner ? _primary : _success)),
+                    ),
+                    const SizedBox(width: 6),
+                    // Device count pill (owners only)
+                    if (devCount != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                            color: _bg,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: _border)),
+                        child: Text('$devCount dev',
+                            style: const TextStyle(fontSize: 10,
+                                fontWeight: FontWeight.w600, color: _textGrey)),
+                      ),
+                    const SizedBox(width: 6),
+                    // Status pill
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                          color: (isActive ? _success : _critical)
+                              .withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(8)),
+                      child: Text(isActive ? 'Active' : 'Inactive',
+                          style: TextStyle(fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: isActive ? _success : _critical)),
+                    ),
+                  ]),
+                );
+              },
+            );
+          },
+        )),
+      ]),
+    );
+  }
+}
+
+// ── Alerts tab ────────────────────────────────────────────────────────────────
+class _AlertsTab extends ConsumerStatefulWidget {
+  const _AlertsTab();
+  @override
+  ConsumerState<_AlertsTab> createState() => _AlertsTabState();
+}
+
+class _AlertsTabState extends ConsumerState<_AlertsTab> {
+  String _filter = 'all'; // 'all' | 'active' | 'resolved'
+
+  @override
+  Widget build(BuildContext context) {
+    final alertsAsync  = ref.watch(allAlertsStreamProvider);
+    final devicesAsync = ref.watch(allDevicesStreamProvider);
+
+    // Build deviceName lookup map
+    final deviceNames = <String, String>{};
+    devicesAsync.whenData((devices) {
+      for (final d in devices) {
+        deviceNames[d['id'] as String? ?? ''] =
+            d['deviceName'] as String? ?? 'Unknown Device';
+      }
+    });
+
+    return Container(
+      color: _bg,
+      child: Column(children: [
+        // Header + filter
+        Container(
+          color: _cardBg,
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            alertsAsync.when(
+              loading: () => const Text('Alerts', style: TextStyle(fontSize: 18,
+                  fontWeight: FontWeight.w700, color: _textDark)),
+              error: (_, _) => const Text('Alerts', style: TextStyle(
+                  fontSize: 18, fontWeight: FontWeight.w700, color: _textDark)),
+              data: (alerts) {
+                final active = alerts.where((a) =>
+                    (a['status'] as String?) == AppConstants.alertActive).length;
+                return Row(children: [
+                  const Text('Alerts', style: TextStyle(fontSize: 18,
+                      fontWeight: FontWeight.w700, color: _textDark)),
+                  if (active > 0) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                          color: _critical,
+                          borderRadius: BorderRadius.circular(20)),
+                      child: Text('$active active', style: const TextStyle(
+                          fontSize: 11, color: Colors.white,
+                          fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                ]);
+              },
+            ),
+            const SizedBox(height: 10),
+            _AdminFilterBar(selected: _filter,
+                onChanged: (f) => setState(() => _filter = f)),
+          ]),
+        ),
+        const Divider(height: 1, color: _border),
+        Expanded(child: alertsAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: Text('$e\n\nNote: a Firestore collection group index on "alerts.createdAt" may be required.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: _critical, fontSize: 12))),
+          data: (alerts) {
+            final filtered = _applyFilter(alerts);
+            if (filtered.isEmpty) {
+              return Center(child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(Icons.notifications_off_outlined, size: 48,
+                    color: Colors.grey[400]),
+                const SizedBox(height: 12),
+                Text(_filter == 'active' ? 'No active alerts' : 'No alerts',
+                    style: TextStyle(fontSize: 15, color: Colors.grey[600])),
+              ]));
+            }
+            return ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: filtered.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (_, i) => _AdminAlertRow(
+                alert: filtered[i],
+                deviceName: deviceNames[filtered[i]['deviceId'] as String? ?? '']
+                    ?? 'Unknown Device',
+              ),
+            );
+          },
+        )),
+      ]),
+    );
+  }
+
+  List<Map<String, dynamic>> _applyFilter(List<Map<String, dynamic>> all) =>
+      switch (_filter) {
+        'active'   => all.where((a) =>
+            (a['status'] as String?) == AppConstants.alertActive).toList(),
+        'resolved' => all.where((a) {
+            final s = a['status'] as String?;
+            return s == AppConstants.alertResolved ||
+                   s == AppConstants.alertAcknowledged;
+          }).toList(),
+        _          => all,
+      };
+}
+
+class _AdminFilterBar extends StatelessWidget {
+  const _AdminFilterBar({required this.selected, required this.onChanged});
+  final String selected;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+    for (final (id, label) in [
+      ('all', 'All'), ('active', 'Active'), ('resolved', 'Resolved'),
+    ]) ...[
+      GestureDetector(
+        onTap: () => onChanged(id),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected == id
+                ? _primary.withValues(alpha: 0.1) : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+                color: selected == id ? _primary : Colors.transparent)),
+          child: Text(label, style: TextStyle(fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: selected == id ? _primary : _textGrey)),
+        ),
+      ),
+      if (id != 'resolved') const SizedBox(width: 4),
+    ],
+  ]);
+}
+
+class _AdminAlertRow extends StatelessWidget {
+  const _AdminAlertRow({required this.alert, required this.deviceName});
+  final Map<String, dynamic> alert;
+  final String deviceName;
+
+  @override
+  Widget build(BuildContext context) {
+    final type    = alert['alertType'] as String? ?? 'unknown';
+    final status  = alert['status']    as String? ?? AppConstants.alertActive;
+    final ts      = (alert['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
+    final isActive = status == AppConstants.alertActive;
+    final meta    = _meta(type);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _cardBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+            color: isActive
+                ? meta.color.withValues(alpha: 0.35) : _border),
+      ),
+      child: Row(children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+              color: meta.color.withValues(alpha: 0.1),
+              shape: BoxShape.circle),
+          child: Icon(meta.icon, size: 16, color: meta.color),
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(meta.title, style: TextStyle(fontSize: 13,
+              fontWeight: FontWeight.w700, color: meta.color)),
+          const SizedBox(height: 2),
+          Text(deviceName, style: const TextStyle(fontSize: 11,
+              color: _textGrey)),
+          Text(_fmtTime(ts), style: const TextStyle(fontSize: 11,
+              color: _textGrey)),
+        ])),
+        // Status pill
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+              color: _statusColor(status).withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                  color: _statusColor(status).withValues(alpha: 0.4))),
+          child: Text(_statusLabel(status), style: TextStyle(fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: _statusColor(status))),
+        ),
+      ]),
+    );
+  }
+
+  _AlertMeta _meta(String type) => switch (type) {
+    AppConstants.alertCriticalLow    => _AlertMeta(Icons.warning_rounded,         'Critical Low',    _critical),
+    AppConstants.alertMotorAutoStart => _AlertMeta(Icons.play_circle_outline,     'Motor Started',   _warning),
+    AppConstants.alertTankFull       => _AlertMeta(Icons.water_damage_outlined,   'Tank Full',       _success),
+    AppConstants.alertDryRun         => _AlertMeta(Icons.error_outline_rounded,   'Dry Run',         _critical),
+    AppConstants.alertNodeOffline    => _AlertMeta(Icons.wifi_off_rounded,        'Hub Offline',     _textGrey),
+    AppConstants.alertMotorOverload  => _AlertMeta(Icons.bolt_outlined,           'Motor Overload',  _critical),
+    _                                => _AlertMeta(Icons.notifications_outlined,  'Alert',           _primary),
+  };
+
+  Color  _statusColor(String s) => switch (s) {
+    AppConstants.alertActive       => _critical,
+    AppConstants.alertAcknowledged => _warning,
+    AppConstants.alertResolved     => _success,
+    _                              => _textGrey,
+  };
+
+  String _statusLabel(String s) => switch (s) {
+    AppConstants.alertActive       => '● Active',
+    AppConstants.alertAcknowledged => '✓ Acked',
+    AppConstants.alertResolved     => '✓ Resolved',
+    _                              => s,
+  };
+
+  String _fmtTime(DateTime dt) {
+    final diff = DateTime.now().difference(dt);
+    if (diff.inMinutes < 1)  return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours   < 24) return '${diff.inHours}h ago';
+    return '${diff.inDays}d ago';
+  }
+}
+
+class _AlertMeta {
+  const _AlertMeta(this.icon, this.title, this.color);
+  final IconData icon;
+  final String   title;
+  final Color    color;
 }
 
 // ── Placeholder screens ────────────────────────────────────────────────────────

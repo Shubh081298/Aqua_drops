@@ -57,6 +57,31 @@ final filteredOwnersProvider =
   }).toList());
 });
 
+/// All users (all roles) — for super admin Users tab.
+final allUsersStreamProvider = StreamProvider<List<Map<String, dynamic>>>((ref) =>
+    _db.collection(AppConstants.colUsers)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((s) => s.docs.map((d) => {'id': d.id, ...d.data()}).toList()));
+
+/// Count of inactive devices.
+final inactiveDevicesProvider = StreamProvider<int>((ref) =>
+    _db.collection(AppConstants.colDevices)
+        .where('status', isEqualTo: AppConstants.statusInactive)
+        .snapshots().map((s) => s.size));
+
+/// Cross-device alert stream via collection group — newest first, limit 100.
+/// Requires a Firestore collection group index on 'alerts' (createdAt desc).
+final allAlertsStreamProvider = StreamProvider<List<Map<String, dynamic>>>((ref) =>
+    _db.collectionGroup(AppConstants.colAlerts)
+        .orderBy('createdAt', descending: true)
+        .limit(100)
+        .snapshots()
+        .map((snap) => snap.docs.map((d) {
+          final deviceId = d.reference.parent.parent?.id ?? '';
+          return {'id': d.id, 'deviceId': deviceId, ...d.data()};
+        }).toList()));
+
 /// All devices across all owners — for super admin Devices tab.
 final allDevicesStreamProvider = StreamProvider<List<Map<String, dynamic>>>((ref) =>
     _db.collection(AppConstants.colDevices)
