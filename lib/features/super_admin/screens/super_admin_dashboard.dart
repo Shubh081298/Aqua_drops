@@ -1587,23 +1587,145 @@ class _ComingSoon extends StatelessWidget {
   );
 }
 
-class _SettingsTab extends StatelessWidget {
+class _SettingsTab extends ConsumerWidget {
   const _SettingsTab({required this.onSignOut});
   final VoidCallback onSignOut;
 
+  static const _indexChecklist = [
+    ('devices (createdAt desc)',           'allDevicesStreamProvider'),
+    ('users (createdAt desc)',             'allUsersStreamProvider'),
+    ('alerts (collectionGroup, createdAt desc)', 'allAlertsStreamProvider'),
+    ('devices/*/motorLogs (startedAt desc)', 'motorLogsProvider'),
+    ('devices/*/history (timestamp asc)',  'deviceDailyStatsProvider'),
+  ];
+
   @override
-  Widget build(BuildContext context) => Center(
-    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      const Icon(Icons.settings_outlined, size: 48, color: _textGrey),
-      const SizedBox(height: 16),
-      const Text('Settings', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: _textDark)),
-      const SizedBox(height: 24),
-      OutlinedButton.icon(
-        onPressed: onSignOut,
-        icon: const Icon(Icons.logout, size: 18),
-        label: const Text('Sign Out'),
-        style: OutlinedButton.styleFrom(foregroundColor: _critical, side: const BorderSide(color: _critical), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12)),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profileAsync = ref.watch(currentUserProvider);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+          // ── App info ────────────────────────────────────────────
+          _SettingsCard(
+            title: 'App Info',
+            icon: Icons.info_outline_rounded,
+            children: [
+              _InfoRow(label: 'App',     value: AppConstants.appName),
+              _InfoRow(label: 'Version', value: AppConstants.appVersion),
+              _InfoRow(label: 'Build',   value: 'Phase 7'),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // ── Admin account ────────────────────────────────────────
+          _SettingsCard(
+            title: 'Admin Account',
+            icon: Icons.admin_panel_settings_outlined,
+            children: [
+              profileAsync.when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: LinearProgressIndicator(),
+                ),
+                error: (e, _) => Text('Error: $e',
+                    style: const TextStyle(color: _critical, fontSize: 13)),
+                data: (p) {
+                  if (p == null) return const Text('—');
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _InfoRow(label: 'Name',  value: p['name']  as String? ?? '—'),
+                      _InfoRow(label: 'Email', value: p['email'] as String? ?? '—'),
+                      _InfoRow(label: 'Role',  value: p['role']  as String? ?? '—'),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // ── Firestore index checklist ────────────────────────────
+          _SettingsCard(
+            title: 'Required Firestore Indexes',
+            icon: Icons.storage_outlined,
+            children: [
+              const Text(
+                'Create composite indexes in Firebase Console → Firestore → Indexes.',
+                style: TextStyle(fontSize: 12, color: _textGrey),
+              ),
+              const SizedBox(height: 10),
+              ..._indexChecklist.map((e) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(children: [
+                  const Icon(Icons.check_box_outline_blank_rounded,
+                      size: 16, color: _warning),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(e.$1,
+                      style: const TextStyle(fontSize: 12, color: _textDark))),
+                ]),
+              )),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // ── Sign out ─────────────────────────────────────────────
+          _SettingsCard(
+            title: 'Session',
+            icon: Icons.power_settings_new_outlined,
+            children: [
+              OutlinedButton.icon(
+                onPressed: onSignOut,
+                icon: const Icon(Icons.logout_rounded, size: 17),
+                label: const Text('Sign Out'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _critical,
+                  side: const BorderSide(color: _critical),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 24, vertical: 12),
+                ),
+              ),
+            ],
+          ),
+        ]),
       ),
+    );
+  }
+}
+
+class _SettingsCard extends StatelessWidget {
+  const _SettingsCard({
+    required this.title,
+    required this.icon,
+    required this.children,
+  });
+  final String title;
+  final IconData icon;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: _cardBg,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: _border),
+    ),
+    padding: const EdgeInsets.all(16),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Icon(icon, size: 15, color: _primary),
+        const SizedBox(width: 7),
+        Text(title, style: const TextStyle(fontSize: 13,
+            fontWeight: FontWeight.w700, color: _textDark,
+            letterSpacing: 0.2)),
+      ]),
+      const SizedBox(height: 12),
+      ...children,
     ]),
   );
 }
+

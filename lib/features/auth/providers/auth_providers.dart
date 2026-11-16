@@ -10,6 +10,9 @@ final firebaseAuthStateProvider = StreamProvider<User?>((ref) {
 // User role after login
 final userRoleProvider = StateProvider<String?>((ref) => null);
 
+// Selected UI language — persists across the session ('EN' | 'मराठी' | 'हिन्दी')
+final languageProvider = StateProvider<String>((ref) => 'EN');
+
 // User display name
 final userDisplayNameProvider = StateProvider<String?>((ref) => null);
 

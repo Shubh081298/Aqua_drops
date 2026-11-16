@@ -62,7 +62,9 @@ class UserDashboard extends ConsumerStatefulWidget {
 
 class _UserDashboardState extends ConsumerState<UserDashboard>
     with TickerProviderStateMixin {
-  int _currentTab = 0;
+  int     _currentTab       = 0;
+  String? _activeCommandId;
+  String? _activeCommandType;
 
   late final AnimationController _fillCtrl;
   late final Animation<double>   _fillAnim;
@@ -277,6 +279,20 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
           // Motor control — always full width
           _MotorCard(deviceId: deviceId, status: status, onCommand: _sendCmd),
 
+          // Command status feedback banner
+          if (_activeCommandId != null) ...[
+            const SizedBox(height: 10),
+            _CommandStatusBanner(
+              deviceId:    deviceId,
+              commandId:   _activeCommandId!,
+              commandType: _activeCommandType ?? '',
+              onDismiss:   () => setState(() {
+                _activeCommandId   = null;
+                _activeCommandType = null;
+              }),
+            ),
+          ],
+
           const SizedBox(height: 14),
 
           // Today's stats card
@@ -447,19 +463,12 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
 
   Future<void> _sendCmd(String deviceId, String cmdType) async {
     try {
-      await sendMotorCommand(deviceId, cmdType);
+      final id = await sendMotorCommand(deviceId, cmdType);
       if (!mounted) return;
-      final map = {
-        AppConstants.cmdMotorOn:      ('Motor start sent', AppColors.success),
-        AppConstants.cmdMotorOff:     ('Motor stop sent',  AppColors.critical),
-        AppConstants.cmdReturnToAuto: ('Switched to Auto', AppColors.primary),
-      };
-      final (msg, color) = map[cmdType] ?? ('Command sent', AppColors.primary);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(msg), backgroundColor: color,
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))));
+      setState(() {
+        _activeCommandId   = id;
+        _activeCommandType = cmdType;
+      });
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -872,6 +881,135 @@ class _UgLevelChip extends StatelessWidget {
         Text(ugValid ? '$ugLevel%' : '—',
             style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                 color: color)),
+      ]),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// COMMAND STATUS BANNER
+// ═══════════════════════════════════════════════════════════════════════════════
+class _CommandStatusBanner extends ConsumerStatefulWidget {
+  const _CommandStatusBanner({
+    required this.deviceId,
+    required this.commandId,
+    required this.commandType,
+    required this.onDismiss,
+  });
+  final String   deviceId;
+  final String   commandId;
+  final String   commandType;
+  final VoidCallback onDismiss;
+
+  @override
+  ConsumerState<_CommandStatusBanner> createState() =>
+      _CommandStatusBannerState();
+}
+
+class _CommandStatusBannerState extends ConsumerState<_CommandStatusBanner> {
+  bool _autoDismissed = false;
+
+  static const _cmdLabels = {
+    AppConstants.cmdMotorOn:      'Motor Start',
+    AppConstants.cmdMotorOff:     'Motor Stop',
+    AppConstants.cmdReturnToAuto: 'Return to Auto',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(commandStatusProvider(
+        (deviceId: widget.deviceId, commandId: widget.commandId)));
+
+    return async.when(
+      loading: () => _banner(
+        icon: Icons.hourglass_top_rounded,
+        label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Sending…',
+        color: AppColors.primary,
+        showDismiss: false,
+      ),
+      error: (err, st) => _banner(
+        icon: Icons.error_outline_rounded,
+        label: 'Command failed to send',
+        color: AppColors.critical,
+        showDismiss: true,
+      ),
+      data: (data) {
+        if (data == null) {
+          return _banner(
+            icon: Icons.hourglass_top_rounded,
+            label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Sending…',
+            color: AppColors.primary,
+            showDismiss: false,
+          );
+        }
+        final status = data['status'] as String? ?? AppConstants.cmdPending;
+        switch (status) {
+          case AppConstants.cmdPending:
+            return _banner(
+              icon: Icons.hourglass_bottom_rounded,
+              label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Pending…',
+              color: AppColors.primary,
+              showDismiss: false,
+            );
+          case AppConstants.cmdSucceeded:
+            if (!_autoDismissed) {
+              _autoDismissed = true;
+              Future.delayed(const Duration(seconds: 3), () {
+                if (mounted) widget.onDismiss();
+              });
+            }
+            return _banner(
+              icon: Icons.check_circle_outline_rounded,
+              label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Done',
+              color: AppColors.success,
+              showDismiss: true,
+            );
+          case AppConstants.cmdFailed:
+            return _banner(
+              icon: Icons.cancel_outlined,
+              label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Failed',
+              color: AppColors.critical,
+              showDismiss: true,
+            );
+          case AppConstants.cmdExpired:
+            return _banner(
+              icon: Icons.timer_off_outlined,
+              label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Expired (hub offline?)',
+              color: AppColors.warning,
+              showDismiss: true,
+            );
+          default:
+            return const SizedBox.shrink();
+        }
+      },
+    );
+  }
+
+  Widget _banner({
+    required IconData icon,
+    required String   label,
+    required Color    color,
+    required bool     showDismiss,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Row(children: [
+        Icon(icon, size: 15, color: color),
+        const SizedBox(width: 8),
+        Expanded(child: Text(label,
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
+                color: color))),
+        if (showDismiss)
+          GestureDetector(
+            onTap: widget.onDismiss,
+            child: Icon(Icons.close_rounded, size: 15,
+                color: color.withValues(alpha: 0.6)),
+          ),
       ]),
     );
   }

@@ -7,10 +7,14 @@ import 'features/super_admin/screens/super_admin_dashboard.dart';
 import 'features/user/screens/owner_home_screen.dart';
 import 'firebase_options.dart';
 import 'app_colors.dart';
+import 'services/notification_service.dart';
+
+final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await NotificationService.init(messengerKey: _messengerKey);
   runApp(const ProviderScope(child: AquaDropsApp()));
 }
 
@@ -22,6 +26,7 @@ class AquaDropsApp extends StatelessWidget {
     return MaterialApp(
       title: 'Aqua Drops',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: _messengerKey,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
         useMaterial3: true,

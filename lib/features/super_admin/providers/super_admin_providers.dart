@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app_constants.dart';
 
@@ -55,6 +56,14 @@ final filteredOwnersProvider =
     final email = (o['email'] as String? ?? '').toLowerCase();
     return name.contains(q) || email.contains(q);
   }).toList());
+});
+
+/// Current super admin's Firestore profile (uid from FirebaseAuth).
+final currentUserProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  if (uid == null) return null;
+  final snap = await _db.collection(AppConstants.colUsers).doc(uid).get();
+  return snap.exists ? {'id': snap.id, ...snap.data()!} : null;
 });
 
 /// All users (all roles) — for super admin Users tab.

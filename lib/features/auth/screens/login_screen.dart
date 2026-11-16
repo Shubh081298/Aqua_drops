@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_providers.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
+import '../../../l10n/app_strings.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -16,7 +17,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   final _passwordCtrl = TextEditingController();
   final _formKey      = GlobalKey<FormState>();
   bool  _obscure      = true;
-  String _lang        = 'EN';
 
   late final AnimationController _fadeCtrl;
   late final Animation<double>   _fadeAnim;
@@ -54,14 +54,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   }
 
   void _forgotPassword() {
+    final lang = ref.read(languageProvider);
     final ctrl = TextEditingController();
     showDialog(context: context, builder: (ctx) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text('Reset Password',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+      title: Text(AppStrings.t(lang, 'resetPassword'),
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Text('Enter your registered email and we\'ll send a reset link.',
-            style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+        Text(AppStrings.t(lang, 'resetHint'),
+            style: const TextStyle(fontSize: 13,
+                color: AppColors.textSecondary)),
         const SizedBox(height: 14),
         TextField(
           controller: ctrl,
@@ -75,7 +77,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel')),
+            child: Text(AppStrings.t(lang, 'cancel'))),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
           onPressed: () async {
@@ -84,16 +86,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 .sendPasswordReset(ctrl.text);
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(sent
-                  ? 'Reset email sent — check your inbox.'
-                  : 'Failed to send reset email.'),
+              content: Text(AppStrings.t(lang,
+                  sent ? 'resetSent' : 'resetFailed')),
               backgroundColor: sent ? AppColors.success : AppColors.critical,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10)),
             ));
           },
-          child: const Text('Send Link'),
+          child: Text(AppStrings.t(lang, 'sendLink')),
         ),
       ],
     ));
@@ -102,6 +103,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(loginProvider);
+    final lang  = ref.watch(languageProvider);
     final w     = MediaQuery.of(context).size.width;
 
     return Scaffold(
@@ -145,11 +147,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   // ── Language selector ──────────────────────────
                   Row(mainAxisAlignment: MainAxisAlignment.center,
                       children: _langs.map((l) {
-                    final sel = _lang == l;
+                    final sel = lang == l;
                     return Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: GestureDetector(
-                        onTap: () => setState(() => _lang = l),
+                        onTap: () =>
+                            ref.read(languageProvider.notifier).state = l,
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 180),
                           padding: const EdgeInsets.symmetric(
@@ -188,8 +191,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     child: Form(key: _formKey, child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text('Sign in to your account',
-                            style: TextStyle(fontSize: 17,
+                        Text(AppStrings.t(lang, 'signInTitle'),
+                            style: const TextStyle(fontSize: 17,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary)),
                         const SizedBox(height: 20),
@@ -219,12 +222,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         // Email
                         _buildField(
                           controller: _emailCtrl,
-                          label: 'Email address',
+                          label: AppStrings.t(lang, 'emailAddress'),
                           icon: Icons.email_outlined,
                           keyboard: TextInputType.emailAddress,
                           validator: (v) {
-                            if (v == null || v.isEmpty) return 'Email is required';
-                            if (!v.contains('@')) return 'Enter a valid email';
+                            if (v == null || v.isEmpty) {
+                              return AppStrings.t(lang, 'emailRequired');
+                            }
+                            if (!v.contains('@')) {
+                              return AppStrings.t(lang, 'emailInvalid');
+                            }
                             return null;
                           },
                         ),
@@ -233,7 +240,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         // Password
                         _buildField(
                           controller: _passwordCtrl,
-                          label: 'Password',
+                          label: AppStrings.t(lang, 'password'),
                           icon: Icons.lock_outline,
                           obscure: _obscure,
                           suffixIcon: IconButton(
@@ -245,9 +252,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           ),
                           validator: (v) {
                             if (v == null || v.isEmpty) {
-                              return 'Password is required';
+                              return AppStrings.t(lang, 'passwordRequired');
                             }
-                            if (v.length < 6) return 'Minimum 6 characters';
+                            if (v.length < 6) {
+                              return AppStrings.t(lang, 'passwordMinLength');
+                            }
                             return null;
                           },
                         ),
@@ -260,8 +269,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                             style: TextButton.styleFrom(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 4)),
-                            child: const Text('Forgot password?',
-                                style: TextStyle(
+                            child: Text(AppStrings.t(lang, 'forgotPassword'),
+                                style: const TextStyle(
                                     color: AppColors.primary, fontSize: 13)),
                           ),
                         ),
@@ -280,8 +289,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                 ? const SizedBox(width: 22, height: 22,
                                     child: CircularProgressIndicator(
                                         color: Colors.white, strokeWidth: 2.5))
-                                : const Text('Sign in',
-                                    style: TextStyle(fontSize: 15,
+                                : Text(AppStrings.t(lang, 'signIn'),
+                                    style: const TextStyle(fontSize: 15,
                                         fontWeight: FontWeight.w700,
                                         letterSpacing: 0.2)),
                           ),
@@ -298,21 +307,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           ),
                           child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
-                              children: const [
-                            Text('🛡️  Admin', style: TextStyle(fontSize: 11,
-                                color: AppColors.textSecondary)),
-                            SizedBox(width: 16),
-                            Text('·', style: TextStyle(
+                              children: [
+                            Text('🛡️  ${AppStrings.t(lang, 'admin')}',
+                                style: const TextStyle(fontSize: 11,
+                                    color: AppColors.textSecondary)),
+                            const SizedBox(width: 16),
+                            const Text('·', style: TextStyle(
                                 color: AppColors.textDisabled)),
-                            SizedBox(width: 16),
-                            Text('👤  Owner', style: TextStyle(fontSize: 11,
-                                color: AppColors.textSecondary)),
+                            const SizedBox(width: 16),
+                            Text('👤  ${AppStrings.t(lang, 'owner')}',
+                                style: const TextStyle(fontSize: 11,
+                                    color: AppColors.textSecondary)),
                           ]),
                         ),
                         const SizedBox(height: 6),
-                        const Center(child: Text(
-                          'Your role is detected automatically',
-                          style: TextStyle(fontSize: 11,
+                        Center(child: Text(
+                          AppStrings.t(lang, 'roleAuto'),
+                          style: const TextStyle(fontSize: 11,
                               color: AppColors.textDisabled),
                         )),
                       ],

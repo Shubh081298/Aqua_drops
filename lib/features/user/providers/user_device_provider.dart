@@ -139,6 +139,17 @@ Future<String> sendMotorCommand(String deviceId, String commandType) async {
   return ref.id;
 }
 
+/// Streams a single command doc's status field for live feedback.
+final commandStatusProvider = StreamProvider.autoDispose
+    .family<Map<String, dynamic>?, ({String deviceId, String commandId})>(
+        (ref, args) => _db
+            .collection(AppConstants.colDevices)
+            .doc(args.deviceId)
+            .collection(AppConstants.colCommands)
+            .doc(args.commandId)
+            .snapshots()
+            .map((s) => s.data()));
+
 // ─── Daily stats ──────────────────────────────────────────────────────────────
 
 class DailyStats {
