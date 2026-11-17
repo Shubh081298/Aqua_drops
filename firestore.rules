@@ -1,0 +1,84 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helpers ──────────────────────────────────────────────────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin';
+    }
+
+    function isOwnerOf(deviceId) {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/devices/$(deviceId)).data.ownerId == request.auth.uid;
+    }
+
+    function isOwnerOrAdmin(deviceId) {
+      return isSuperAdmin() || isOwnerOf(deviceId);
+    }
+
+    // ── Users ─────────────────────────────────────────────────────────────────
+    // Read: own doc, or super admin reads any
+    // Write: super admin only (owners created by admin, not self-registered)
+    match /users/{userId} {
+      allow read:  if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+      allow write: if isSuperAdmin();
+    }
+
+    // ── Devices ───────────────────────────────────────────────────────────────
+    // Read: authenticated owner of this device OR super admin
+    // Write: super admin only (provisioning is admin-only)
+    match /devices/{deviceId} {
+      allow read:  if isOwnerOrAdmin(deviceId);
+      allow write: if isSuperAdmin();
+
+      // status/current — written only by the hub (service account); client read-only
+      match /status/{docId} {
+        allow read:  if isOwnerOrAdmin(deviceId);
+        allow write: if false; // hub uses Admin SDK; client writes are blocked
+      }
+
+      // config/settings — owner reads, super admin writes
+      match /config/{docId} {
+        allow read:  if isOwnerOrAdmin(deviceId);
+        allow write: if isSuperAdmin();
+      }
+
+      // commands — owner or admin can create; no update/delete from client
+      match /commands/{commandId} {
+        allow read:   if isOwnerOrAdmin(deviceId);
+        allow create: if isOwnerOrAdmin(deviceId) &&
+                         request.resource.data.keys().hasAll(['commandType', 'status', 'createdAt']) &&
+                         request.resource.data.status == 'pending';
+        allow update, delete: if false; // hub updates via Admin SDK
+      }
+
+      // history — read-only for clients; hub writes via Admin SDK
+      match /history/{entryId} {
+        allow read:  if isOwnerOrAdmin(deviceId);
+        allow write: if false;
+      }
+
+      // alerts — owner/admin can read and update status (acknowledge/resolve)
+      match /alerts/{alertId} {
+        allow read:   if isOwnerOrAdmin(deviceId);
+        allow create: if false; // hub creates alerts
+        allow update: if isOwnerOrAdmin(deviceId) &&
+                         request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['status', 'resolvedAt', 'acknowledgedAt']);
+        allow delete: if false;
+      }
+
+      // motorLogs — read-only for clients; hub writes via Admin SDK
+      match /motorLogs/{logId} {
+        allow read:  if isOwnerOrAdmin(deviceId);
+        allow write: if false;
+      }
+    }
+  }
+}
