@@ -1192,6 +1192,17 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
           child: Row(children: [
             const Expanded(child: Text('Users', style: TextStyle(fontSize: 18,
                 fontWeight: FontWeight.w700, color: _textDark))),
+            FilledButton.icon(
+              onPressed: () => showDialog(
+                  context: context,
+                  builder: (_) => const _AddUserDialog()),
+              icon: const Icon(Icons.person_add, size: 16),
+              label: const Text('Add User'),
+              style: FilledButton.styleFrom(
+                  backgroundColor: _primary,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 9)),
+            ),
           ]),
         ),
         // Search
@@ -1253,7 +1264,17 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
                 final devCount = isOwner ? (deviceCounts[uid] ?? 0) : null;
                 final isActive = status == AppConstants.statusActive;
 
-                return Container(
+                return GestureDetector(
+                  onTap: () => showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.white,
+                    shape: const RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.vertical(top: Radius.circular(20))),
+                    builder: (_) => _UserDetailSheet(user: u),
+                  ),
+                  child: Container(
                   padding: const EdgeInsets.symmetric(
                       horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
@@ -1323,6 +1344,7 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
                               color: isActive ? _success : _critical)),
                     ),
                   ]),
+                  ),
                 );
               },
             );
@@ -1331,6 +1353,413 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
       ]),
     );
   }
+}
+
+// ── Add User dialog ───────────────────────────────────────────────────────────
+class _AddUserDialog extends ConsumerStatefulWidget {
+  const _AddUserDialog();
+  @override
+  ConsumerState<_AddUserDialog> createState() => _AddUserDialogState();
+}
+
+class _AddUserDialogState extends ConsumerState<_AddUserDialog> {
+  final _formKey  = GlobalKey<FormState>();
+  final _nameCtr  = TextEditingController();
+  final _emailCtr = TextEditingController();
+  final _passCtr  = TextEditingController();
+  final _phoneCtr = TextEditingController();
+  String _role    = AppConstants.roleOwner;
+  bool _obscure   = true;
+
+  @override
+  void dispose() {
+    _nameCtr.dispose(); _emailCtr.dispose();
+    _passCtr.dispose(); _phoneCtr.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    final ok = await ref.read(createUserProvider.notifier).createUser(
+      name: _nameCtr.text, email: _emailCtr.text,
+      password: _passCtr.text, role: _role,
+      phone: _phoneCtr.text.trim().isEmpty ? null : _phoneCtr.text.trim(),
+    );
+    if (!mounted) return;
+    if (ok) {
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('User created successfully'),
+            backgroundColor: _success));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(createUserProvider);
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Form(
+          key: _formKey,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Add New User',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700,
+                    color: _textDark)),
+            const SizedBox(height: 20),
+            // Name
+            TextFormField(
+              controller: _nameCtr,
+              decoration: const InputDecoration(
+                  labelText: 'Full Name *',
+                  border: OutlineInputBorder()),
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+            ),
+            const SizedBox(height: 14),
+            // Email
+            TextFormField(
+              controller: _emailCtr,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                  labelText: 'Email *',
+                  border: OutlineInputBorder()),
+              validator: (v) {
+                if (v == null || v.trim().isEmpty) return 'Email is required';
+                if (!v.contains('@')) return 'Enter a valid email';
+                return null;
+              },
+            ),
+            const SizedBox(height: 14),
+            // Password
+            TextFormField(
+              controller: _passCtr,
+              obscureText: _obscure,
+              decoration: InputDecoration(
+                labelText: 'Password *',
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                ),
+              ),
+              validator: (v) {
+                if (v == null || v.isEmpty) return 'Password is required';
+                if (v.length < 6) return 'At least 6 characters';
+                return null;
+              },
+            ),
+            const SizedBox(height: 14),
+            // Role dropdown
+            DropdownButtonFormField<String>(
+              value: _role,
+              decoration: const InputDecoration(
+                  labelText: 'Role *',
+                  border: OutlineInputBorder()),
+              items: const [
+                DropdownMenuItem(value: AppConstants.roleOwner,
+                    child: Text('Owner')),
+                DropdownMenuItem(value: AppConstants.roleSuperAdmin,
+                    child: Text('Super Admin')),
+              ],
+              onChanged: (v) => setState(() => _role = v!),
+            ),
+            const SizedBox(height: 14),
+            // Phone (optional)
+            TextFormField(
+              controller: _phoneCtr,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                  labelText: 'Phone (optional)',
+                  border: OutlineInputBorder()),
+            ),
+            if (state.error != null) ...[
+              const SizedBox(height: 12),
+              Text(state.error!,
+                  style: const TextStyle(color: _critical, fontSize: 12)),
+            ],
+            const SizedBox(height: 20),
+            Row(children: [
+              Expanded(child: OutlinedButton(
+                  onPressed: state.isLoading ? null : () => Navigator.pop(context),
+                  child: const Text('Cancel'))),
+              const SizedBox(width: 12),
+              Expanded(child: FilledButton(
+                onPressed: state.isLoading ? null : _submit,
+                style: FilledButton.styleFrom(backgroundColor: _primary),
+                child: state.isLoading
+                    ? const SizedBox(width: 18, height: 18,
+                        child: CircularProgressIndicator(
+                            color: Colors.white, strokeWidth: 2))
+                    : const Text('Create User'),
+              )),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Edit User dialog ──────────────────────────────────────────────────────────
+class _EditUserDialog extends ConsumerStatefulWidget {
+  const _EditUserDialog({required this.user});
+  final Map<String, dynamic> user;
+  @override
+  ConsumerState<_EditUserDialog> createState() => _EditUserDialogState();
+}
+
+class _EditUserDialogState extends ConsumerState<_EditUserDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final _nameCtr  = TextEditingController(
+      text: widget.user['name'] as String? ?? '');
+  late final _phoneCtr = TextEditingController(
+      text: widget.user['phone'] as String? ?? '');
+
+  @override
+  void dispose() { _nameCtr.dispose(); _phoneCtr.dispose(); super.dispose(); }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    final uid = widget.user['id'] as String? ?? '';
+    final ok  = await ref.read(createUserProvider.notifier).updateUser(
+      uid, name: _nameCtr.text,
+      phone: _phoneCtr.text.trim().isEmpty ? null : _phoneCtr.text.trim(),
+    );
+    if (!mounted) return;
+    if (ok) {
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('User updated'),
+            backgroundColor: _success));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(createUserProvider);
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Form(
+          key: _formKey,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Edit User',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700,
+                    color: _textDark)),
+            const SizedBox(height: 20),
+            TextFormField(
+              controller: _nameCtr,
+              decoration: const InputDecoration(
+                  labelText: 'Full Name *',
+                  border: OutlineInputBorder()),
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _phoneCtr,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                  labelText: 'Phone (optional)',
+                  border: OutlineInputBorder()),
+            ),
+            if (state.error != null) ...[
+              const SizedBox(height: 10),
+              Text(state.error!,
+                  style: const TextStyle(color: _critical, fontSize: 12)),
+            ],
+            const SizedBox(height: 20),
+            Row(children: [
+              Expanded(child: OutlinedButton(
+                  onPressed: state.isLoading ? null : () => Navigator.pop(context),
+                  child: const Text('Cancel'))),
+              const SizedBox(width: 12),
+              Expanded(child: FilledButton(
+                onPressed: state.isLoading ? null : _submit,
+                style: FilledButton.styleFrom(backgroundColor: _primary),
+                child: state.isLoading
+                    ? const SizedBox(width: 18, height: 18,
+                        child: CircularProgressIndicator(
+                            color: Colors.white, strokeWidth: 2))
+                    : const Text('Save'),
+              )),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+// ── User Detail Sheet ─────────────────────────────────────────────────────────
+class _UserDetailSheet extends ConsumerWidget {
+  const _UserDetailSheet({required this.user});
+  final Map<String, dynamic> user;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final uid    = user['id']     as String? ?? '';
+    final name   = user['name']   as String? ?? 'Unknown';
+    final email  = user['email']  as String? ?? '';
+    final phone  = user['phone']  as String?;
+    final role   = user['role']   as String? ?? '';
+    final status = user['status'] as String? ?? AppConstants.statusActive;
+    final isOwner  = role == AppConstants.roleOwner;
+    final isActive = status == AppConstants.statusActive;
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.55,
+      minChildSize: 0.4,
+      maxChildSize: 0.9,
+      expand: false,
+      builder: (context, scrollController) => SingleChildScrollView(
+        controller: scrollController,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            // Handle bar
+            Center(child: Container(
+              width: 40, height: 4,
+              decoration: BoxDecoration(
+                  color: _border, borderRadius: BorderRadius.circular(2)),
+            )),
+            const SizedBox(height: 20),
+            // Avatar + name
+            Row(children: [
+              CircleAvatar(
+                radius: 26,
+                backgroundColor:
+                    (isOwner ? _primary : _success).withValues(alpha: 0.12),
+                child: Text(name.isEmpty ? '?' : name[0].toUpperCase(),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold,
+                        color: isOwner ? _primary : _success)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name,
+                    style: const TextStyle(fontSize: 16,
+                        fontWeight: FontWeight.w700, color: _textDark)),
+                Text(email,
+                    style: const TextStyle(fontSize: 12, color: _textGrey)),
+              ])),
+              // Role badge
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                    color: (isOwner ? _primary : _success)
+                        .withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10)),
+                child: Text(isOwner ? 'Owner' : 'Admin',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                        color: isOwner ? _primary : _success)),
+              ),
+            ]),
+            const SizedBox(height: 20),
+            const Divider(),
+            const SizedBox(height: 12),
+            // Details list
+            if (phone != null && phone.isNotEmpty)
+              _DetailRow(icon: Icons.phone_outlined, label: 'Phone', value: phone),
+            _DetailRow(
+              icon: isActive ? Icons.check_circle_outline : Icons.block,
+              label: 'Status',
+              value: isActive ? 'Active' : 'Inactive',
+              valueColor: isActive ? _success : _critical,
+            ),
+            const SizedBox(height: 20),
+            // Edit button
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  showDialog(
+                    context: context,
+                    builder: (_) => _EditUserDialog(user: user),
+                  );
+                },
+                icon: const Icon(Icons.edit_outlined, size: 16),
+                label: const Text('Edit Name / Phone'),
+                style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12)),
+              ),
+            ),
+            const SizedBox(height: 10),
+            // Deactivate / Activate button
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      title: Text(isActive ? 'Deactivate User?' : 'Activate User?'),
+                      content: Text(isActive
+                          ? 'This will prevent $name from logging in.'
+                          : 'This will restore $name\'s access.'),
+                      actions: [
+                        TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: const Text('Cancel')),
+                        FilledButton(
+                            onPressed: () => Navigator.pop(context, true),
+                            style: FilledButton.styleFrom(
+                                backgroundColor:
+                                    isActive ? _critical : _success),
+                            child: Text(isActive ? 'Deactivate' : 'Activate')),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true) return;
+                  await ref
+                      .read(createUserProvider.notifier)
+                      .toggleStatus(uid, status);
+                  if (context.mounted) Navigator.pop(context);
+                },
+                icon: Icon(isActive ? Icons.block : Icons.check_circle_outline,
+                    size: 16),
+                label: Text(isActive ? 'Deactivate User' : 'Activate User'),
+                style: FilledButton.styleFrom(
+                    backgroundColor: isActive ? _critical : _success,
+                    padding: const EdgeInsets.symmetric(vertical: 12)),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
+  final IconData icon;
+  final String   label;
+  final String   value;
+  final Color?   valueColor;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(children: [
+      Icon(icon, size: 16, color: _textGrey),
+      const SizedBox(width: 8),
+      Text('$label: ', style: const TextStyle(fontSize: 13, color: _textGrey)),
+      Expanded(child: Text(value,
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
+              color: valueColor ?? _textDark),
+          overflow: TextOverflow.ellipsis)),
+    ]),
+  );
 }
 
 // ── Alerts tab ────────────────────────────────────────────────────────────────

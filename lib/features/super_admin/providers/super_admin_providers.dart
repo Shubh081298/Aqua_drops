@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app_constants.dart';
 
@@ -207,4 +208,132 @@ class AddOwnerNotifier extends StateNotifier<AddOwnerState> {
   }
 
   void reset() => state = const AddOwnerState();
+}
+
+// ── Create User notifier (admin creates user without signing out) ─────────────
+final createUserProvider =
+    StateNotifierProvider.autoDispose<CreateUserNotifier, CreateUserState>(
+        (ref) => CreateUserNotifier());
+
+class CreateUserState {
+  const CreateUserState({
+    this.isLoading = false,
+    this.error,
+    this.success = false,
+  });
+  final bool    isLoading;
+  final String? error;
+  final bool    success;
+
+  CreateUserState copyWith({bool? isLoading, String? error, bool? success}) =>
+      CreateUserState(
+        isLoading: isLoading ?? this.isLoading,
+        error:     error,
+        success:   success ?? this.success,
+      );
+}
+
+class CreateUserNotifier extends StateNotifier<CreateUserState> {
+  CreateUserNotifier() : super(const CreateUserState());
+
+  static const _tempAppName = '_adminCreateUser';
+
+  /// Creates a Firebase Auth account WITHOUT signing out the current admin,
+  /// then writes the Firestore user document.
+  Future<bool> createUser({
+    required String name,
+    required String email,
+    required String password,
+    required String role,
+    String? phone,
+  }) async {
+    state = state.copyWith(isLoading: true, error: null, success: false);
+    FirebaseApp? tempApp;
+    try {
+      // Use a secondary Firebase app instance so the admin stays signed in.
+      try {
+        tempApp = await Firebase.initializeApp(
+          name: _tempAppName,
+          options: Firebase.app().options,
+        );
+      } catch (_) {
+        // App already exists from a previous failed cleanup — reuse it.
+        tempApp = Firebase.app(_tempAppName);
+      }
+
+      final tempAuth = FirebaseAuth.instanceFor(app: tempApp);
+      final cred = await tempAuth.createUserWithEmailAndPassword(
+        email: email.trim().toLowerCase(),
+        password: password,
+      );
+      final uid = cred.user!.uid;
+
+      // Write the Firestore profile document.
+      await _db.collection(AppConstants.colUsers).doc(uid).set({
+        'name':      name.trim(),
+        'email':     email.trim().toLowerCase(),
+        'phone':     phone?.trim(),
+        'role':      role,
+        'status':    AppConstants.statusActive,
+        'language':  'en',
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      state = state.copyWith(isLoading: false, success: true);
+      return true;
+    } on FirebaseAuthException catch (e) {
+      state = state.copyWith(isLoading: false, error: _authError(e.code));
+      return false;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+      return false;
+    } finally {
+      // Always delete the secondary app.
+      await tempApp?.delete().catchError((_) {});
+    }
+  }
+
+  /// Updates name and phone of an existing user document.
+  Future<bool> updateUser(
+    String uid, {
+    required String name,
+    String? phone,
+  }) async {
+    try {
+      await _db.collection(AppConstants.colUsers).doc(uid).update({
+        'name':      name.trim(),
+        'phone':     phone?.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Toggles a user's status between active and inactive.
+  Future<bool> toggleStatus(String uid, String current) async {
+    final next = current == AppConstants.statusActive
+        ? AppConstants.statusInactive
+        : AppConstants.statusActive;
+    try {
+      await _db.collection(AppConstants.colUsers).doc(uid).update({
+        'status':    next,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static String _authError(String code) => switch (code) {
+    'email-already-in-use' => 'This email is already in use.',
+    'invalid-email'        => 'Invalid email address.',
+    'weak-password'        => 'Password must be at least 6 characters.',
+    _                      => 'Failed to create user ($code).',
+  };
+
+  void reset() => state = const CreateUserState();
 }
