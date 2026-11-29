@@ -6,6 +6,7 @@ import '../../../models/device_status_model.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import '../../auth/repositories/auth_repository.dart';
+import 'search_hub_sheet.dart';
 import 'user_dashboard.dart';
 
 const _kBg     = Color(0xFFF0F4F8);
@@ -58,6 +59,13 @@ class _DeviceSelectionPage extends StatelessWidget {
       body: devices.isEmpty
           ? _noDeviceBody()
           : _deviceGrid(context),
+      floatingActionButton: devices.isEmpty ? null : FloatingActionButton.extended(
+        backgroundColor: AppColors.primary,
+        icon: const Icon(Icons.wifi_find_outlined, color: Colors.white),
+        label: const Text('Add Hub',
+            style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
+        onPressed: () => SearchHubSheet.show(context),
+      ),
     );
   }
 
@@ -103,22 +111,46 @@ class _DeviceSelectionPage extends StatelessWidget {
     ],
   );
 
-  Widget _noDeviceBody() => Center(child: Column(
-      mainAxisAlignment: MainAxisAlignment.center, children: [
-    Container(padding: const EdgeInsets.all(28),
-        decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.08),
-            shape: BoxShape.circle),
-        child: const Icon(Icons.devices_outlined, size: 56,
-            color: AppColors.primary)),
-    const SizedBox(height: 20),
-    const Text('No devices assigned',
-        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary)),
-    const SizedBox(height: 8),
-    const Text('Contact your administrator to add a device.',
-        style: TextStyle(color: AppColors.textSecondary)),
-  ]));
+  Widget _noDeviceBody() => Center(child: Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 32),
+    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Container(padding: const EdgeInsets.all(28),
+          decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.08),
+              shape: BoxShape.circle),
+          child: const Icon(Icons.devices_outlined, size: 56,
+              color: AppColors.primary)),
+      const SizedBox(height: 20),
+      const Text('No devices yet',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary)),
+      const SizedBox(height: 8),
+      const Text(
+        'If your hub is already powered on and connected to Wi-Fi, '
+        'tap Search to find and claim it.',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: AppColors.textSecondary, height: 1.5),
+      ),
+      const SizedBox(height: 28),
+      Builder(builder: (ctx) => FilledButton.icon(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14)),
+        ),
+        icon: const Icon(Icons.wifi_find_outlined, size: 20),
+        label: const Text('Search for Hub',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        onPressed: () async {
+          final claimed = await SearchHubSheet.show(ctx);
+          if (claimed) {
+            // Provider auto-refreshes via Firestore stream — nothing extra needed
+          }
+        },
+      )),
+    ]),
+  ));
 
   Widget _deviceGrid(BuildContext context) => LayoutBuilder(
     builder: (ctx, constraints) {
