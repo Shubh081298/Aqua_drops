@@ -58,8 +58,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       backgroundColor: AppColors.primary,
       body: FadeTransition(
         opacity: _fade,
-        child: Center(child: Column(
+        child: Center(child: SingleChildScrollView(child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             // Logo
             Container(
@@ -89,7 +90,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     color: Colors.white.withValues(alpha: 0.6),
                     strokeWidth: 2.5)),
           ],
-        )),
+        ))),
       ),
     );
   }
