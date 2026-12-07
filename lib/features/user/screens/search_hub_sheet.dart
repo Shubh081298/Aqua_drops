@@ -394,19 +394,36 @@ class _ClaimDialogState extends State<_ClaimDialog> {
     }
 
     try {
-      await FirebaseFirestore.instance
-          .collection(AppConstants.colDevices)
-          .doc(widget.hub['id'] as String)
-          .update({
-        'ownerId':    uid,
-        'deviceName': _nameCtrl.text.trim(),
-        'location':   _locCtrl.text.trim(),
-        'status':     AppConstants.statusActive,
-        'claimedAt':  FieldValue.serverTimestamp(),
-        'updatedAt':  FieldValue.serverTimestamp(),
+      final db     = FirebaseFirestore.instance;
+      final devRef = db.collection(AppConstants.colDevices)
+                       .doc(widget.hub['id'] as String);
+
+      await db.runTransaction((tx) async {
+        final snap = await tx.get(devRef);
+
+        // Guard: device must exist and still be unclaimed
+        if (!snap.exists) {
+          throw Exception('Device no longer exists.');
+        }
+        final currentOwner = (snap.data()?['ownerId'] as String?) ?? '';
+        if (currentOwner.isNotEmpty) {
+          throw Exception(
+              'This hub was just claimed by another user. Please search again.');
+        }
+
+        tx.update(devRef, {
+          'ownerId':    uid,
+          'deviceName': _nameCtrl.text.trim(),
+          'location':   _locCtrl.text.trim(),
+          'status':     AppConstants.statusActive,
+          'claimedAt':  FieldValue.serverTimestamp(),
+          'updatedAt':  FieldValue.serverTimestamp(),
+        });
       });
 
       if (mounted) Navigator.pop(context, true);
+    } on FirebaseException catch (e) {
+      setState(() { _saving = false; _error = e.message ?? e.toString(); });
     } catch (e) {
       setState(() { _saving = false; _error = e.toString(); });
     }
