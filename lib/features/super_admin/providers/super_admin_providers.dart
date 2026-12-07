@@ -16,7 +16,7 @@ final totalDevicesProvider = StreamProvider<int>((ref) =>
 
 final onlineDevicesProvider = StreamProvider<int>((ref) =>
     _db.collection(AppConstants.colDevices)
-        .where('hubStatus', isEqualTo: 'online')
+        .where('hubOnline', isEqualTo: true)
         .snapshots().map((s) => s.size));
 
 final activeAlertsProvider = StreamProvider<int>((ref) =>

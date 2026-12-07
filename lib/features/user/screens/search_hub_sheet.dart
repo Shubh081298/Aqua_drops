@@ -56,7 +56,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
           'hardwareId': data['hardwareId'] ?? d.id,
           'deviceName': data['deviceName'] ?? 'AquaDrops Hub',
           'ipAddress':  data['ipAddress']  ?? '',
-          'fwVersion':  data['fwVersion']  ?? '',
+          'fwVersion':  data['firmwareVersion']  ?? '',
           'lastSeen':   data['lastSeen'],
         };
       }).toList();
@@ -244,7 +244,7 @@ class _HubTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final hwId     = hub['hardwareId'] as String? ?? '';
     final ip       = hub['ipAddress']  as String? ?? '';
-    final fw       = hub['fwVersion']  as String? ?? '';
+    final fw       = hub['firmwareVersion']  as String? ?? '';
     final lastSeen = _formatLastSeen(hub['lastSeen']);
 
     return Container(
