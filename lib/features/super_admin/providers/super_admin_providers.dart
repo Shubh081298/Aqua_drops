@@ -19,16 +19,12 @@ final onlineDevicesProvider = StreamProvider<int>((ref) =>
         .where('hubOnline', isEqualTo: true)
         .snapshots().map((s) => s.size));
 
+/// Active alert count — single collection-group query instead of N+1 reads.
 final activeAlertsProvider = StreamProvider<int>((ref) =>
-    _db.collection(AppConstants.colDevices).snapshots().asyncMap((snap) async {
-      int total = 0;
-      for (final doc in snap.docs) {
-        final s = await _db.collection(AppConstants.colDevices).doc(doc.id)
-            .collection(AppConstants.colStatus).doc(AppConstants.docCurrent).get();
-        total += (s.data()?['activeAlertCount'] as num?)?.toInt() ?? 0;
-      }
-      return total;
-    }));
+    _db.collectionGroup(AppConstants.colAlerts)
+        .where('status', isEqualTo: AppConstants.alertActive)
+        .snapshots()
+        .map((s) => s.size));
 
 /// Devices for a specific owner — used in the owner card expansion.
 final ownerDevicesProvider =
