@@ -104,21 +104,65 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                     style: TextStyle(color: AppColors.textSecondary)),
               ]));
             }
-            return ListView.separated(
-              itemCount: owners.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (ctx, i) => _OwnerCard(
-                owner: owners[i],
-                onAddDevice: () => _showAddDeviceDialog(
-                    context, owners[i]['id'] as String,
-                    owners[i]['name'] as String? ?? ''),
-                onToggleStatus: () {
-                  ref.read(addOwnerProvider.notifier).toggleOwnerStatus(
-                    owners[i]['id'] as String,
-                    owners[i]['status'] as String? ?? 'active',
-                  );
-                },
-              ),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── Table header ──────────────────────────────────────────
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0F4F8),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(children: [
+                    const SizedBox(width: 52),
+                    const SizedBox(width: 12),
+                    const Expanded(child: Text('OWNER', style: TextStyle(
+                        fontSize: 10, fontWeight: FontWeight.w700,
+                        color: AppColors.textSecondary, letterSpacing: 0.8))),
+                    const SizedBox(width: 72, child: Text('STATUS',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                            color: AppColors.textSecondary, letterSpacing: 0.8))),
+                    const SizedBox(width: 100, child: Text('ACTIONS',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                            color: AppColors.textSecondary, letterSpacing: 0.8))),
+                  ]),
+                ),
+                const SizedBox(height: 6),
+                // ── Table body ────────────────────────────────────────────
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: ListView.separated(
+                        itemCount: owners.length,
+                        separatorBuilder: (_, __) =>
+                            const Divider(height: 1, color: AppColors.border),
+                        itemBuilder: (ctx, i) => _OwnerCard(
+                          owner: owners[i],
+                          onAddDevice: () => _showAddDeviceDialog(
+                              context, owners[i]['id'] as String,
+                              owners[i]['name'] as String? ?? ''),
+                          onToggleStatus: () {
+                            ref.read(addOwnerProvider.notifier).toggleOwnerStatus(
+                              owners[i]['id'] as String,
+                              owners[i]['status'] as String? ?? 'active',
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             );
           },
         )),
@@ -163,69 +207,86 @@ class _OwnerCard extends ConsumerWidget {
 
     final devicesAsync = ref.watch(ownerDevicesProvider(ownerId));
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: active ? AppColors.border
-            : AppColors.textDisabled.withValues(alpha: 0.3)),
-        boxShadow: const [
-          BoxShadow(color: Color(0x0A172B4D), blurRadius: 10,
-              offset: Offset(0, 3)),
-        ],
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // Owner header row
-        Row(children: [
-          Container(width: 44, height: 44, decoration: BoxDecoration(
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      // ── Main row ────────────────────────────────────────────────────────
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          // Avatar
+          Container(width: 40, height: 40, decoration: BoxDecoration(
             color: AppColors.primary.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ), child: Center(child: Text(initials, style: const TextStyle(
-              fontSize: 16, fontWeight: FontWeight.w700,
+              fontSize: 14, fontWeight: FontWeight.w700,
               color: AppColors.primary)))),
           const SizedBox(width: 12),
+          // Name + contact
           Expanded(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+            Text(name, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
                 color: active ? AppColors.textPrimary : AppColors.textDisabled)),
-            Text(email, style: const TextStyle(fontSize: 12,
+            Text(email, style: const TextStyle(fontSize: 11,
                 color: AppColors.textSecondary)),
-            if (phone != null) Text(phone, style: const TextStyle(fontSize: 12,
-                color: AppColors.textSecondary)),
+            if (phone != null && phone.isNotEmpty)
+              Text(phone, style: const TextStyle(fontSize: 11,
+                  color: AppColors.textSecondary)),
           ])),
+          // Status badge — compact, fixed width matches STATUS column header
           GestureDetector(
             onTap: onToggleStatus,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: active
-                    ? AppColors.success.withValues(alpha: 0.1)
-                    : AppColors.textDisabled.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: active
-                    ? AppColors.success.withValues(alpha: 0.4)
-                    : AppColors.textDisabled.withValues(alpha: 0.4)),
+            child: SizedBox(
+              width: 72,
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                decoration: BoxDecoration(
+                  color: active
+                      ? AppColors.success.withValues(alpha: 0.1)
+                      : AppColors.textDisabled.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: active
+                      ? AppColors.success.withValues(alpha: 0.4)
+                      : AppColors.textDisabled.withValues(alpha: 0.4)),
+                ),
+                child: Text(active ? 'Active' : 'Inactive',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                        color: active ? AppColors.success
+                            : AppColors.textSecondary)),
               ),
-              child: Text(active ? 'Active' : 'Inactive',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                      color: active ? AppColors.success
-                          : AppColors.textSecondary)),
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Add Device — fixed width matches ACTIONS column header
+          SizedBox(
+            width: 100,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                alignment: Alignment.centerRight,
+              ),
+              onPressed: onAddDevice,
+              icon: const Icon(Icons.add, size: 14),
+              label: const Text('Device',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
             ),
           ),
         ]),
-        const SizedBox(height: 10),
-        const Divider(height: 1, color: AppColors.border),
-        const SizedBox(height: 10),
-
-        // UID + Add Device row
-        Row(children: [
-          const Icon(Icons.fingerprint, size: 14, color: AppColors.textSecondary),
+      ),
+      // ── UID row (indented under avatar) ─────────────────────────────────
+      Padding(
+        padding: const EdgeInsets.fromLTRB(68, 0, 16, 10),
+        child: Row(children: [
+          const Icon(Icons.fingerprint, size: 12, color: AppColors.textSecondary),
           const SizedBox(width: 4),
           Expanded(child: Text('UID: $ownerId',
-              style: const TextStyle(fontSize: 11, color: AppColors.textSecondary,
-                  fontFamily: 'monospace'),
+              style: const TextStyle(fontSize: 10,
+                  color: AppColors.textSecondary, fontFamily: 'monospace'),
               overflow: TextOverflow.ellipsis)),
+          const SizedBox(width: 6),
           InkWell(
             onTap: () {
               Clipboard.setData(ClipboardData(text: ownerId));
@@ -235,53 +296,40 @@ class _OwnerCard extends ConsumerWidget {
                 behavior: SnackBarBehavior.floating,
               ));
             },
-            child: const Icon(Icons.copy_outlined, size: 14,
+            child: const Icon(Icons.copy_outlined, size: 12,
                 color: AppColors.textSecondary),
           ),
-          const SizedBox(width: 10),
-          TextButton.icon(
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            onPressed: onAddDevice,
-            icon: const Icon(Icons.add, size: 14),
-            label: const Text('Add Device',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-          ),
         ]),
-
-        // Devices section
-        devicesAsync.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.only(top: 10),
-            child: LinearProgressIndicator(
-                color: AppColors.primary, minHeight: 2)),
-          error: (_, _) => const SizedBox.shrink(),
-          data: (devices) {
-            if (devices.isEmpty) return const SizedBox.shrink();
-            return Column(
+      ),
+      // ── Devices ─────────────────────────────────────────────────────────
+      devicesAsync.when(
+        loading: () => const Padding(
+          padding: EdgeInsets.only(bottom: 10, left: 68, right: 16),
+          child: LinearProgressIndicator(color: AppColors.primary, minHeight: 2),
+        ),
+        error: (_, _) => const SizedBox.shrink(),
+        data: (devices) {
+          if (devices.isEmpty) return const SizedBox(height: 4);
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(68, 0, 16, 12),
+            child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const SizedBox(height: 10),
-              const Divider(height: 1, color: AppColors.border),
-              const SizedBox(height: 10),
               Row(children: [
-                const Icon(Icons.devices_outlined, size: 12,
+                const Icon(Icons.devices_outlined, size: 11,
                     color: AppColors.textSecondary),
-                const SizedBox(width: 5),
+                const SizedBox(width: 4),
                 Text('DEVICES (${devices.length})',
-                    style: const TextStyle(fontSize: 10,
+                    style: const TextStyle(fontSize: 9,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textSecondary, letterSpacing: 0.8)),
               ]),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               ...devices.map((d) => _DeviceRow(device: d)),
-            ]);
-          },
-        ),
-      ]),
-    );
+            ]),
+          );
+        },
+      ),
+    ]);
   }
 }
 

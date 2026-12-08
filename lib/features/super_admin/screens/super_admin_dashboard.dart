@@ -61,36 +61,72 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
     );
   }
 
-  AppBar _buildAppBar(String name, bool isWide) => AppBar(
-    backgroundColor: _primary,
-    foregroundColor: Colors.white,
-    elevation: 0,
-    automaticallyImplyLeading: false,
-    titleSpacing: 16,
-    title: Row(children: [
-      Image.asset(AppConstants.logoIcon, width: 30, height: 30),
-      const SizedBox(width: 8),
-      const Text(AppConstants.appName,
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-      const SizedBox(width: 8),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.18),
-            borderRadius: BorderRadius.circular(10)),
-        child: const Text('Super Admin',
-            style: TextStyle(fontSize: 11, color: Colors.white70)),
+  // ── White top bar with subtle bottom border ───────────────────────────────
+  PreferredSizeWidget _buildAppBar(String name, bool isWide) {
+    return PreferredSize(
+      preferredSize: const Size.fromHeight(56),
+      child: Container(
+        height: 56,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(
+            bottom: BorderSide(color: _border, width: 1),
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(children: [
+          // On narrow: logo + app name in topbar
+          if (!isWide) ...[
+            Container(
+              width: 32, height: 32,
+              decoration: BoxDecoration(
+                color: _primary,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.water_drop, color: Colors.white, size: 18),
+            ),
+            const SizedBox(width: 10),
+            const Text(AppConstants.appName,
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
+                    color: _textDark)),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: _primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Text('Super Admin',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                      color: _primary)),
+            ),
+          ],
+          const Spacer(),
+          // User chip
+          if (isWide) ...[
+            Icon(Icons.person_outline, size: 16, color: Colors.grey[500]),
+            const SizedBox(width: 6),
+            Text(name, style: TextStyle(fontSize: 13, color: Colors.grey[600])),
+            const SizedBox(width: 16),
+          ],
+          // Sign out button
+          OutlinedButton.icon(
+            onPressed: _signOut,
+            icon: const Icon(Icons.logout, size: 15),
+            label: const Text('Sign out'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _textGrey,
+              side: const BorderSide(color: _border),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              textStyle: const TextStyle(fontSize: 12),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+        ]),
       ),
-    ]),
-    actions: [
-      if (isWide) Padding(
-        padding: const EdgeInsets.only(right: 4),
-        child: Center(child: Text(name, style: const TextStyle(fontSize: 13, color: Colors.white70))),
-      ),
-      IconButton(icon: const Icon(Icons.logout, size: 20), tooltip: 'Sign out', onPressed: _signOut),
-      const SizedBox(width: 4),
-    ],
-  );
+    );
+  }
 
   NavigationBar _buildBottomNav() => NavigationBar(
     selectedIndex: _selectedIndex,
@@ -111,7 +147,7 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
   };
 }
 
-// ── Sidebar ────────────────────────────────────────────────────────────────────
+// ── Sidebar — fixed 240px dark navy ───────────────────────────────────────────
 class _Sidebar extends StatelessWidget {
   const _Sidebar({required this.items, required this.selected, required this.onSelect, required this.onLogout});
   final List<_NavItem> items;
@@ -122,27 +158,70 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 210,
-      color: Colors.white,
+      width: 240,
+      color: _primary, // deep navy #102D4A
       child: Column(children: [
-        const SizedBox(height: 12),
-        ...items.asMap().entries.map((e) => _SidebarTile(item: e.value, selected: selected == e.key, onTap: () => onSelect(e.key))),
-        const Spacer(),
-        const Divider(height: 1),
-        _SidebarTile(
-          item: const _NavItem(icon: Icons.logout, label: 'Logout'),
-          selected: false,
-          onTap: onLogout,
-          danger: true,
+        // ── Logo / brand area ──
+        Container(
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+            ),
+          ),
+          child: Row(children: [
+            Container(
+              width: 32, height: 32,
+              decoration: BoxDecoration(
+                color: const Color(0xFF1677B8),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.water_drop, color: Colors.white, size: 18),
+            ),
+            const SizedBox(width: 10),
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(AppConstants.appName,
+                    style: TextStyle(color: Colors.white, fontSize: 14,
+                        fontWeight: FontWeight.w700)),
+                Text('Super Admin',
+                    style: TextStyle(color: Colors.white38, fontSize: 10,
+                        letterSpacing: 0.5)),
+              ],
+            ),
+          ]),
         ),
-        const SizedBox(height: 12),
+
+        const SizedBox(height: 8),
+
+        // ── Nav items ──
+        ...items.asMap().entries.map((e) => _SidebarTile(
+            item: e.value, selected: selected == e.key,
+            onTap: () => onSelect(e.key))),
+
+        const Spacer(),
+
+        // ── Logout ──
+        Container(
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: _SidebarTile(
+            item: const _NavItem(icon: Icons.logout, label: 'Sign Out'),
+            selected: false,
+            onTap: onLogout,
+            danger: true,
+          ),
+        ),
       ]),
     );
   }
 }
 
 class _SidebarTile extends StatelessWidget {
-  const _SidebarTile({required this.item, required this.selected, required this.onTap, this.danger = false});
+  const _SidebarTile({required this.item, required this.selected,
+      required this.onTap, this.danger = false});
   final _NavItem item;
   final bool selected;
   final VoidCallback onTap;
@@ -150,21 +229,55 @@ class _SidebarTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? _critical : selected ? _primary : _textGrey;
+    // On navy bg: selected = white bg pill, unselected = white60 text, danger = red-ish
+    final isSelected = selected && !danger;
+    final iconColor = danger
+        ? const Color(0xFFFF6B6B)
+        : isSelected
+            ? const Color(0xFF1677B8)
+            : Colors.white60;
+    final textColor = danger
+        ? const Color(0xFFFF6B6B)
+        : isSelected
+            ? Colors.white
+            : Colors.white60;
+    final bgColor = isSelected
+        ? Colors.white.withValues(alpha: 0.12)
+        : Colors.transparent;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       child: Material(
-        color: selected ? _primary.withValues(alpha: 0.08) : Colors.transparent,
+        color: bgColor,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(8),
+          hoverColor: Colors.white.withValues(alpha: 0.06),
+          splashColor: Colors.white.withValues(alpha: 0.1),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(children: [
-              Icon(item.icon, size: 19, color: color),
+              // Active indicator bar
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                width: 3,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? const Color(0xFF1677B8) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(item.icon, size: 18, color: iconColor),
               const SizedBox(width: 10),
-              Text(item.label, style: TextStyle(fontSize: 14, fontWeight: selected ? FontWeight.w600 : FontWeight.normal, color: color)),
+              Text(item.label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: textColor,
+                  )),
             ]),
           ),
         ),
@@ -550,7 +663,7 @@ class _OwnerDetailSheet extends ConsumerWidget {
                   child: const Text('No devices assigned',
                       style: TextStyle(color: _textGrey)))
               : Column(children: devices.map((d) {
-                  final online = (d['hubStatus'] as String?) == 'online';
+                  final online = d['hubOnline'] as bool? ?? false;
                   return Container(
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(12),
@@ -726,7 +839,7 @@ class _DeviceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final online  = (device['hubStatus'] as String?) == 'online';
+    final online  = device['hubOnline'] as bool? ?? false;
     final active  = (device['status'] as String? ?? 'active') == 'active';
 
     return Padding(
@@ -797,7 +910,7 @@ class _DeviceDetailSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final deviceId = device['id'] as String? ?? '';
     final statusAsync = ref.watch(deviceStatusProvider(deviceId));
-    final online  = (device['hubStatus'] as String?) == 'online';
+    final online  = device['hubOnline'] as bool? ?? false;
     final active  = (device['status'] as String? ?? 'active') == 'active';
 
     return DraggableScrollableSheet(

@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 /// Central color palette — Aqua Drops / Water Level Monitor
 abstract final class AppColors {
   // ── Brand ──────────────────────────────────────────────────────
-  static const Color primary     = Color(0xFF1769AA); // Deep Blue
-  static const Color secondary   = Color(0xFF29B6F6); // Water Blue
-  static const Color waterFill   = Color(0xFF64C7F2); // Light Blue
+  static const Color primary     = Color(0xFF102D4A); // Deep navy (spec)
+  static const Color secondary   = Color(0xFF1677B8); // Water blue (spec)
+  static const Color waterFill   = Color(0xFF64C7F2); // Light Blue fill
 
   // ── Backgrounds ────────────────────────────────────────────────
-  static const Color background  = Color(0xFFF5F8FC);
+  static const Color background  = Color(0xFFF4F7FA); // Page bg (spec)
   static const Color card        = Color(0xFFFFFFFF);
   static const Color cardSubtle  = Color(0xFFF0F5FB);
 
@@ -25,7 +25,7 @@ abstract final class AppColors {
   static const Color textDisabled  = Color(0xFFB0BAC9);
 
   // ── Border / Divider ───────────────────────────────────────────
-  static const Color border        = Color(0xFFE3EAF2);
+  static const Color border        = Color(0xFFDCE4EC); // spec
   static const Color divider       = Color(0xFFEEF2F7);
 
   // ── Water Level — per step ─────────────────────────────────────

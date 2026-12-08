@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'features/auth/screens/login_screen.dart';
+import 'features/auth/screens/registration_screen.dart';
 import 'features/auth/screens/splash_screen.dart';
 import 'features/super_admin/screens/super_admin_dashboard.dart';
 import 'features/user/screens/owner_home_screen.dart';
@@ -38,6 +39,7 @@ class AquaDropsApp extends StatelessWidget {
         '/login':       (_) => const LoginScreen(),
         '/super-admin': (_) => const SuperAdminDashboard(),
         '/home':        (_) => const OwnerHomeScreen(),
+        '/register':    (_) => const RegistrationScreen(),
       },
     );
   }

@@ -17,7 +17,7 @@ const _kShadow = [
   BoxShadow(color: Color(0x0A172B4D), blurRadius: 12, offset: Offset(0, 4)),
   BoxShadow(color: Color(0x06172B4D), blurRadius:  4, offset: Offset(0, 1)),
 ];
-const _kBg = Color(0xFFF0F4F8);
+const _kBg = Color(0xFFF4F7FA);
 
 // ─── Water source types ───────────────────────────────────────────────────────
 class _SrcDef {

@@ -9,7 +9,7 @@ import '../../auth/repositories/auth_repository.dart';
 import 'search_hub_sheet.dart';
 import 'user_dashboard.dart';
 
-const _kBg     = Color(0xFFF0F4F8);
+const _kBg     = Color(0xFFF4F7FA);
 const _kShadow = [
   BoxShadow(color: Color(0x0A172B4D), blurRadius: 12, offset: Offset(0, 4)),
   BoxShadow(color: Color(0x06172B4D), blurRadius:  4, offset: Offset(0, 1)),
@@ -284,51 +284,36 @@ class _DeviceCard extends ConsumerWidget {
 
           const Spacer(),
 
-          // Live level + motor status
+          // Status + level + mini tank (merged for one provider read)
           statusAsync.when(
             loading: () => const SizedBox.shrink(),
-            error: (_, _) => const SizedBox.shrink(),
-            data: (status) => status == null
-                ? const _WaitingChip()
-                : _LiveStatusRow(status: status, config: config),
-          ),
-
-          const SizedBox(height: 10),
-
-          // Level bar
-          statusAsync.when(
-            loading: () => const SizedBox.shrink(),
-            error: (_, _) => const SizedBox.shrink(),
+            error:   (_, _) => const SizedBox.shrink(),
             data: (status) {
-              if (status == null) return const SizedBox.shrink();
+              if (status == null) return const _WaitingChip();
               final pct   = status.waterLevelPercent;
               final valid = status.levelValidity == AppConstants.levelValid;
               final color = AppColors.forLevel(pct);
-              return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                  Text(valid ? '$pct%' : '—',
-                      style: TextStyle(fontSize: 22,
-                          fontWeight: FontWeight.w900, color: color,
-                          letterSpacing: -1)),
-                  if (valid && config != null && config.tankCapacityLitres > 0)
-                    Text('${_fmtVol(config.volumeAtPercent(pct))} L',
-                        style: TextStyle(fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: color.withValues(alpha: 0.7))),
-                ]),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: valid ? pct / 100.0 : 0,
-                    backgroundColor: AppColors.border,
-                    valueColor: AlwaysStoppedAnimation<Color>(color),
-                    minHeight: 8,
-                  ),
-                ),
-              ]);
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    _LiveStatusRow(status: status, config: config),
+                    const SizedBox(height: 8),
+                    Text(valid ? '$pct%' : '—',
+                        style: TextStyle(fontSize: 22,
+                            fontWeight: FontWeight.w900, color: color,
+                            letterSpacing: -1)),
+                    if (valid && config != null && config.tankCapacityLitres > 0)
+                      Text('${_fmtVol(config.volumeAtPercent(pct))} L',
+                          style: TextStyle(fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: color.withValues(alpha: 0.7))),
+                  ])),
+                  const SizedBox(width: 10),
+                  _MiniTank(levelPct: valid ? pct : 0, color: color),
+                ],
+              );
             },
           ),
 
@@ -456,6 +441,44 @@ class _WaitingChip extends StatelessWidget {
 }
 
 // ── Loading / Error pages ──────────────────────────────────────────────────────
+// ── Mini tank visualisation ──────────────────────────────────────────────────
+class _MiniTank extends StatelessWidget {
+  const _MiniTank({required this.levelPct, required this.color});
+  final int   levelPct;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = (levelPct / 100.0).clamp(0.0, 1.0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 36, height: 48,
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.border, width: 1.5),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 800),
+              curve: Curves.easeOut,
+              height: 48.0 * fill,
+              color: color.withValues(alpha: 0.85),
+            ),
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text('$levelPct%', style: TextStyle(
+            fontSize: 9, fontWeight: FontWeight.w700, color: color)),
+      ],
+    );
+  }
+}
+
 class _LoadingPage extends StatelessWidget {
   const _LoadingPage();
   @override
