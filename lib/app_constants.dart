@@ -17,9 +17,10 @@ abstract final class AppConstants {
   static const String colCommands = 'commands';
   static const String colHistory  = 'history';
   static const String colAlerts   = 'alerts';
-  static const String colMotorLogs= 'motorLogs';
-  static const String docCurrent  = 'current';
-  static const String docSettings = 'settings';
+  static const String colMotorLogs = 'motorLogs';
+  static const String colDiscovery = 'discovery';   // devices/{id}/discovery/{nodeIdHex}
+  static const String docCurrent   = 'current';
+  static const String docSettings  = 'settings';
 
   // ── Roles — 2 roles only ──────────────────────────────────────
   static const String roleSuperAdmin = 'super_admin';
@@ -54,9 +55,12 @@ abstract final class AppConstants {
   static const String motorModeManual = 'manual';
 
   // ── Command types ─────────────────────────────────────────────
-  static const String cmdMotorOn      = 'motor_on';
-  static const String cmdMotorOff     = 'motor_off';
-  static const String cmdReturnToAuto = 'return_to_auto';
+  static const String cmdMotorOn         = 'motor_on';
+  static const String cmdMotorOff        = 'motor_off';
+  static const String cmdReturnToAuto    = 'return_to_auto';
+  static const String cmdScanStart       = 'scan_start';        // hub enters 30s discovery scan
+  static const String cmdPairNode        = 'pair_node';         // hub sends PKT_PAIR_CMD to node
+  static const String cmdMotorFaultClear = 'motor_fault_clear'; // reset fault → idle
 
   // ── Command status ────────────────────────────────────────────
   static const String cmdPending   = 'pending';

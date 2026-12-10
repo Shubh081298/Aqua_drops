@@ -12,6 +12,9 @@ class DeviceModel {
     this.location,
     this.hardwareId,
     this.configVersion = 1,
+    this.paired = false,
+    this.pairedNodeId,
+    this.pairedNodeAddr,
   });
 
   final String   deviceId;
@@ -23,6 +26,11 @@ class DeviceModel {
   final int      configVersion;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  // Node pairing (written by hub after PKT_PAIR_ACK received)
+  final bool     paired;
+  final String?  pairedNodeId;    // 8-hex-char node ID (e.g. "A1B2C3D4")
+  final int?     pairedNodeAddr;  // 1-byte LoRa addr of paired node
 
   bool get isActive => status == AppConstants.statusActive;
 
@@ -40,6 +48,9 @@ class DeviceModel {
       configVersion: (d['configVersion'] as num?)?.toInt() ?? 1,
       createdAt:     (d['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       updatedAt:     (d['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      paired:        d['paired']        as bool?   ?? false,
+      pairedNodeId:  d['pairedNodeId']  as String?,
+      pairedNodeAddr:(d['pairedNodeAddr'] as num?)?.toInt(),
     );
   }
 

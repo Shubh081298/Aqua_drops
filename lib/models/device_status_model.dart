@@ -59,13 +59,15 @@ class DeviceStatusModel {
       levelValidity:        d['levelValidity']          as String? ?? 'unknown',
       motorState:           d['motorState']             as String? ?? 'unknown',
       motorMode:            d['motorMode']              as String? ?? 'auto',
-      hubStatus:            d['hubStatus']              as String? ?? 'offline',
+      // Hub firmware writes hubOnline:bool — derive string status from it
+      hubStatus:            (d['hubOnline'] as bool? ?? false) ? 'online' : 'offline',
       activeAlertCount:     (d['activeAlertCount']      as num?)?.toInt() ?? 0,
       inletFlowDetected:    d['inletFlowDetected']      as bool?   ?? false,
       motorRunningSince:    (d['motorRunningSince']     as Timestamp?)?.toDate(),
       motorCurrentAmps:     (d['motorCurrentAmps']      as num?)?.toDouble(),
       motorConfirmedRunning: d['motorConfirmedRunning'] as bool?   ?? false,
-      rssi:                 (d['rssi']                  as num?)?.toInt(),
+      // Hub firmware writes nodeRssi (LoRa) and wifiRssi separately
+      rssi:                 (d['nodeRssi']               as num?)?.toInt(),
       lastSeenAt:           (d['lastSeenAt']            as Timestamp?)?.toDate(),
       ugTankLevelPercent:   (d['ugTankLevelPercent']    as num?)?.toInt() ?? 0,
       ugTankLevelValidity:   d['ugTankLevelValidity']   as String? ?? 'unknown',
