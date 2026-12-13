@@ -169,7 +169,7 @@ class _DeviceSelectionPage extends StatelessWidget {
               crossAxisCount: cols,
               crossAxisSpacing: 14,
               mainAxisSpacing: 14,
-              childAspectRatio: cols == 2 ? 1.6 : 2.0,
+              mainAxisExtent: 210,   // fixed height: no empty gap on wide screens
             ),
             itemCount: devices.length,
             itemBuilder: (_, i) => _DeviceCard(
