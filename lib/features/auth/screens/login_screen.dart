@@ -372,69 +372,35 @@ class _BrandingPanel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 56),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           // Logo
           Container(
-            width: 72, height: 72,
+            width: 120, height: 120,
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(28),
               border: Border.all(
                   color: Colors.white.withValues(alpha: 0.2), width: 1.5),
             ),
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(22),
             child: Image.asset(AppConstants.logoIcon,
                 fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) => const Icon(
-                    Icons.water_drop_outlined, color: Colors.white, size: 32)),
+                    Icons.water_drop_outlined, color: Colors.white, size: 48)),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 28),
           const Text(AppConstants.appName,
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800,
+              style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800,
                   color: Colors.white, letterSpacing: -0.5)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           const Text(AppConstants.appTagline,
-              style: TextStyle(fontSize: 15,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16,
                   color: Colors.white70, height: 1.5)),
-          const SizedBox(height: 48),
-
-          // Water tank illustration
-          _WaterTankIllustration(),
-          const SizedBox(height: 48),
-
-          // Feature points
-          _featurePoint(Icons.water_drop_outlined,
-              'Real-time water level monitoring'),
-          const SizedBox(height: 14),
-          _featurePoint(Icons.power_settings_new_outlined,
-              'Automated motor control & protection'),
-          const SizedBox(height: 14),
-          _featurePoint(Icons.notifications_outlined,
-              'Instant alerts for critical events'),
         ],
       ),
     ),
-  );
-
-  Widget _featurePoint(IconData icon, String text) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Container(
-        width: 28, height: 28,
-        decoration: BoxDecoration(
-          color: _kBlue.withValues(alpha: 0.2),
-          borderRadius: BorderRadius.circular(7),
-        ),
-        child: Icon(icon, size: 14, color: Colors.white.withValues(alpha: 0.9)),
-      ),
-      const SizedBox(width: 12),
-      Expanded(child: Padding(
-        padding: const EdgeInsets.only(top: 5),
-        child: Text(text, style: const TextStyle(fontSize: 13,
-            color: Colors.white70, height: 1.4)),
-      )),
-    ],
   );
 }
 
@@ -462,82 +428,6 @@ class _CompactBrandHeader extends StatelessWidget {
         style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
         textAlign: TextAlign.center),
   ]);
-}
-
-// ── Water tank SVG illustration ────────────────────────────────────────────────
-class _WaterTankIllustration extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 140,
-    child: CustomPaint(
-      painter: _TankPainter(),
-      size: const Size(double.infinity, 140),
-    ),
-  );
-}
-
-class _TankPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // Tank body
-    final bodyRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.15, 20, w * 0.70, h - 40),
-      const Radius.circular(10),
-    );
-    canvas.drawRRect(bodyRect, Paint()
-      ..color = Colors.white.withValues(alpha: 0.08)
-      ..style = PaintingStyle.fill);
-    canvas.drawRRect(bodyRect, Paint()
-      ..color = Colors.white.withValues(alpha: 0.2)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5);
-
-    // Water fill (75%)
-    final fillTop = 20 + (h - 40) * 0.25;
-    final fillRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.15, fillTop, w * 0.70, (h - 40) * 0.75),
-      const Radius.circular(10),
-    );
-    canvas.drawRRect(fillRect, Paint()
-      ..color = _kBlue.withValues(alpha: 0.5)
-      ..style = PaintingStyle.fill);
-
-    // Wave line at water surface
-    final wavePath = Path();
-    wavePath.moveTo(w * 0.15, fillTop);
-    for (double x = 0; x <= w * 0.70; x += 20) {
-      wavePath.lineTo(w * 0.15 + x,
-          fillTop + (x % 40 < 20 ? -3.0 : 3.0));
-    }
-    canvas.drawPath(wavePath, Paint()
-      ..color = Colors.white.withValues(alpha: 0.5)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5);
-
-    // 75% label
-    final tp = TextPainter(
-      text: const TextSpan(text: '75%',
-          style: TextStyle(color: Colors.white, fontSize: 11,
-              fontWeight: FontWeight.w700)),
-      textDirection: TextDirection.ltr,
-    );
-    tp.layout();
-    tp.paint(canvas, Offset(w * 0.5 - tp.width / 2, fillTop + 8));
-
-    // Tank legs
-    final legPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.2)
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(w * 0.3, h - 20), Offset(w * 0.3, h), legPaint);
-    canvas.drawLine(Offset(w * 0.7, h - 20), Offset(w * 0.7, h), legPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 // ── Language selector ──────────────────────────────────────────────────────────
