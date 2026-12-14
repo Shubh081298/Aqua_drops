@@ -6,6 +6,7 @@ import '../../../models/device_status_model.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import '../../auth/repositories/auth_repository.dart';
+import '../../../widgets/page_header.dart';
 import 'search_hub_sheet.dart';
 import 'user_dashboard.dart';
 
@@ -70,20 +71,24 @@ class _DeviceSelectionPage extends StatelessWidget {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) => AppBar(
-    backgroundColor: AppColors.primary,
-    foregroundColor: Colors.white,
+    backgroundColor: Colors.white,
+    foregroundColor: AppColors.primary,
     elevation: 0,
+    scrolledUnderElevation: 0,
+    shape: const Border(bottom: BorderSide(color: AppColors.border)),
     automaticallyImplyLeading: false,
     title: Row(children: [
       Container(
         width: 34, height: 34,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.18),
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppColors.border),
         ),
-        child: const Icon(Icons.water_drop_outlined, size: 17,
-            color: Colors.white),
+        padding: const EdgeInsets.all(3),
+        child: Image.asset(AppConstants.logoIcon, fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const Icon(
+                Icons.water_drop_outlined, size: 17, color: AppColors.primary)),
       ),
       const SizedBox(width: 10),
       const Column(
@@ -92,8 +97,8 @@ class _DeviceSelectionPage extends StatelessWidget {
         children: [
           Text('Aqua Drops', style: TextStyle(fontSize: 14,
               fontWeight: FontWeight.w700, letterSpacing: -0.2, height: 1.1)),
-          Text('My Devices', style: TextStyle(fontSize: 10,
-              color: Colors.white70, fontWeight: FontWeight.w500, height: 1.1)),
+          Text('Owner', style: TextStyle(fontSize: 10,
+              color: AppColors.textSecondary, fontWeight: FontWeight.w500, height: 1.1)),
         ],
       ),
     ]),
@@ -158,6 +163,10 @@ class _DeviceSelectionPage extends StatelessWidget {
       return ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          const PageHeader(
+              title: 'My Devices',
+              subtitle: 'Your tanks and hubs at a glance'),
+          const SizedBox(height: 16),
           // Summary banner
           _SummaryBanner(devices: devices),
           const SizedBox(height: 16),

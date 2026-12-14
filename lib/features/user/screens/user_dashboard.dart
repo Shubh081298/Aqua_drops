@@ -186,9 +186,11 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
       String sourceType, String sourceName) {
     final src = _srcDef(sourceType);
     return AppBar(
-      backgroundColor: AppColors.primary,
-      foregroundColor: Colors.white,
+      backgroundColor: Colors.white,
+      foregroundColor: AppColors.primary,
       elevation: 0,
+      scrolledUnderElevation: 0,
+      shape: const Border(bottom: BorderSide(color: AppColors.border)),
       automaticallyImplyLeading: false,
       titleSpacing: 14,
       title: Row(children: [
@@ -196,16 +198,16 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
         Container(
           width: 34, height: 34,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.18),
+            color: AppColors.primary.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+            border: Border.all(color: AppColors.border),
           ),
           child: sourceType == 'custom' && sourceName.isNotEmpty
               ? Center(child: Text(
                   sourceName.substring(0, 1).toUpperCase(),
-                  style: const TextStyle(color: Colors.white,
+                  style: const TextStyle(color: AppColors.primary,
                       fontWeight: FontWeight.w900, fontSize: 15)))
-              : Icon(src.icon, size: 17, color: Colors.white),
+              : Icon(src.icon, size: 17, color: AppColors.primary),
         ),
         const SizedBox(width: 10),
         Expanded(child: Column(
@@ -217,7 +219,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
                   letterSpacing: -0.2, height: 1.1)),
           Text(sourceType == 'custom' && sourceName.isNotEmpty
                   ? sourceName : src.label,
-              style: const TextStyle(fontSize: 10, color: Colors.white70,
+              style: const TextStyle(fontSize: 10, color: AppColors.textSecondary,
                   fontWeight: FontWeight.w500, height: 1.1)),
         ])),
         const SizedBox(width: 8),
@@ -1604,18 +1606,20 @@ class _OnlineBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.15),
+      color: (isOnline ? AppColors.success : AppColors.textSecondary)
+          .withValues(alpha: 0.10),
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.3))),
+      border: Border.all(color: (isOnline ? AppColors.success : AppColors.border))),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       Container(width: 7, height: 7,
           decoration: BoxDecoration(
-              color: isOnline ? const Color(0xFF4ADE80) : Colors.white38,
+              color: isOnline ? AppColors.success : AppColors.textSecondary,
               shape: BoxShape.circle)),
       const SizedBox(width: 5),
       Text(isOnline ? 'Online' : 'Offline',
-          style: const TextStyle(fontSize: 11, color: Colors.white,
-              fontWeight: FontWeight.w600)),
+          style: TextStyle(fontSize: 11,
+              color: isOnline ? AppColors.success : AppColors.textSecondary,
+              fontWeight: FontWeight.w700)),
     ]),
   );
 }

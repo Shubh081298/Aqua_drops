@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../auth/repositories/auth_repository.dart';
@@ -9,6 +10,7 @@ import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import '../../user/providers/user_device_provider.dart';
 import 'owners_screen.dart';
+import '../../../widgets/page_header.dart';
 
 
 // ── Local aliases (keep screens readable) ─────────────────────────────────────
@@ -51,13 +53,16 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
     final name   = ref.watch(userDisplayNameProvider) ?? 'Super Admin';
     final isWide = MediaQuery.of(context).size.width >= 760;
 
-    return Scaffold(
-      backgroundColor: _bg,
-      appBar: _buildAppBar(name, isWide),
-      body: isWide
-          ? Row(children: [_Sidebar(items: _navItems, selected: _selectedIndex, onSelect: (i) => setState(() => _selectedIndex = i), onLogout: _signOut), Expanded(child: _body())])
-          : _body(),
-      bottomNavigationBar: isWide ? null : _buildBottomNav(),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,   // dark status-bar icons on the white header
+      child: Scaffold(
+        backgroundColor: _bg,
+        appBar: _buildAppBar(name, isWide),
+        body: isWide
+            ? Row(children: [_Sidebar(items: _navItems, selected: _selectedIndex, onSelect: (i) => setState(() => _selectedIndex = i), onLogout: _signOut), Expanded(child: _body())])
+            : _body(),
+        bottomNavigationBar: isWide ? null : _buildBottomNav(),
+      ),
     );
   }
 
@@ -81,10 +86,14 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
             Container(
               width: 32, height: 32,
               decoration: BoxDecoration(
-                color: _primary,
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: _border),
               ),
-              child: const Icon(Icons.water_drop, color: Colors.white, size: 18),
+              padding: const EdgeInsets.all(3),
+              child: Image.asset(AppConstants.logoIcon, fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Icon(
+                      Icons.water_drop, color: _primary, size: 18)),
             ),
             const SizedBox(width: 10),
             const Flexible(child: Text(AppConstants.appName,
@@ -111,7 +120,15 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
             Text(name, style: TextStyle(fontSize: 13, color: Colors.grey[600])),
             const SizedBox(width: 16),
           ],
-          // Sign out button
+          // Sign out: icon only on phones so it never crowds the title
+          if (!isWide)
+            IconButton(
+              onPressed: _signOut,
+              tooltip: 'Sign out',
+              icon: const Icon(Icons.logout, size: 20, color: _primary),
+              visualDensity: VisualDensity.compact,
+            )
+          else
           OutlinedButton.icon(
             onPressed: _signOut,
             icon: const Icon(Icons.logout, size: 15),
@@ -321,6 +338,11 @@ class _DashboardTab extends ConsumerWidget {
       padding: const EdgeInsets.all(20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
+        const PageHeader(
+            title: 'Dashboard',
+            subtitle: 'System overview of all owners and devices'),
+        const SizedBox(height: 20),
+
         // ── Stat cards ──
         LayoutBuilder(builder: (ctx, bc) {
           final cols = bc.maxWidth > 600 ? 4 : 2;
@@ -344,27 +366,13 @@ class _DashboardTab extends ConsumerWidget {
 
         const SizedBox(height: 20),
 
-        // ── Charts row ──
-        LayoutBuilder(builder: (ctx, bc) {
-          final twoCol = bc.maxWidth > 640;
-          if (twoCol) {
-            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: _SystemOverviewCard(online: onlineDev, offline: offlineDev)),
-              const SizedBox(width: 12),
-              Expanded(child: const _ActivityChartCard()),
-            ]);
-          }
-          return Column(children: [
-            _SystemOverviewCard(online: onlineDev, offline: offlineDev),
-            const SizedBox(height: 12),
-            const _ActivityChartCard(),
-          ]);
-        }),
+        // ── Device status (one card: donut + breakdown) ──
+        const _DeviceStatusCard(),
 
-        const SizedBox(height: 20),
+        const SizedBox(height: 24),
 
         // ── Customer table ──
-        const Text('Owner Overview', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: _textDark)),
+        const Text('Owner Overview', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _primary, letterSpacing: -0.3)),
         const SizedBox(height: 10),
         _OwnerTable(stream: recentOwners),
       ]),
@@ -372,128 +380,78 @@ class _DashboardTab extends ConsumerWidget {
   }
 }
 
-// ── System Overview donut ──────────────────────────────────────────────────────
-class _SystemOverviewCard extends StatelessWidget {
-  const _SystemOverviewCard({required this.online, required this.offline});
-  final int online;
-  final int offline;
+// ── Device status: donut + breakdown in one card, one row ─────────────────────
+class _DeviceStatusCard extends ConsumerWidget {
+  const _DeviceStatusCard();
 
   @override
-  Widget build(BuildContext context) {
-    final total = online + offline;
-    final pct   = total == 0 ? 0 : (online / total * 100).round();
-    final small = MediaQuery.of(context).size.width < 480;
-    final donut = small ? 130.0 : 160.0;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final total    = ref.watch(totalDevicesProvider).valueOrNull    ?? 0;
+    final online   = ref.watch(onlineDevicesProvider).valueOrNull   ?? 0;
+    final inactive = ref.watch(inactiveDevicesProvider).valueOrNull ?? 0;
+    final offline  = (total - online - inactive).clamp(0, total);
+    final pct      = total == 0 ? 0 : (online / total * 100).round();
+    final small    = MediaQuery.of(context).size.width < 480;
+    final donut    = small ? 120.0 : 150.0;
 
     return _Card(
-      title: 'System Overview',
-      child: SizedBox(
-        height: 200,
-        child: total == 0
-            ? const Center(child: Text('No devices yet', style: TextStyle(color: _textGrey)))
-            : Row(children: [
-                // Donut chart — fixed 160px
+      title: 'Device Status',
+      child: total == 0
+          ? const SizedBox(height: 100, child: Center(
+              child: Text('No devices yet', style: TextStyle(color: _textGrey))))
+          : Column(children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                 SizedBox(
                   width: donut, height: donut,
                   child: Stack(alignment: Alignment.center, children: [
                     PieChart(PieChartData(
                       sectionsSpace: 2,
-                      centerSpaceRadius: small ? 40 : 50,
+                      centerSpaceRadius: donut * 0.32,
                       sections: [
-                        PieChartSectionData(value: online.toDouble(), color: _success, title: '', radius: small ? 20 : 24),
-                        PieChartSectionData(value: offline == 0 ? 0.001 : offline.toDouble(), color: _warning, title: '', radius: small ? 20 : 24),
+                        if (online > 0)
+                          PieChartSectionData(value: online.toDouble(), color: _success, title: '', radius: small ? 18 : 22),
+                        if (offline > 0)
+                          PieChartSectionData(value: offline.toDouble(), color: _warning, title: '', radius: small ? 18 : 22),
+                        if (inactive > 0)
+                          PieChartSectionData(value: inactive.toDouble(), color: _border, title: '', radius: small ? 18 : 22),
                       ],
                     )),
                     Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text('$pct%', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: _textDark)),
+                      Text('$pct%', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: _textDark)),
                       const Text('Online', style: TextStyle(fontSize: 11, color: _textGrey)),
                     ]),
                   ]),
                 ),
-                SizedBox(width: small ? 12 : 20),
-                // Stats on the right
-                Expanded(child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('$pct% Online',
-                        style: TextStyle(fontSize: small ? 20 : 24, fontWeight: FontWeight.bold, color: _textDark)),
-                    const SizedBox(height: 16),
-                    Row(children: [
-                      Container(width: 10, height: 10, decoration: const BoxDecoration(color: _success, shape: BoxShape.circle)),
-                      const SizedBox(width: 8),
-                      Flexible(child: Text('Online: $online devices', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: _textGrey))),
-                    ]),
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      Container(width: 10, height: 10, decoration: const BoxDecoration(color: _warning, shape: BoxShape.circle)),
-                      const SizedBox(width: 8),
-                      Flexible(child: Text('Offline: $offline devices', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: _textGrey))),
-                    ]),
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      Container(width: 10, height: 10, decoration: const BoxDecoration(color: _border, shape: BoxShape.circle)),
-                      const SizedBox(width: 8),
-                      Flexible(child: Text('Total: $total devices', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: _textGrey))),
-                    ]),
-                  ],
-                )),
-              ]),
-      ),
-    );
-  }
-}
-
-// ── Device status breakdown card (replaces fake line chart) ───────────────────
-class _ActivityChartCard extends ConsumerWidget {
-  const _ActivityChartCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final totalAsync    = ref.watch(totalDevicesProvider);
-    final onlineAsync   = ref.watch(onlineDevicesProvider);
-    final inactiveAsync = ref.watch(inactiveDevicesProvider);
-
-    final total    = totalAsync.valueOrNull    ?? 0;
-    final online   = onlineAsync.valueOrNull   ?? 0;
-    final inactive = inactiveAsync.valueOrNull ?? 0;
-    final offline  = (total - online - inactive).clamp(0, total);
-
-    return _Card(
-      title: 'Device Status Breakdown',
-      child: SizedBox(
-        height: 200,
-        child: total == 0
-            ? const Center(child: Text('No devices yet',
-                style: TextStyle(color: _textGrey)))
-            : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                // Stacked horizontal bar
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: SizedBox(
-                    height: 24,
-                    child: Row(children: [
-                      if (online > 0)
-                        Expanded(flex: online,
-                            child: Container(color: _success)),
-                      if (offline > 0)
-                        Expanded(flex: offline,
-                            child: Container(color: _warning)),
-                      if (inactive > 0)
-                        Expanded(flex: inactive,
-                            child: Container(color: _border)),
-                    ]),
+                SizedBox(width: small ? 16 : 28),
+                Expanded(child: Column(children: [
+                  _StatusRow(color: _success, label: 'Online',   count: online,   total: total),
+                  const SizedBox(height: 12),
+                  _StatusRow(color: _warning, label: 'Offline',  count: offline,  total: total),
+                  const SizedBox(height: 12),
+                  _StatusRow(color: _border,  label: 'Inactive', count: inactive, total: total),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 10),
+                    child: Divider(height: 1, color: _border),
                   ),
-                ),
-                const SizedBox(height: 20),
-                // Legend rows
-                _StatusRow(color: _success, label: 'Online',   count: online,   total: total),
-                const SizedBox(height: 10),
-                _StatusRow(color: _warning, label: 'Offline',  count: offline,  total: total),
-                const SizedBox(height: 10),
-                _StatusRow(color: _border,  label: 'Inactive', count: inactive, total: total),
+                  Row(children: [
+                    const Expanded(child: Text('Total', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textDark))),
+                    Text('$total devices', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textDark)),
+                  ]),
+                ])),
               ]),
-      ),
+              const SizedBox(height: 18),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  height: 10,
+                  child: Row(children: [
+                    if (online > 0)   Expanded(flex: online,   child: Container(color: _success)),
+                    if (offline > 0)  Expanded(flex: offline,  child: Container(color: _warning)),
+                    if (inactive > 0) Expanded(flex: inactive, child: Container(color: _border)),
+                  ]),
+                ),
+              ),
+            ]),
     );
   }
 }
@@ -515,7 +473,7 @@ class _StatusRow extends StatelessWidget {
       const SizedBox(width: 8),
       Expanded(child: Text(label,
           style: const TextStyle(fontSize: 13, color: _textGrey))),
-      Text('$count  ($pct%)',
+      Text('$count · $pct%',
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
               color: _textDark)),
     ]);
@@ -744,10 +702,10 @@ class _DevicesTabState extends ConsumerState<_DevicesTab> {
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           // Header
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Text('Devices', style: TextStyle(fontSize: 20,
-                fontWeight: FontWeight.w700, color: _textDark)),
-            FilledButton.icon(
+          PageHeader(
+            title: 'Devices',
+            subtitle: 'All devices across owners',
+            trailing: FilledButton.icon(
               onPressed: () => showDialog(
                 context: context,
                 builder: (_) => _AddDeviceDialog(ownerMap: ownerMap),
@@ -758,8 +716,8 @@ class _DevicesTabState extends ConsumerState<_DevicesTab> {
                   backgroundColor: _primary,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10)),
             ),
-          ]),
-          const SizedBox(height: 14),
+          ),
+          const SizedBox(height: 16),
 
           // Search
           TextField(
@@ -1261,7 +1219,7 @@ class _StatCard extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Flexible(child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: _textGrey))),
+          Flexible(child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textGrey))),
           Icon(icon, size: 18, color: color),
         ]),
         value.when(
@@ -1285,7 +1243,7 @@ class _Card extends StatelessWidget {
       decoration: BoxDecoration(color: _cardBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: _border)),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _textDark)),
+        Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _primary)),
         const SizedBox(height: 10),
         child,
       ]),
@@ -1319,12 +1277,12 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
       child: Column(children: [
         // Header
         Container(
-          color: _cardBg,
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-          child: Row(children: [
-            const Expanded(child: Text('Users', style: TextStyle(fontSize: 18,
-                fontWeight: FontWeight.w700, color: _textDark))),
-            FilledButton.icon(
+          color: _bg,
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+          child: PageHeader(
+            title: 'Users',
+            subtitle: 'Manage admin and owner accounts',
+            trailing: FilledButton.icon(
               onPressed: () => showDialog(
                   context: context,
                   builder: (_) => const _AddUserDialog()),
@@ -1335,11 +1293,11 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 14, vertical: 9)),
             ),
-          ]),
+          ),
         ),
         // Search
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
           child: TextField(
             decoration: InputDecoration(
               hintText: 'Search by name or email…',
@@ -1923,35 +1881,19 @@ class _AlertsTabState extends ConsumerState<_AlertsTab> {
       child: Column(children: [
         // Header + filter
         Container(
-          color: _cardBg,
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          color: _bg,
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            alertsAsync.when(
-              loading: () => const Text('Alerts', style: TextStyle(fontSize: 18,
-                  fontWeight: FontWeight.w700, color: _textDark)),
-              error: (_, _) => const Text('Alerts', style: TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.w700, color: _textDark)),
-              data: (alerts) {
-                final active = alerts.where((a) =>
-                    (a['status'] as String?) == AppConstants.alertActive).length;
-                return Row(children: [
-                  const Text('Alerts', style: TextStyle(fontSize: 18,
-                      fontWeight: FontWeight.w700, color: _textDark)),
-                  if (active > 0) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                          color: _critical,
-                          borderRadius: BorderRadius.circular(20)),
-                      child: Text('$active active', style: const TextStyle(
-                          fontSize: 11, color: Colors.white,
-                          fontWeight: FontWeight.w700)),
-                    ),
-                  ],
-                ]);
-              },
+            PageHeader(
+              title: 'Alerts',
+              subtitle: alertsAsync.maybeWhen(
+                data: (alerts) {
+                  final n = alerts.where((a) =>
+                      (a['status'] as String?) == AppConstants.alertActive).length;
+                  return n == 0 ? 'No active alerts' : '$n active alert${n == 1 ? '' : 's'}';
+                },
+                orElse: () => 'All device alerts',
+              ),
             ),
             const SizedBox(height: 10),
             _AdminFilterBar(selected: _filter,
@@ -2170,6 +2112,8 @@ class _SettingsTab extends ConsumerWidget {
         constraints: const BoxConstraints(maxWidth: 640),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+          const PageHeader(title: 'Settings', subtitle: 'App info and your admin account'),
+          const SizedBox(height: 20),
           // ── App info ────────────────────────────────────────────
           _SettingsCard(
             title: 'App Info',

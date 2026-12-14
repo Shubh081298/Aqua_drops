@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/super_admin_providers.dart';
 import '../../../app_colors.dart';
+import '../../../widgets/page_header.dart';
 import '../../../app_constants.dart';
 
 class OwnersScreen extends ConsumerStatefulWidget {
@@ -26,19 +27,10 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
         // Header
-        Row(children: [
-          const Expanded(child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Owners', style: TextStyle(fontSize: 22,
-                  fontWeight: FontWeight.w800, color: AppColors.textPrimary,
-                  letterSpacing: -0.4)),
-              SizedBox(height: 2),
-              Text('Manage owner accounts and their devices',
-                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-            ],
-          )),
-          FilledButton.icon(
+        PageHeader(
+          title: 'Owners',
+          subtitle: 'Manage owner accounts and their devices',
+          trailing: FilledButton.icon(
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primary,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -50,7 +42,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
             label: const Text('Add Owner',
                 style: TextStyle(fontWeight: FontWeight.w700)),
           ),
-        ]),
+        ),
         const SizedBox(height: 16),
 
         // Search
