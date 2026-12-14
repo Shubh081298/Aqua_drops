@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_providers.dart';
 import '../repositories/auth_repository.dart';
@@ -54,43 +55,71 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.primary,
-      body: FadeTransition(
-        opacity: _fade,
-        child: Center(child: SingleChildScrollView(child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Logo
-            Container(
-              width: 100, height: 100,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.2),
-                      blurRadius: 24, offset: const Offset(0, 8)),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Light status-bar icons so the clock and battery are readable on navy
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.primary,
+        body: FadeTransition(
+          opacity: _fade,
+          child: SafeArea(
+            child: Stack(children: [
+              // Logo + name, centred
+              Center(child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 100, height: 100,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(color: Colors.black.withValues(alpha: 0.2),
+                            blurRadius: 24, offset: const Offset(0, 8)),
+                      ],
+                    ),
+                    padding: const EdgeInsets.all(10),
+                    child: Image.asset(AppConstants.logoIcon),
+                  ),
+                  const SizedBox(height: 24),
+                  const Text(AppConstants.appName,
+                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800,
+                          color: Colors.white, letterSpacing: -0.5)),
                 ],
+              )),
+              // Footer credit
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 28),
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(
+                        text: 'Powered by ',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          letterSpacing: 0.4,
+                          color: Colors.white.withValues(alpha: 0.6),
+                        ),
+                      ),
+                      const TextSpan(
+                        text: 'SK',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.5,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ]),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               ),
-              padding: const EdgeInsets.all(10),
-              child: Image.asset(AppConstants.logoIcon),
-            ),
-            const SizedBox(height: 24),
-            const Text(AppConstants.appName,
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800,
-                    color: Colors.white, letterSpacing: -0.5)),
-            const SizedBox(height: 6),
-            Text(AppConstants.appTagline,
-                style: TextStyle(fontSize: 14,
-                    color: Colors.white.withValues(alpha: 0.75))),
-            const SizedBox(height: 56),
-            SizedBox(width: 32, height: 32,
-                child: CircularProgressIndicator(
-                    color: Colors.white.withValues(alpha: 0.6),
-                    strokeWidth: 2.5)),
-          ],
-        ))),
+            ]),
+          ),
+        ),
       ),
     );
   }
