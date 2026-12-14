@@ -695,7 +695,7 @@ class _DevicesTabState extends ConsumerState<_DevicesTab> {
     final ownersAsync  = ref.watch(allOwnersProvider);
     final ownerMap = Map.fromEntries(
         (ownersAsync.valueOrNull ?? [])
-            .map((o) => MapEntry(o['id'] as String, o['name'] as String? ?? '—')));
+            .map((o) => MapEntry(_str(o['id']), _str(o['name']).isEmpty ? '—' : _str(o['name']))));
 
     return Stack(children: [
       SingleChildScrollView(
@@ -763,6 +763,18 @@ class _DevicesTabState extends ConsumerState<_DevicesTab> {
                 ));
               }
 
+              if (MediaQuery.of(context).size.width < 640) {
+                return Column(children: [
+                  for (final d in filtered) ...[
+                    _DeviceCard(
+                      device: d,
+                      ownerName: ownerMap[_str(d['ownerId'])] ?? '—',
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                ]);
+              }
+
               return Container(
                 decoration: BoxDecoration(color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
@@ -793,7 +805,7 @@ class _DevicesTabState extends ConsumerState<_DevicesTab> {
                     return Column(children: [
                       _DeviceRow(
                         device: d,
-                        ownerName: ownerMap[d['ownerId'] as String? ?? ''] ?? '—',
+                        ownerName: ownerMap[_str(d['ownerId'])] ?? '—',
                       ),
                       if (!isLast) const Divider(height: 1, color: _border),
                     ]);
@@ -809,6 +821,96 @@ class _DevicesTabState extends ConsumerState<_DevicesTab> {
   }
 }
 
+/// Null-safe string read for Firestore maps (a missing or odd field never crashes the UI).
+String _str(dynamic v) => v is String ? v : '';
+
+void _openDeviceSheet(BuildContext context, Map<String, dynamic> device, String ownerName) =>
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (_) => _DeviceDetailSheet(device: device, ownerName: ownerName),
+    );
+
+({String label, Color color}) _deviceState(Map<String, dynamic> d) {
+  final active = (d['status'] is String ? d['status'] as String : 'active') == 'active';
+  final online = d['hubOnline'] == true;
+  if (!active) return (label: 'Inactive', color: _warning);
+  return online ? (label: 'Online', color: _success) : (label: 'Offline', color: _textGrey);
+}
+
+// Phone layout: one card per device
+class _DeviceCard extends StatelessWidget {
+  const _DeviceCard({required this.device, required this.ownerName});
+  final Map<String, dynamic> device;
+  final String ownerName;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = _str(device['deviceName']).isEmpty ? 'Unnamed device' : _str(device['deviceName']);
+    final hw   = _str(device['hardwareId']);
+    final loc  = _str(device['location']);
+    final st   = _deviceState(device);
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _openDeviceSheet(context, device, ownerName),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _border)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _primary))),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                    color: st.color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(width: 7, height: 7,
+                      decoration: BoxDecoration(color: st.color, shape: BoxShape.circle)),
+                  const SizedBox(width: 5),
+                  Text(st.label, style: TextStyle(fontSize: 11,
+                      fontWeight: FontWeight.w700, color: st.color)),
+                ]),
+              ),
+            ]),
+            if (hw.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(hw, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: _textGrey)),
+            ],
+            const SizedBox(height: 10),
+            Row(children: [
+              const Icon(Icons.person_outline, size: 15, color: _textGrey),
+              const SizedBox(width: 5),
+              Flexible(child: Text(ownerName, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: _textGrey))),
+              const SizedBox(width: 14),
+              const Icon(Icons.place_outlined, size: 15, color: _textGrey),
+              const SizedBox(width: 5),
+              Flexible(child: Text(loc.isEmpty ? '—' : loc, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: _textGrey))),
+              const Spacer(),
+              const Icon(Icons.chevron_right, size: 20, color: _textGrey),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+// Wide layout: one table row per device
 class _DeviceRow extends StatelessWidget {
   const _DeviceRow({required this.device, required this.ownerName});
   final Map<String, dynamic> device;
@@ -816,52 +918,38 @@ class _DeviceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final online  = device['hubOnline'] as bool? ?? false;
-    final active  = (device['status'] as String? ?? 'active') == 'active';
+    final name = _str(device['deviceName']).isEmpty ? 'Unnamed device' : _str(device['deviceName']);
+    final hw   = _str(device['hardwareId']);
+    final loc  = _str(device['location']);
+    final st   = _deviceState(device);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(children: [
-        // Device name + hardware ID
         Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(device['deviceName'] as String? ?? 'Device',
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _textDark),
+          Text(name,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textDark),
               overflow: TextOverflow.ellipsis),
-          if ((device['hardwareId'] as String? ?? '').isNotEmpty)
-            Text(device['hardwareId'] as String,
+          if (hw.isNotEmpty)
+            Text(hw,
                 style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: _textGrey),
                 overflow: TextOverflow.ellipsis),
         ])),
-        // Owner
         Expanded(flex: 2, child: Text(ownerName,
             style: const TextStyle(fontSize: 12, color: _textGrey),
             overflow: TextOverflow.ellipsis)),
-        // Location
-        Expanded(flex: 2, child: Text(
-            (device['location'] as String? ?? '—').isEmpty
-                ? '—' : device['location'] as String,
+        Expanded(flex: 2, child: Text(loc.isEmpty ? '—' : loc,
             style: const TextStyle(fontSize: 12, color: _textGrey),
             overflow: TextOverflow.ellipsis)),
-        // Status
         Expanded(flex: 2, child: Row(children: [
-          Container(width: 7, height: 7, decoration: BoxDecoration(
-              color: !active ? _warning : online ? _success : const Color(0xFFCBD5E1),
-              shape: BoxShape.circle)),
+          Container(width: 7, height: 7,
+              decoration: BoxDecoration(color: st.color, shape: BoxShape.circle)),
           const SizedBox(width: 5),
-          Text(!active ? 'Inactive' : online ? 'Online' : 'Offline',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
-                  color: !active ? _warning : online ? _success : _textGrey)),
+          Text(st.label, style: TextStyle(fontSize: 11,
+              fontWeight: FontWeight.w700, color: st.color)),
         ])),
-        // Action
         SizedBox(width: 72, child: OutlinedButton(
-          onPressed: () => showModalBottomSheet(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: Colors.white,
-            shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-            builder: (_) => _DeviceDetailSheet(device: device, ownerName: ownerName),
-          ),
+          onPressed: () => _openDeviceSheet(context, device, ownerName),
           style: OutlinedButton.styleFrom(
             foregroundColor: _primary,
             side: const BorderSide(color: _primary),
@@ -1961,19 +2049,17 @@ class _AdminFilterBar extends StatelessWidget {
         onTap: () => onChanged(id),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
-            color: selected == id
-                ? _primary.withValues(alpha: 0.1) : Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-                color: selected == id ? _primary : Colors.transparent)),
+            color: selected == id ? _primary : Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: selected == id ? _primary : _border)),
           child: Text(label, style: TextStyle(fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: selected == id ? _primary : _textGrey)),
+              fontWeight: FontWeight.w700,
+              color: selected == id ? Colors.white : _textGrey)),
         ),
       ),
-      if (id != 'resolved') const SizedBox(width: 4),
+      if (id != 'resolved') const SizedBox(width: 8),
     ],
   ]);
 }
