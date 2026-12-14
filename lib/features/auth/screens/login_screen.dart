@@ -12,6 +12,9 @@ const _kBg         = AppColors.background;    // #F4F7FA
 const _kBorder     = AppColors.border;        // #DCE4EC
 const _kRadius     = 12.0;
 const _kInputRadius = 10.0;
+// Greys tuned for readability on the light background (>= 4.4:1 contrast)
+const _kMuted      = Color(0xFF4A5D70);   // secondary text
+const _kHint       = Color(0xFF647586);   // hints, footer
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -25,6 +28,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   final _passwordCtrl = TextEditingController();
   final _formKey      = GlobalKey<FormState>();
   bool  _obscure      = true;
+  String? _localError;
 
   late final AnimationController _fadeCtrl;
   late final Animation<double>   _fadeAnim;
@@ -49,6 +53,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
+    setState(() => _localError = null);
     final profile = await ref.read(loginProvider.notifier)
         .signIn(_emailCtrl.text, _passwordCtrl.text);
     if (!mounted) return;
@@ -58,7 +63,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       ref.read(userDisplayNameProvider.notifier).state = profile['name'] as String?;
       final route = role == AppConstants.roleSuperAdmin ? '/super-admin' : '/home';
       Navigator.pushReplacementNamed(context, route);
+    } else if (ref.read(loginProvider).error == null) {
+      // Signed in, but the account has no profile document yet.
+      setState(() => _localError =
+          'Signed in, but no profile was found for this account. '
+          'Please contact your administrator.');
     }
+  }
+
+  void _clearErrors() {
+    if (_localError != null) setState(() => _localError = null);
+    if (ref.read(loginProvider).error != null) {
+      ref.read(loginProvider.notifier).clearError();
+    }
+  }
+
+  /// Turns raw errors into short, readable messages.
+  String _friendlyError(String raw) {
+    final r = raw.toLowerCase();
+    if (r.contains('network') || r.contains('unavailable') || r.contains('socket')) {
+      return 'No internet connection. Check your network and try again.';
+    }
+    if (r.contains('permission-denied')) {
+      return "We couldn't load your account details. Please contact your administrator.";
+    }
+    if (raw.startsWith('[') || r.contains('exception')) {
+      return 'Something went wrong. Please try again.';
+    }
+    return raw;
   }
 
   void _forgotPassword() {
@@ -163,202 +195,205 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   // ── Mobile single-column layout ───────────────────────────────────────────
   Widget _narrowLayout(dynamic state, String lang) => SafeArea(
     child: SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: Column(children: [
         // Compact branding header
         _CompactBrandHeader(),
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
         _formContent(state, lang),
       ]),
     ),
   );
 
   // ── Shared form content ───────────────────────────────────────────────────
-  Widget _formContent(dynamic state, String lang) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      // Heading
-      Text('Welcome back',
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800,
-              color: _kNavy, letterSpacing: -0.5)),
-      const SizedBox(height: 6),
-      Text('Sign in to your Aqua Drops account',
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary,
-              height: 1.4)),
-      const SizedBox(height: 28),
+  Widget _formContent(dynamic state, String lang) {
+    final loading = state.isLoading as bool;
+    final error   = _localError ??
+        (state.error != null ? _friendlyError(state.error as String) : null);
 
-      // Language selector
-      _LanguageSelector(langs: _langs),
-      const SizedBox(height: 24),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Heading
+        const Text('Welcome back',
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800,
+                color: _kNavy, letterSpacing: -0.5)),
+        const SizedBox(height: 6),
+        const Text('Sign in to your Aqua Drops account',
+            style: TextStyle(fontSize: 15, color: _kMuted, height: 1.4)),
+        const SizedBox(height: 20),
 
-      // Form
-      Form(key: _formKey, child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Error banner
-          if (state.error != null) ...[
-            _ErrorBanner(message: state.error!),
+        // Language selector
+        _LanguageSelector(langs: _langs),
+        const SizedBox(height: 22),
+
+        // Form (role - admin or owner - is detected automatically after sign-in)
+        Form(key: _formKey, child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildField(
+              controller: _emailCtrl,
+              label: AppStrings.t(lang, 'emailAddress'),
+              hint: 'you@example.com',
+              icon: Icons.email_outlined,
+              keyboard: TextInputType.emailAddress,
+              action: TextInputAction.next,
+              autofill: const [AutofillHints.email],
+              enabled: !loading,
+              validator: (v) {
+                if (v == null || v.isEmpty) return AppStrings.t(lang, 'emailRequired');
+                if (!v.contains('@'))       return AppStrings.t(lang, 'emailInvalid');
+                return null;
+              },
+            ),
             const SizedBox(height: 16),
-          ],
 
-          // Email
-          _buildField(
-            controller: _emailCtrl,
-            label: AppStrings.t(lang, 'emailAddress'),
-            icon: Icons.email_outlined,
-            keyboard: TextInputType.emailAddress,
-            validator: (v) {
-              if (v == null || v.isEmpty) return AppStrings.t(lang, 'emailRequired');
-              if (!v.contains('@'))       return AppStrings.t(lang, 'emailInvalid');
-              return null;
-            },
-          ),
-          const SizedBox(height: 14),
-
-          // Password
-          _buildField(
-            controller: _passwordCtrl,
-            label: AppStrings.t(lang, 'password'),
-            icon: Icons.lock_outline,
-            obscure: _obscure,
-            suffixIcon: IconButton(
-              icon: Icon(_obscure
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined, size: 20,
-                  color: AppColors.textSecondary),
-              onPressed: () => setState(() => _obscure = !_obscure),
-            ),
-            validator: (v) {
-              if (v == null || v.isEmpty) return AppStrings.t(lang, 'passwordRequired');
-              if (v.length < 6)           return AppStrings.t(lang, 'passwordMinLength');
-              return null;
-            },
-          ),
-
-          // Forgot password
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: _forgotPassword,
-              style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  foregroundColor: _kBlue),
-              child: Text(AppStrings.t(lang, 'forgotPassword'),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            ),
-          ),
-          const SizedBox(height: 4),
-
-          // Sign in button
-          SizedBox(height: 50,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: _kNavy,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(_kRadius)),
+            _buildField(
+              controller: _passwordCtrl,
+              label: AppStrings.t(lang, 'password'),
+              hint: 'Enter your password',
+              icon: Icons.lock_outline,
+              obscure: _obscure,
+              action: TextInputAction.done,
+              onSubmitted: (_) => loading ? null : _login(),
+              autofill: const [AutofillHints.password],
+              enabled: !loading,
+              suffixIcon: IconButton(
+                tooltip: _obscure ? 'Show password' : 'Hide password',
+                icon: Icon(_obscure
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined, size: 20, color: _kMuted),
+                onPressed: () => setState(() => _obscure = !_obscure),
               ),
-              onPressed: state.isLoading ? null : _login,
-              child: state.isLoading
-                  ? const SizedBox(width: 20, height: 20,
-                      child: CircularProgressIndicator(
-                          color: Colors.white, strokeWidth: 2.5))
-                  : Text(AppStrings.t(lang, 'signIn'),
-                      style: const TextStyle(fontSize: 15,
-                          fontWeight: FontWeight.w700, letterSpacing: 0.1)),
+              validator: (v) {
+                if (v == null || v.isEmpty) return AppStrings.t(lang, 'passwordRequired');
+                if (v.length < 6)           return AppStrings.t(lang, 'passwordMinLength');
+                return null;
+              },
             ),
-          ),
 
-          // Register link
-          const SizedBox(height: 20),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Text("Don't have an account? ",
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-            GestureDetector(
-              onTap: () => Navigator.pushNamed(context, '/register'),
-              child: const Text('Create account',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
-                      color: _kBlue)),
+            // Forgot password
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: loading ? null : _forgotPassword,
+                style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    foregroundColor: _kBlue),
+                child: Text(AppStrings.t(lang, 'forgotPassword'),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              ),
             ),
-          ]),
 
-          // Role note
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: _kNavy.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: _kBorder),
+            // Login error (shown right above the button so it is never off-screen)
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              alignment: Alignment.topCenter,
+              child: error == null
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 4, bottom: 14),
+                      child: _ErrorBanner(message: error),
+                    ),
             ),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('🛡️  ${AppStrings.t(lang, 'admin')}',
-                  style: const TextStyle(fontSize: 11,
-                      color: AppColors.textSecondary)),
-              const SizedBox(width: 16),
-              const Text('·',
-                  style: TextStyle(color: AppColors.textDisabled)),
-              const SizedBox(width: 16),
-              Text('👤  ${AppStrings.t(lang, 'owner')}',
-                  style: const TextStyle(fontSize: 11,
-                      color: AppColors.textSecondary)),
+
+            // Sign in button (spinner while signing in)
+            SizedBox(height: 50,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _kNavy,
+                  disabledBackgroundColor: _kNavy.withValues(alpha: 0.7),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(_kRadius)),
+                ),
+                onPressed: loading ? null : _login,
+                child: loading
+                    ? const SizedBox(width: 22, height: 22,
+                        child: CircularProgressIndicator(
+                            color: Colors.white, strokeWidth: 2.5))
+                    : Text(AppStrings.t(lang, 'signIn'),
+                        style: const TextStyle(fontSize: 15,
+                            fontWeight: FontWeight.w700, letterSpacing: 0.1)),
+              ),
+            ),
+
+            // Register link
+            const SizedBox(height: 20),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Text("Don't have an account? ",
+                  style: TextStyle(fontSize: 14, color: _kMuted)),
+              GestureDetector(
+                onTap: loading ? null : () => Navigator.pushNamed(context, '/register'),
+                child: const Text('Create account',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
+                        color: _kBlue)),
+              ),
             ]),
-          ),
-          const SizedBox(height: 6),
-          Center(child: Text(
-            AppStrings.t(lang, 'roleAuto'),
-            style: const TextStyle(fontSize: 11, color: AppColors.textDisabled),
-          )),
-        ],
-      )),
+          ],
+        )),
 
-      const SizedBox(height: 32),
-      const Center(child: Text('© 2026 Aqua Drops · Smart Water Management',
-          style: TextStyle(fontSize: 11, color: AppColors.textDisabled))),
-    ],
-  );
+        const SizedBox(height: 32),
+        const Center(child: Text('© 2026 Aqua Drops',
+            style: TextStyle(fontSize: 11, color: _kHint))),
+      ],
+    );
+  }
 
   Widget _buildField({
     required TextEditingController controller,
     required String label,
+    required String hint,
     required IconData icon,
     TextInputType keyboard = TextInputType.text,
+    TextInputAction? action,
+    ValueChanged<String>? onSubmitted,
+    Iterable<String>? autofill,
     bool obscure = false,
+    bool enabled = true,
     Widget? suffixIcon,
     String? Function(String?)? validator,
   }) {
-    final border = OutlineInputBorder(
+    OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(_kInputRadius),
-      borderSide: const BorderSide(color: _kBorder),
+      borderSide: BorderSide(color: c, width: w),
     );
-    return TextFormField(
-      controller: controller,
-      keyboardType: keyboard,
-      obscureText: obscure,
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: const TextStyle(fontSize: 14,
-            color: AppColors.textSecondary),
-        prefixIcon: Icon(icon, size: 18, color: AppColors.textSecondary),
-        suffixIcon: suffixIcon,
-        filled: true,
-        fillColor: Colors.white,
-        border: border,
-        enabledBorder: border,
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(_kInputRadius),
-          borderSide: const BorderSide(color: _kBlue, width: 1.5),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Visible label above the field
+        Text(label,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
+                color: _kNavy)),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: controller,
+          keyboardType: keyboard,
+          textInputAction: action,
+          onFieldSubmitted: onSubmitted,
+          autofillHints: autofill,
+          obscureText: obscure,
+          enabled: enabled,
+          onChanged: (_) => _clearErrors(),
+          style: const TextStyle(fontSize: 15, color: AppColors.textPrimary),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: const TextStyle(fontSize: 15, color: _kHint),
+            prefixIcon: Icon(icon, size: 20, color: _kMuted),
+            suffixIcon: suffixIcon,
+            filled: true,
+            fillColor: Colors.white,
+            border: border(_kBorder),
+            enabledBorder: border(_kBorder),
+            disabledBorder: border(_kBorder),
+            focusedBorder: border(_kBlue, 1.5),
+            errorBorder: border(AppColors.critical),
+            focusedErrorBorder: border(AppColors.critical, 1.5),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+          ),
+          validator: validator,
         ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(_kInputRadius),
-          borderSide: const BorderSide(color: AppColors.critical),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(_kInputRadius),
-          borderSide: const BorderSide(color: AppColors.critical, width: 1.5),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-      ),
-      validator: validator,
+      ],
     );
   }
 }
@@ -378,12 +413,14 @@ class _BrandingPanel extends StatelessWidget {
           Container(
             width: 120, height: 120,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.1),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(28),
-              border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.2), width: 1.5),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withValues(alpha: 0.2),
+                    blurRadius: 24, offset: const Offset(0, 8)),
+              ],
             ),
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.all(16),
             child: Image.asset(AppConstants.logoIcon,
                 fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) => const Icon(
@@ -409,23 +446,28 @@ class _CompactBrandHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(children: [
     Container(
-      width: 64, height: 64,
+      width: 88, height: 88,
       decoration: BoxDecoration(
-        color: _kNavy,
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: _kBorder),
+        boxShadow: [
+          BoxShadow(color: _kNavy.withValues(alpha: 0.10),
+              blurRadius: 18, offset: const Offset(0, 6)),
+        ],
       ),
       padding: const EdgeInsets.all(12),
       child: Image.asset(AppConstants.logoIcon, fit: BoxFit.contain,
           errorBuilder: (_, __, ___) => const Icon(
-              Icons.water_drop_outlined, color: Colors.white, size: 28)),
+              Icons.water_drop_outlined, color: _kNavy, size: 36)),
     ),
-    const SizedBox(height: 12),
+    const SizedBox(height: 14),
     const Text(AppConstants.appName,
-        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800,
+        style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800,
             color: _kNavy, letterSpacing: -0.4)),
     const SizedBox(height: 4),
     const Text(AppConstants.appTagline,
-        style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        style: TextStyle(fontSize: 13, color: _kMuted),
         textAlign: TextAlign.center),
   ]);
 }
@@ -455,7 +497,7 @@ class _LanguageSelector extends ConsumerWidget {
             ),
             child: Text(l, style: TextStyle(fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: sel ? Colors.white : AppColors.textSecondary)),
+                color: sel ? Colors.white : _kMuted)),
           ),
         ),
       );
@@ -469,7 +511,9 @@ class _ErrorBanner extends StatelessWidget {
   final String message;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: const Color(0xFFFFEBEB),
@@ -480,7 +524,8 @@ class _ErrorBanner extends StatelessWidget {
       const Icon(Icons.error_outline, color: AppColors.critical, size: 16),
       const SizedBox(width: 8),
       Expanded(child: Text(message,
-          style: const TextStyle(color: AppColors.critical, fontSize: 13))),
+          style: const TextStyle(color: Color(0xFFB42318), fontSize: 13,
+              fontWeight: FontWeight.w500))),
     ]),
-  );
+  ));
 }

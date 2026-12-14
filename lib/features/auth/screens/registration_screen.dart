@@ -420,12 +420,14 @@ class _BrandingPanel extends StatelessWidget {
         Container(
           width: 120, height: 120,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.1),
+            color: Colors.white,
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(
-                color: Colors.white.withValues(alpha: 0.2), width: 1.5),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.2),
+                  blurRadius: 24, offset: const Offset(0, 8)),
+            ],
           ),
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(16),
           child: Image.asset(AppConstants.logoIcon,
               fit: BoxFit.contain,
               errorBuilder: (_, __, ___) => const Icon(
@@ -455,30 +457,39 @@ class _CompactBrandHeader extends StatelessWidget {
     return Container(
       width: double.infinity,
       color: _kNavy,
-      padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 26),
       child: Column(
         children: [
           Container(
-            width: 56,
-            height: 56,
+            width: 84,
+            height: 84,
             decoration: BoxDecoration(
-              color: _kBlue,
-              borderRadius: BorderRadius.circular(14),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withValues(alpha: 0.2),
+                    blurRadius: 18, offset: const Offset(0, 6)),
+              ],
             ),
-            child: const Icon(Icons.water_drop, color: Colors.white, size: 28),
+            padding: const EdgeInsets.all(12),
+            child: Image.asset(AppConstants.logoIcon,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Icon(
+                    Icons.water_drop_outlined, color: _kNavy, size: 36)),
           ),
-          const SizedBox(height: 12),
-          const Text('AquaDrops',
+          const SizedBox(height: 14),
+          const Text(AppConstants.appName,
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
               )),
           const SizedBox(height: 4),
           Text('Create your account',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.65),
-                fontSize: 13,
+                color: Colors.white.withValues(alpha: 0.85),
+                fontSize: 14,
               )),
         ],
       ),
