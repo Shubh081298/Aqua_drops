@@ -1,11 +1,11 @@
 {
-    "name": "water_level_monitor",
-    "short_name": "water_level_monitor",
+    "name": "Aqua Drops",
+    "short_name": "Aqua Drops",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F4F7FA",
+    "theme_color": "#102D4A",
+    "description": "Aqua Drops - Smart Water. Smart Life.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
