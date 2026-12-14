@@ -63,17 +63,18 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
 
   // ── White top bar with subtle bottom border ───────────────────────────────
   PreferredSizeWidget _buildAppBar(String name, bool isWide) {
+    final top = MediaQuery.of(context).padding.top;   // status bar / notch inset
     return PreferredSize(
-      preferredSize: const Size.fromHeight(56),
+      preferredSize: Size.fromHeight(56 + top),
       child: Container(
-        height: 56,
+        height: 56 + top,
         decoration: const BoxDecoration(
           color: Colors.white,
           border: Border(
             bottom: BorderSide(color: _border, width: 1),
           ),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: EdgeInsets.only(left: 20, right: 20, top: top),
         child: Row(children: [
           // On narrow: logo + app name in topbar
           if (!isWide) ...[
@@ -86,9 +87,10 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
               child: const Icon(Icons.water_drop, color: Colors.white, size: 18),
             ),
             const SizedBox(width: 10),
-            const Text(AppConstants.appName,
+            const Flexible(child: Text(AppConstants.appName,
+                maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
-                    color: _textDark)),
+                    color: _textDark))),
             const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -128,13 +130,26 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
     );
   }
 
-  NavigationBar _buildBottomNav() => NavigationBar(
-    selectedIndex: _selectedIndex,
-    onDestinationSelected: (i) => setState(() => _selectedIndex = i),
-    backgroundColor: Colors.white,
-    indicatorColor: _primary.withValues(alpha: 0.12),
-    destinations: _navItems.map((n) => NavigationDestination(icon: Icon(n.icon), label: n.label)).toList(),
-  );
+  Widget _buildBottomNav() {
+    final mq = MediaQuery.of(context);
+    // Keep the 6 labels on one line even when the phone's font size is large.
+    return MediaQuery(
+      data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.0)),
+      child: NavigationBarTheme(
+        data: const NavigationBarThemeData(
+          labelTextStyle: WidgetStatePropertyAll(
+              TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+        ),
+        child: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+          backgroundColor: Colors.white,
+          indicatorColor: _primary.withValues(alpha: 0.12),
+          destinations: _navItems.map((n) => NavigationDestination(icon: Icon(n.icon), label: n.label)).toList(),
+        ),
+      ),
+    );
+  }
 
   Widget _body() => switch (_selectedIndex) {
     0 => const _DashboardTab(),
@@ -309,13 +324,15 @@ class _DashboardTab extends ConsumerWidget {
         // ── Stat cards ──
         LayoutBuilder(builder: (ctx, bc) {
           final cols = bc.maxWidth > 600 ? 4 : 2;
-          return GridView.count(
-            crossAxisCount: cols,
+          return GridView(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 1.7,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: cols,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              mainAxisExtent: 120,
+            ),
             children: [
               _StatCard(label: 'Total Owners', icon: Icons.people_outline,          color: _primary,  value: owners),
               _StatCard(label: 'Total Devices',   icon: Icons.devices_other_outlined,  color: _primary,  value: devices),
@@ -365,6 +382,8 @@ class _SystemOverviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = online + offline;
     final pct   = total == 0 ? 0 : (online / total * 100).round();
+    final small = MediaQuery.of(context).size.width < 480;
+    final donut = small ? 130.0 : 160.0;
 
     return _Card(
       title: 'System Overview',
@@ -375,14 +394,14 @@ class _SystemOverviewCard extends StatelessWidget {
             : Row(children: [
                 // Donut chart — fixed 160px
                 SizedBox(
-                  width: 160, height: 160,
+                  width: donut, height: donut,
                   child: Stack(alignment: Alignment.center, children: [
                     PieChart(PieChartData(
                       sectionsSpace: 2,
-                      centerSpaceRadius: 50,
+                      centerSpaceRadius: small ? 40 : 50,
                       sections: [
-                        PieChartSectionData(value: online.toDouble(), color: _success, title: '', radius: 24),
-                        PieChartSectionData(value: offline == 0 ? 0.001 : offline.toDouble(), color: _warning, title: '', radius: 24),
+                        PieChartSectionData(value: online.toDouble(), color: _success, title: '', radius: small ? 20 : 24),
+                        PieChartSectionData(value: offline == 0 ? 0.001 : offline.toDouble(), color: _warning, title: '', radius: small ? 20 : 24),
                       ],
                     )),
                     Column(mainAxisSize: MainAxisSize.min, children: [
@@ -391,31 +410,31 @@ class _SystemOverviewCard extends StatelessWidget {
                     ]),
                   ]),
                 ),
-                const SizedBox(width: 20),
+                SizedBox(width: small ? 12 : 20),
                 // Stats on the right
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text('$pct% Online',
-                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: _textDark)),
+                        style: TextStyle(fontSize: small ? 20 : 24, fontWeight: FontWeight.bold, color: _textDark)),
                     const SizedBox(height: 16),
                     Row(children: [
                       Container(width: 10, height: 10, decoration: const BoxDecoration(color: _success, shape: BoxShape.circle)),
                       const SizedBox(width: 8),
-                      Text('Online: $online devices', style: const TextStyle(fontSize: 13, color: _textGrey)),
+                      Flexible(child: Text('Online: $online devices', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: _textGrey))),
                     ]),
                     const SizedBox(height: 8),
                     Row(children: [
                       Container(width: 10, height: 10, decoration: const BoxDecoration(color: _warning, shape: BoxShape.circle)),
                       const SizedBox(width: 8),
-                      Text('Offline: $offline devices', style: const TextStyle(fontSize: 13, color: _textGrey)),
+                      Flexible(child: Text('Offline: $offline devices', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: _textGrey))),
                     ]),
                     const SizedBox(height: 8),
                     Row(children: [
                       Container(width: 10, height: 10, decoration: const BoxDecoration(color: _border, shape: BoxShape.circle)),
                       const SizedBox(width: 8),
-                      Text('Total: $total devices', style: const TextStyle(fontSize: 13, color: _textGrey)),
+                      Flexible(child: Text('Total: $total devices', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: _textGrey))),
                     ]),
                   ],
                 )),
