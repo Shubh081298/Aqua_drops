@@ -18,8 +18,8 @@ samples, guidance on mobile development, and a full API reference.
 
 ## Adding a new hub (owner)
 
-1. **Power on the hub.** A hub with no saved Wi-Fi opens a hotspot named `AquaDrops-XXXX` (the last 4 characters of its MAC address), plays two short chirps and blinks its LED slowly.
-2. **Connect your phone to that hotspot.** The setup page opens automatically. If it doesn't, open `http://192.168.4.1` in a browser.
+1. **Power on the hub.** A hub with no saved Wi-Fi opens a hotspot named `AquaDrops-XXXX` (the last 4 characters of its MAC address, Wi-Fi password `Aquadrops@123`), plays two short chirps and blinks its LED slowly.
+2. **Connect your phone to that hotspot** (password `Aquadrops@123`). Note the **device code** shown on the page. The setup page opens automatically. If it doesn't, open `http://192.168.4.1` in a browser.
 3. **Choose your home Wi-Fi, enter the password and tap Save.** The hub restarts and joins your Wi-Fi. If the password was wrong, the hotspot comes back in about 40 seconds and the page says "Could not connect". Reconnect and try again.
 4. **In the Aqua Drops app, tap Add Hub,** then pull Refresh until your hub appears. Pick it, enter a name and location, and claim it.
 5. **Done.** The hub now appears under your devices with live status.

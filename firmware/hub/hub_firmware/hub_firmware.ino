@@ -57,7 +57,7 @@
 
 // ── Wi-Fi setup (hotspot provisioning) ──────────────────────
 #define AP_SSID_PREFIX     "AquaDrops-"     // + last 4 hex of MAC
-#define AP_PASSWORD        ""               // "" = open; or 8+ chars
+#define AP_PASSWORD        "Aquadrops@123"  // same for all hubs; "" = open, else 8+ chars
 #define WIFI_CONNECT_MS    30000UL          // give up joining after 30 s
 #define RESET_BTN_PIN      0                // BOOT button (active LOW)
 #define RESET_HOLD_MS      10000UL          // hold 10 s → forget Wi-Fi
@@ -857,7 +857,8 @@ void handleSetupRoot() {
   if (!g_portalError.isEmpty())
     h += "<div class=err>" + htmlEscape(g_portalError) + "</div>";
   h += "<div class=code><small>Device code — write it down, you need it in the app"
-       "</small><b>" + g_claimCode + "</b></div>";
+       "</small><b>" + g_claimCode + "</b>"
+       "<small style='margin-top:6px'>Device ID: " + WiFi.macAddress() + "</small></div>";
   h += F("<form method=POST action=/save>"
          "<label>Choose your home Wi-Fi</label>");
   h += g_scanOptions.isEmpty() ? String(F("<p style='font-size:13px'>No networks found.</p>"))

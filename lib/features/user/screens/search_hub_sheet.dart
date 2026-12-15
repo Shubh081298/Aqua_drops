@@ -627,7 +627,8 @@ class _NewHubHelp extends StatelessWidget {
   static const _steps = [
     'Power on the hub. A new hub opens its own Wi-Fi hotspot named '
         '"AquaDrops-XXXX".',
-    'On your phone, connect to that hotspot. The setup page opens by '
+    'On your phone, connect to that hotspot (password Aquadrops@123). '
+        'The setup page opens by '
         'itself (or open http://192.168.4.1 in your browser).',
     'Pick your home Wi-Fi, enter its password and tap Save.',
     'Note the 6-character device code shown on the setup page.',
