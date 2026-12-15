@@ -984,15 +984,66 @@ void ensureClaimCode() {
   prefs.end();
 }
 
+// Who owns claims/{code} in Firestore?
+//   returns the deviceId stored there, "" if the doc does not exist,
+//   or "?" on a network/permission error (caller retries later).
+String claimOwner(const String& code) {
+  String url = "https://firestore.googleapis.com/v1/projects/"
+               FB_PROJECT_ID "/databases/(default)/documents/claims/" + code;
+  WiFiClientSecure c; c.setInsecure();
+  HTTPClient h;
+  h.begin(c, url);
+  h.addHeader(F("Authorization"), "Bearer " + g_token);
+  h.setTimeout(8000);
+  int code_ = h.GET();
+  String result = "?";
+  if (code_ == 404) {
+    result = "";
+  } else if (code_ == 200) {
+    DynamicJsonDocument doc(1024);
+    if (!deserializeJson(doc, h.getString()))
+      result = doc["fields"]["deviceId"]["stringValue"] | "";
+  }
+  h.end();
+  return result;
+}
+
 // claims/{code} → { deviceId }. The app reads this one doc by its ID
 // (it cannot list claims) to find the hub, and the rules check it on claim.
+// Codes must be unique: the doc is only CREATED if missing. If another hub
+// already holds this code, pick a new one (saved to NVS) and try again.
 bool publishClaimCode() {
   ensureClaimCode();
   String body =
     "{\"fields\":{"
       "\"deviceId\":{\"stringValue\":\"" + g_deviceMac + "\"}"
     "}}";
-  bool ok = firestorePatch("claims/" + g_claimCode, body, "deviceId");
-  Serial.printf("[Reg ] claims/%s %s\n", g_claimCode.c_str(), ok ? "✓" : "✗");
-  return ok;
+
+  for (int attempt = 0; attempt < 5; attempt++) {
+    // 1) Create only if nobody has this code yet.
+    if (firestorePatch("claims/" + g_claimCode + "?currentDocument.exists=false", body)) {
+      Serial.printf("[Reg ] claims/%s ✓ (new)\n", g_claimCode.c_str());
+      return true;
+    }
+    // 2) Already exists → is it ours (normal reboot) or another hub's?
+    String owner = claimOwner(g_claimCode);
+    if (owner == g_deviceMac) {
+      Serial.printf("[Reg ] claims/%s ✓\n", g_claimCode.c_str());
+      return true;
+    }
+    if (owner == "?" || owner.isEmpty()) {     // network error / odd state → retry later
+      Serial.printf("[Reg ] claims/%s ✗ (will retry)\n", g_claimCode.c_str());
+      return false;
+    }
+    // 3) Taken by another hub → new code.
+    Serial.printf("[Reg ] ⚠ Code %s already used by %s → new code\n",
+                  g_claimCode.c_str(), owner.c_str());
+    prefs.begin(NVS_NAMESPACE, false);
+    prefs.remove("claimcode");
+    prefs.end();
+    g_claimCode = "";
+    ensureClaimCode();
+    Serial.printf("[Hub ] Device code (for Add Hub): %s\n", g_claimCode.c_str());
+  }
+  return false;
 }
