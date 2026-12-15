@@ -6,8 +6,10 @@ import '../../../app_constants.dart';
 
 // ════════════════════════════════════════════════════════════════════════════
 // SearchHubSheet
-// Shows unassigned hubs (ownerId == '') found in Firestore.
-// Owner taps one → enters name + location → claims it.
+// Owner types the hub's 6-character device code (shown on the hub's setup
+// page / box). The app reads claims/{code} → deviceId, shows that one hub,
+// and the owner enters name + location → claims it. Firestore rules reject
+// a claim without the matching code, so nobody can claim someone else's hub.
 // ════════════════════════════════════════════════════════════════════════════
 
 class SearchHubSheet extends StatefulWidget {
@@ -29,41 +31,71 @@ class SearchHubSheet extends StatefulWidget {
 }
 
 class _SearchHubSheetState extends State<SearchHubSheet> {
-  bool _loading = true;
+  bool _loading = false;
+  bool _searched = false;
   String? _error;
   List<Map<String, dynamic>> _hubs = [];
+  final _codeCtrl = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-    _search();
+  void dispose() {
+    _codeCtrl.dispose();
+    super.dispose();
   }
 
+  /// Upper-case and drop spaces/dashes. Codes never contain 0, 1, I, L or O.
+  static String _normalize(String raw) =>
+      raw.toUpperCase().replaceAll(RegExp(r'[\s-]'), '');
+
   Future<void> _search() async {
+    final code = _normalize(_codeCtrl.text);
+    FocusScope.of(context).unfocus();
+    if (code.length != 6) {
+      setState(() {
+        _searched = true; _hubs = [];
+        _error = 'The device code has 6 characters.';
+      });
+      return;
+    }
     setState(() { _loading = true; _error = null; });
     try {
-      // Find hubs registered by firmware but not yet claimed by any owner.
-      // Hub writes ownerId: '' on self-registration.
-      final snap = await FirebaseFirestore.instance
-          .collection(AppConstants.colDevices)
-          .where('ownerId', isEqualTo: '')
-          .get();
-
-      final hubs = snap.docs.map((d) {
-        final data = d.data();
-        return <String, dynamic>{
-          'id':         d.id,
-          'hardwareId': data['hardwareId'] ?? d.id,
-          'deviceName': data['deviceName'] ?? 'AquaDrops Hub',
-          'ipAddress':  data['ipAddress']  ?? '',
-          'fwVersion':  data['firmwareVersion']  ?? '',
-          'lastSeen':   data['lastSeen'],
-        };
-      }).toList();
-
-      setState(() { _hubs = hubs; _loading = false; });
+      final db = FirebaseFirestore.instance;
+      // Hub publishes claims/{code} → { deviceId } when it registers.
+      final claim = await db.collection('claims').doc(code).get();
+      final deviceId = claim.data()?['deviceId'] as String?;
+      if (!claim.exists || deviceId == null || deviceId.isEmpty) {
+        throw 'No hub found with code $code. Check the code and make sure '
+            'the hub is connected to Wi-Fi.';
+      }
+      final dev = await db.collection(AppConstants.colDevices).doc(deviceId).get();
+      final data = dev.data();
+      if (!dev.exists || data == null) {
+        throw 'This hub has not finished registering. Wait a minute and try again.';
+      }
+      if ((data['ownerId'] as String? ?? '').isNotEmpty) {
+        throw 'This hub is already added to an account.';
+      }
+      final hub = <String, dynamic>{
+        'id':              dev.id,
+        'claimCode':       code,
+        'hardwareId':      data['hardwareId'] ?? dev.id,
+        'deviceName':      data['deviceName'] ?? 'AquaDrops Hub',
+        'ipAddress':       data['ipAddress'] ?? '',
+        'firmwareVersion': data['firmwareVersion'] ?? '',
+        'lastSeen':        data['registeredAt'],
+      };
+      setState(() { _hubs = [hub]; _loading = false; _searched = true; });
+    } on FirebaseException catch (e) {
+      setState(() {
+        _hubs = []; _loading = false; _searched = true;
+        _error = e.code == 'permission-denied'
+            ? 'This hub is already added to an account.'
+            : (e.message ?? e.code);
+      });
     } catch (e) {
-      setState(() { _error = e.toString(); _loading = false; });
+      setState(() {
+        _hubs = []; _loading = false; _searched = true; _error = e.toString();
+      });
     }
   }
 
@@ -106,20 +138,13 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
             const Expanded(child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Search for Hubs',
+                Text('Add Hub',
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800,
                         color: AppColors.textPrimary, letterSpacing: -0.3)),
-                Text('Hubs already connected to Wi-Fi appear here',
+                Text('Enter the device code shown during hub setup',
                     style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
               ],
             )),
-            if (!_loading)
-              IconButton(
-                icon: const Icon(Icons.refresh_rounded,
-                    color: AppColors.primary, size: 22),
-                tooltip: 'Refresh',
-                onPressed: _search,
-              ),
           ]),
         ),
 
@@ -127,6 +152,39 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
 
         // Help: how to put a new hub on Wi-Fi (hotspot setup)
         const _NewHubHelp(),
+
+        // Device code entry
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+          child: Row(children: [
+            Expanded(child: TextField(
+              controller: _codeCtrl,
+              textCapitalization: TextCapitalization.characters,
+              autocorrect: false,
+              maxLength: 7,
+              style: const TextStyle(fontSize: 18, letterSpacing: 4,
+                  fontFamily: 'monospace', fontWeight: FontWeight.w700),
+              decoration: InputDecoration(
+                hintText: 'e.g. 7KQ2MX',
+                labelText: 'Device code',
+                counterText: '',
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10)),
+              ),
+              onSubmitted: (_) => _search(),
+            )),
+            const SizedBox(width: 10),
+            SizedBox(height: 52, child: FilledButton(
+              onPressed: _loading ? null : _search,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10)),
+              ),
+              child: const Text('Find'),
+            )),
+          ]),
+        ),
 
         // Body
         Expanded(child: _buildBody()),
@@ -141,7 +199,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
         children: [
           CircularProgressIndicator(color: AppColors.primary),
           SizedBox(height: 16),
-          Text('Searching for hubs…',
+          Text('Looking up the device code…',
               style: TextStyle(color: AppColors.textSecondary)),
         ],
       ));
@@ -161,12 +219,24 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
           FilledButton.icon(
             onPressed: _search,
             icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
+            label: const Text('Try again'),
             style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primary),
           ),
         ]),
       ));
+    }
+
+    if (_hubs.isEmpty && !_searched) {
+      return const Padding(
+        padding: EdgeInsets.all(32),
+        child: Text(
+          'Type the 6-character device code from the hub\'s setup page '
+          '(or the sticker on the box) and tap Find.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.textSecondary, height: 1.5),
+        ),
+      );
     }
 
     if (_hubs.isEmpty) {
@@ -183,13 +253,13 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
                 size: 48, color: AppColors.primary),
           ),
           const SizedBox(height: 20),
-          const Text('No hubs found',
+          const Text('No hub found',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
           const SizedBox(height: 8),
           const Text(
-            'Make sure your hub is powered on and connected to Wi-Fi. '
-            'It registers automatically when it starts.',
+            'Check the device code, and make sure the hub is powered on '
+            'and connected to Wi-Fi.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.textSecondary, height: 1.5),
           ),
@@ -197,7 +267,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
           OutlinedButton.icon(
             onPressed: _search,
             icon: const Icon(Icons.refresh, color: AppColors.primary),
-            label: const Text('Search again',
+            label: const Text('Try again',
                 style: TextStyle(color: AppColors.primary,
                     fontWeight: FontWeight.w600)),
             style: OutlinedButton.styleFrom(
@@ -416,6 +486,7 @@ class _ClaimDialogState extends State<_ClaimDialog> {
 
         tx.update(devRef, {
           'ownerId':    uid,
+          'claimCode':  widget.hub['claimCode'],   // checked by Firestore rules
           'deviceName': _nameCtrl.text.trim(),
           'location':   _locCtrl.text.trim(),
           'status':     AppConstants.statusActive,
@@ -559,8 +630,9 @@ class _NewHubHelp extends StatelessWidget {
     'On your phone, connect to that hotspot. The setup page opens by '
         'itself (or open http://192.168.4.1 in your browser).',
     'Pick your home Wi-Fi, enter its password and tap Save.',
+    'Note the 6-character device code shown on the setup page.',
     'Reconnect your phone to your home Wi-Fi or mobile data, wait about '
-        'a minute, then tap Refresh here.',
+        'a minute, then enter the device code here and tap Find.',
     'If the hotspot comes back, the password was wrong — connect to it '
         'again and re-enter it. Hold the hub\'s BOOT button for 10 seconds '
         'to start Wi-Fi setup over.',

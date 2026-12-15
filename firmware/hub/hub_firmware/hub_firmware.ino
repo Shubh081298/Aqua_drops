@@ -138,6 +138,15 @@ void   indicateSetupMode();
 String htmlEscape(const String& s);
 void   scanNetworks();
 
+// ── Claim code ───────────────────────────────────────────────
+// 6 characters, generated once and kept in NVS forever (survives the
+// BOOT factory reset, so a sticker on the box stays valid). The owner types
+// it in the app; Firestore rules only allow a claim with the right code.
+// Published as claims/{code} → { deviceId }, never on the device doc.
+String g_claimCode;
+void   ensureClaimCode();
+bool   publishClaimCode();
+
 // ═══════════════════════════════════════════════════════════
 //  SETUP
 // ═══════════════════════════════════════════════════════════
@@ -173,6 +182,8 @@ void setup() {
   g_deviceMac        = WiFi.macAddress();  // "AA:BB:CC:DD:EE:FF"
   g_deviceMacEncoded = urlEncodeMac(g_deviceMac);
   Serial.printf("[Hub ] MAC / Device ID: %s\n", g_deviceMac.c_str());
+  ensureClaimCode();
+  Serial.printf("[Hub ] Device code (for Add Hub): %s\n", g_claimCode.c_str());
 
   // ── NTP (UTC — Firestore timestamps must be UTC) ────────
   configTime(0, 0, "pool.ntp.org", "time.google.com");
@@ -330,6 +341,7 @@ bool registerDevice() {
       "}}";
     ok = firestorePatch(docPath, updBody, "hardwareId,hubOnline,firmwareVersion");
   }
+  if (ok) ok = publishClaimCode();   // owner needs claims/{code} to find this hub
   if (ok) {
     g_registered = true;
     Serial.printf("[Reg ] Device doc written at devices/%s\n", g_deviceMac.c_str());
@@ -831,6 +843,9 @@ static String pageHeader() {
     ".l{display:block;text-align:center;margin-top:10px;font-size:13px;color:#102D4A}"
     ".err{background:#fdecec;color:#a32020;padding:12px;border-radius:9px;font-size:14px;margin-bottom:8px}"
     ".ok{text-align:center;font-size:15px;line-height:1.5}"
+    ".code{background:#eef3f9;border-radius:9px;padding:12px;text-align:center;margin-bottom:8px}"
+    ".code small{display:block;font-size:12px;opacity:.75}"
+    ".code b{display:block;font-size:30px;letter-spacing:6px;margin-top:4px;font-family:monospace}"
     "</style></head><body><header><h1>Aqua Drops</h1><p>Hub Wi-Fi setup</p></header>");
 }
 
@@ -841,6 +856,8 @@ void handleSetupRoot() {
   h += F("<div class=c>");
   if (!g_portalError.isEmpty())
     h += "<div class=err>" + htmlEscape(g_portalError) + "</div>";
+  h += "<div class=code><small>Device code — write it down, you need it in the app"
+       "</small><b>" + g_claimCode + "</b></div>";
   h += F("<form method=POST action=/save>"
          "<label>Choose your home Wi-Fi</label>");
   h += g_scanOptions.isEmpty() ? String(F("<p style='font-size:13px'>No networks found.</p>"))
@@ -880,7 +897,8 @@ void handleSetupSave() {
        "The hub will restart and join your Wi-Fi. This hotspot will disappear.<br><br>"
        "If the password was wrong, the hotspot comes back in about 40 seconds — "
        "reconnect to it to try again.<br><br>"
-       "If it does not come back, open the Aqua Drops app and tap <b>Add Hub</b>.</p></div></body></html>";
+       "If it does not come back, open the Aqua Drops app, tap <b>Add Hub</b> and enter this device code:</p>"
+       "<div class=code><b>" + g_claimCode + "</b></div></div></body></html>";
   setupServer.send(200, "text/html", h);
   Serial.printf("[Setup] Saved Wi-Fi \"%s\" → restarting\n", ssid.c_str());
   delay(1500);                               // let the page reach the phone
@@ -902,6 +920,8 @@ void runSetupPortal(const String& errorMsg) {
   String mac = WiFi.macAddress();            // STA MAC = device ID
   mac.replace(":", "");
   String apSsid = String(AP_SSID_PREFIX) + mac.substring(8);   // last 4 hex
+  ensureClaimCode();                         // radio is on → esp_random is truly random
+  Serial.printf("[Setup] Device code (for Add Hub): %s\n", g_claimCode.c_str());
 
   scanNetworks();                            // scan before AP starts (more reliable)
 
@@ -941,4 +961,37 @@ void runSetupPortal(const String& errorMsg) {
     }
     delay(2);
   }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CLAIM CODE
+// ═══════════════════════════════════════════════════════════
+// Alphabet without look-alikes (no 0/O, 1/I/L): 31^6 ≈ 887 million codes.
+static const char CLAIM_ALPHABET[] = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+
+void ensureClaimCode() {
+  if (!g_claimCode.isEmpty()) return;
+  prefs.begin(NVS_NAMESPACE, false);
+  g_claimCode = prefs.getString("claimcode", "");
+  if (g_claimCode.length() != 6) {
+    g_claimCode = "";
+    const size_t n = sizeof(CLAIM_ALPHABET) - 1;
+    for (int i = 0; i < 6; i++) g_claimCode += CLAIM_ALPHABET[esp_random() % n];
+    prefs.putString("claimcode", g_claimCode);
+    Serial.println(F("[Hub ] New device code generated"));
+  }
+  prefs.end();
+}
+
+// claims/{code} → { deviceId }. The app reads this one doc by its ID
+// (it cannot list claims) to find the hub, and the rules check it on claim.
+bool publishClaimCode() {
+  ensureClaimCode();
+  String body =
+    "{\"fields\":{"
+      "\"deviceId\":{\"stringValue\":\"" + g_deviceMac + "\"}"
+    "}}";
+  bool ok = firestorePatch("claims/" + g_claimCode, body, "deviceId");
+  Serial.printf("[Reg ] claims/%s %s\n", g_claimCode.c_str(), ok ? "✓" : "✗");
+  return ok;
 }

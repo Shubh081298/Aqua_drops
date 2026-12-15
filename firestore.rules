@@ -71,13 +71,18 @@ service cloud.firestore {
       // Owner reads their own device
       allow read: if isOwnerOf(resource.data.ownerId);
 
-      // Search Hub: any signed-in user may see unclaimed hubs (ownerId == '')
-      allow read: if signedIn() && resource.data.ownerId == '';
+      // Add Hub: a signed-in user may fetch ONE unclaimed hub by its ID
+      // (found via claims/{code}). No list: unclaimed hubs can't be browsed.
+      allow get: if signedIn() && resource.data.ownerId == '';
 
-      // Claim an unclaimed device: any authenticated user may set ownerId to their uid
+      // Claim an unclaimed device: only with the hub's device code.
+      // claims/{code}.deviceId must point at this device.
       allow update: if signedIn() &&
                        resource.data.ownerId == '' &&
-                       request.resource.data.ownerId == myUid();
+                       request.resource.data.ownerId == myUid() &&
+                       request.resource.data.claimCode is string &&
+                       get(/databases/$(database)/documents/claims/$(request.resource.data.claimCode))
+                         .data.deviceId == deviceId;
 
       // Owner updates their claimed device (config, tankName, etc.) but cannot
       // transfer ownership to someone else
@@ -149,6 +154,14 @@ service cloud.firestore {
         allow read:   if isSuperAdmin() || isDeviceOwner(deviceId);
         allow update, delete: if isSuperAdmin();
       }
+    }
+
+    // ── claims/{code} → { deviceId } — written by the hub ────────────────
+    // Users may read one code they typed (get), never list all codes.
+    match /claims/{code} {
+      allow get: if signedIn();
+      allow create, update: if isHub();
+      allow delete: if isSuperAdmin();
     }
 
     // ── Collection-group alerts (super admin dashboard) ────────────────────
