@@ -45,14 +45,15 @@
 // ═══════════════════════════════════════════════════════════
 
 // Firebase → Project settings → General → Web API key
-#define FB_API_KEY      "YOUR_WEB_API_KEY"
+#define FB_API_KEY      "YOUR_WEB_API_KEY"   // public web key (same as web/firebase-messaging-sw.js)
 #define FB_PROJECT_ID   "water-level-moinitoring"   // note: typo is in the actual project name
 
 // A Firebase Auth user for the hub device.
 // Firebase Console → Authentication → Users → Add user
 // Email must match isHub() in firestore.rules.
 #define FB_HUB_EMAIL    "hub@aquadrops.com"
-#define FB_HUB_PASS     "YOUR_HUB_PASSWORD"
+// FB_HUB_PASS lives in secrets.h (git-ignored). Copy secrets.example.h → secrets.h.
+#include "secrets.h"
 
 // ── Wi-Fi setup (hotspot provisioning) ──────────────────────
 #define AP_SSID_PREFIX     "AquaDrops-"     // + last 4 hex of MAC
