@@ -589,8 +589,10 @@ void handleSerial() {
                   gs.amps, gs.amps > CT_RUNNING_THRESHOLD ? "YES" : "NO");
 
   // ── Mode ───────────────────────────────────────────────
-  } else if (cmd == "MODE AUTO")   { gs.motorMode = "auto";   Serial.println(F("[SIM] Mode → auto"));   }
-  else if (cmd == "MODE MANUAL")   { gs.motorMode = "manual"; Serial.println(F("[SIM] Mode → manual")); }
+  } else if (cmd == "MODE AUTO") {
+    gs.motorMode = "auto";   Serial.println(F("[SIM] Mode → auto"));
+  } else if (cmd == "MODE MANUAL") {
+    gs.motorMode = "manual"; Serial.println(F("[SIM] Mode → manual"));
 
   // ── Motor state override ───────────────────────────────
   } else if (cmd.startsWith("STATE ")) {
@@ -598,10 +600,14 @@ void handleSerial() {
     Serial.printf("[SIM] motorState → %s\n", gs.motorState.c_str());
 
   // ── Inlets ─────────────────────────────────────────────
-  } else if (cmd == "INLET1 ON")  { gs.inlet1 = true;  Serial.println(F("[SIM] Inlet 1 → ACTIVE")); }
-  else if (cmd == "INLET1 OFF")   { gs.inlet1 = false; Serial.println(F("[SIM] Inlet 1 → INACTIVE")); }
-  else if (cmd == "INLET2 ON")    { gs.inlet2 = true;  Serial.println(F("[SIM] Inlet 2 → ACTIVE")); }
-  else if (cmd == "INLET2 OFF")   { gs.inlet2 = false; Serial.println(F("[SIM] Inlet 2 → INACTIVE")); }
+  } else if (cmd == "INLET1 ON") {
+    gs.inlet1 = true;  Serial.println(F("[SIM] Inlet 1 → ACTIVE"));
+  } else if (cmd == "INLET1 OFF") {
+    gs.inlet1 = false; Serial.println(F("[SIM] Inlet 1 → INACTIVE"));
+  } else if (cmd == "INLET2 ON") {
+    gs.inlet2 = true;  Serial.println(F("[SIM] Inlet 2 → ACTIVE"));
+  } else if (cmd == "INLET2 OFF") {
+    gs.inlet2 = false; Serial.println(F("[SIM] Inlet 2 → INACTIVE"));
 
   } else if (inp.length() > 0) {
     Serial.printf("[?] Unknown: \"%s\"  — type HELP\n", inp.c_str());
