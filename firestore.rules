@@ -26,6 +26,12 @@ service cloud.firestore {
       return signedIn() && myUid() == ownerId;
     }
 
+    // Hub firmware signs in with this dedicated Firebase account
+    // (FB_HUB_EMAIL in hub_firmware.ino). Keep the two in sync.
+    function isHub() {
+      return signedIn() && request.auth.token.email == 'hub@aquadrops.com';
+    }
+
     // Owner check that reads the device doc — use only in subcollection rules
     function isDeviceOwner(deviceId) {
       return signedIn() &&
@@ -56,7 +62,7 @@ service cloud.firestore {
     match /devices/{deviceId} {
 
       // Firmware self-registration: unauthenticated CREATE only when ownerId is ''
-      allow create: if request.auth == null &&
+      allow create: if isHub() &&
                        request.resource.data.get('ownerId', 'NOT_EMPTY') == '';
 
       // Super admin: full read/write
@@ -64,6 +70,9 @@ service cloud.firestore {
 
       // Owner reads their own device
       allow read: if isOwnerOf(resource.data.ownerId);
+
+      // Search Hub: any signed-in user may see unclaimed hubs (ownerId == '')
+      allow read: if signedIn() && resource.data.ownerId == '';
 
       // Claim an unclaimed device: any authenticated user may set ownerId to their uid
       allow update: if signedIn() &&
@@ -77,13 +86,13 @@ service cloud.firestore {
 
       // Firmware heartbeat updates (hubOnline, firmwareVersion, etc.)
       // Unauthenticated but ownerId must not change — firmware can't claim or unclaim
-      allow update: if request.auth == null &&
+      allow update: if isHub() &&
                        request.resource.data.ownerId == resource.data.ownerId;
 
       // ── status/{current} ──────────────────────────────────────────────────
       match /status/{docId} {
         // Firmware writes live status (unauthenticated)
-        allow write: if request.auth == null;
+        allow write: if isHub();
         // Owner and super admin read
         allow read: if isSuperAdmin() || isDeviceOwner(deviceId);
       }
@@ -93,7 +102,7 @@ service cloud.firestore {
         // Owner and super admin read/write config
         allow read, write: if isSuperAdmin() || isDeviceOwner(deviceId);
         // Firmware reads config to apply thresholds (unauthenticated read)
-        allow read: if request.auth == null;
+        allow read: if isHub();
       }
 
       // ── commands ──────────────────────────────────────────────────────────
@@ -103,18 +112,18 @@ service cloud.firestore {
 
         // Owner, super admin, and firmware read (firmware polls via runQuery)
         allow read: if isSuperAdmin() || isDeviceOwner(deviceId) ||
-                       request.auth == null;
+                       isHub();
 
         // Firmware marks commands done/expired (unauthenticated update)
         // Super admin can also update/delete
-        allow update: if request.auth == null || isSuperAdmin();
+        allow update: if isHub() || isSuperAdmin();
         allow delete: if isSuperAdmin();
       }
 
       // ── alerts ────────────────────────────────────────────────────────────
       match /alerts/{alertId} {
         // Firmware creates alerts (unauthenticated)
-        allow create: if request.auth == null;
+        allow create: if isHub();
 
         // Owner and super admin read and acknowledge (update) alerts
         allow read:   if isSuperAdmin() || isDeviceOwner(deviceId);
@@ -125,7 +134,7 @@ service cloud.firestore {
       // ── history ───────────────────────────────────────────────────────────
       match /history/{docId} {
         // Firmware writes history snapshots (unauthenticated)
-        allow create: if request.auth == null;
+        allow create: if isHub();
         // Owner and super admin read
         allow read:   if isSuperAdmin() || isDeviceOwner(deviceId);
         // Super admin can clean up; no one else should mutate history
@@ -135,11 +144,16 @@ service cloud.firestore {
       // ── motorLogs ─────────────────────────────────────────────────────────
       match /motorLogs/{logId} {
         // Firmware writes motor-run records (unauthenticated)
-        allow create: if request.auth == null;
+        allow create: if isHub();
         // Owner and super admin read
         allow read:   if isSuperAdmin() || isDeviceOwner(deviceId);
         allow update, delete: if isSuperAdmin();
       }
+    }
+
+    // ── Collection-group alerts (super admin dashboard) ────────────────────
+    match /{path=**}/alerts/{alertId} {
+      allow read: if isSuperAdmin();
     }
   }
 }
