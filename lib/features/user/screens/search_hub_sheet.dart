@@ -125,6 +125,9 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
 
         const Divider(height: 1, color: Color(0xFFEEF2F8)),
 
+        // Help: how to put a new hub on Wi-Fi (hotspot setup)
+        const _NewHubHelp(),
+
         // Body
         Expanded(child: _buildBody()),
       ]),
@@ -541,6 +544,56 @@ class _ClaimDialogState extends State<_ClaimDialog> {
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+      ),
+    );
+  }
+}
+
+// ── "Set up a new hub" help ───────────────────────────────────────────────────
+class _NewHubHelp extends StatelessWidget {
+  const _NewHubHelp();
+
+  static const _steps = [
+    'Power on the hub. A new hub opens its own Wi-Fi hotspot named '
+        '"AquaDrops-XXXX".',
+    'On your phone, connect to that hotspot. The setup page opens by '
+        'itself (or open http://192.168.4.1 in your browser).',
+    'Pick your home Wi-Fi, enter its password and tap Save.',
+    'Reconnect your phone to your home Wi-Fi or mobile data, wait about '
+        'a minute, then tap Refresh here.',
+    'If the hotspot comes back, the password was wrong — connect to it '
+        'again and re-enter it. Hold the hub\'s BOOT button for 10 seconds '
+        'to start Wi-Fi setup over.',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        tilePadding: const EdgeInsets.symmetric(horizontal: 20),
+        childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        leading: const Icon(Icons.help_outline_rounded,
+            color: AppColors.primary, size: 20),
+        title: const Text('Set up a new hub',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary)),
+        subtitle: const Text('Hub not listed? Connect it to Wi-Fi first',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+        children: [
+          for (var i = 0; i < _steps.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${i + 1}. ',
+                    style: const TextStyle(fontSize: 13,
+                        fontWeight: FontWeight.w700, color: AppColors.primary)),
+                Expanded(child: Text(_steps[i],
+                    style: const TextStyle(fontSize: 13, height: 1.4,
+                        color: AppColors.textSecondary))),
+              ]),
+            ),
+        ],
       ),
     );
   }
