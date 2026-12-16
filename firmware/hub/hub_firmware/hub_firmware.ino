@@ -72,6 +72,15 @@
 #define MOTOR_MAX_RUNTIME_MS   (2UL * 60UL * 60UL * 1000UL)  // 2 hours
 #define CT_RUNNING_THRESHOLD   0.5f          // amps — confirms motor is drawing current
 
+// ── Motor sequence (M1) ─────────────────────────────────────
+#define RELAY_PIN              -1            // motor relay GPIO; -1 = simulated (no relay yet)
+#define RELAY_ACTIVE_HIGH      true          // false if your relay module is active-LOW
+#define MOTOR_CONFIRM_MS       10000UL       // relay on → must see current within 10 s
+#define MOTOR_STOP_MS          5000UL        // relay off → current must drop within 5 s
+#define DEFAULT_COOLDOWN_MS    (10UL * 60UL * 1000UL)  // 10 min (app default; M3 reads config)
+#define SIM_AMPS_RUNNING       2.4f          // simulated current when relay is on
+#define SIM_AMPS_DELAY_MS      2000UL        // simulated current appears 2 s after relay on
+
 // ═══════════════════════════════════════════════════════════
 //  TIMING
 // ═══════════════════════════════════════════════════════════
@@ -93,9 +102,23 @@ struct HubState {
   bool   inlet2      = false;
   unsigned long motorStartedAt = 0;  // millis() when motor started, 0 if not running
   int    activeAlertCount = 0;
+  // ── M1 motor sequence ──
+  bool   relayOn          = false;
+  unsigned long stateSince = 0;      // millis() when motorState last changed
+  unsigned long cooldownMs = DEFAULT_COOLDOWN_MS;
+  String faultReason      = "";
+  bool   simAutoAmps      = true;    // SIM: current follows relay (SIM AMPS AUTO/MANUAL)
 };
 
 HubState     gs;
+
+// ── Motor sequence (M1) prototypes ──────────────────────────
+void   setRelay(bool on);
+void   setMotorState(const String& st);
+String startMotor(const char* source);   // "" = accepted, else reason refused
+String stopMotor(const char* source);
+void   motorFault(const String& reason);
+void   motorTick();
 String       g_token;
 String       g_deviceMac;        // e.g. "00:24:F4:47:20:07"
 String       g_deviceMacEncoded; // "00%3A24%3AF4%3A47%3A20%3A07" — URL-safe
@@ -233,16 +256,8 @@ void loop() {
   if (now - t_cmd    >= COMMAND_POLL_MS)             { pollCommands();  t_cmd    = now; }
   if (now - t_token  >= TOKEN_REFRESH_MS)            { Serial.print(F("[Auth] Token refresh")); fbAuth(); t_token = now; }
 
-  // ── Motor max-runtime safety ─────────────────────────────
-  if (gs.motorStartedAt > 0 &&
-      (now - gs.motorStartedAt) > MOTOR_MAX_RUNTIME_MS) {
-    Serial.println(F("[SAFE] ⚠ Motor max runtime exceeded — forcing OFF"));
-    gs.motorState    = "fault";
-    gs.amps          = 0.0f;
-    gs.motorStartedAt = 0;
-    gs.activeAlertCount++;
-    pushStatus();
-  }
+  // ── Motor sequence + max-runtime safety (see motorTick) ──
+  motorTick();
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -501,16 +516,14 @@ void pollCommands() {
 
   bool success = true;
   if (cmdType == "motor_on") {
-    gs.motorState    = "running";
-    gs.amps          = 2.4f;   // simulated current
-    gs.motorStartedAt = millis();
-    Serial.println(F("[CMD] → Motor ON (simulated 2.4 A)"));
+    String why = startMotor("app");
+    success = why.isEmpty();
+    if (!success) Serial.printf("[CMD] ✗ Motor ON refused: %s\n", why.c_str());
 
   } else if (cmdType == "motor_off") {
-    gs.motorState    = "idle";
-    gs.amps          = 0.0f;
-    gs.motorStartedAt = 0;
-    Serial.println(F("[CMD] → Motor OFF"));
+    String why = stopMotor("app");
+    success = why.isEmpty();
+    if (!success) Serial.printf("[CMD] ✗ Motor OFF refused: %s\n", why.c_str());
 
   } else {
     Serial.printf("[CMD] Unknown command type: '%s'\n", cmdType.c_str());
@@ -586,16 +599,27 @@ void handleSerial() {
 
   // ── Motor ──────────────────────────────────────────────
   } else if (cmd == "MOTOR ON") {
-    gs.motorState     = "running";
-    gs.amps           = 2.4f;
-    gs.motorStartedAt = millis();
-    Serial.println(F("[SIM] Motor ON  (2.4 A) — motorState=running"));
+    String why = startMotor("serial");
+    if (!why.isEmpty()) Serial.printf("[MOT ] ✗ Refused: %s\n", why.c_str());
 
   } else if (cmd == "MOTOR OFF") {
-    gs.motorState     = "idle";
-    gs.amps           = 0.0f;
-    gs.motorStartedAt = 0;
-    Serial.println(F("[SIM] Motor OFF — motorState=idle"));
+    String why = stopMotor("serial");
+    if (!why.isEmpty()) Serial.printf("[MOT ] ✗ Refused: %s\n", why.c_str());
+
+  } else if (cmd == "SIM AMPS AUTO") {
+    gs.simAutoAmps = true;
+    Serial.println(F("[SIM] Current follows the relay automatically"));
+
+  } else if (cmd == "SIM AMPS MANUAL") {
+    gs.simAutoAmps = false;
+    Serial.println(F("[SIM] Current only changes with AMPS <value>"));
+
+  } else if (cmd.startsWith("COOLDOWN ")) {
+    long sec = cmd.substring(9).toInt();
+    if (sec >= 0) {
+      gs.cooldownMs = (unsigned long)sec * 1000UL;
+      Serial.printf("[SIM] Cooldown → %ld s\n", sec);
+    }
 
   } else if (cmd.startsWith("AMPS ")) {
     gs.amps = cmd.substring(5).toFloat();
@@ -610,7 +634,7 @@ void handleSerial() {
 
   // ── Motor state override ───────────────────────────────
   } else if (cmd.startsWith("STATE ")) {
-    gs.motorState = inp.substring(6); gs.motorState.toLowerCase();
+    gs.motorState = inp.substring(6); gs.motorState.toLowerCase(); gs.stateSince = millis();
     Serial.printf("[SIM] motorState → %s\n", gs.motorState.c_str());
 
   // ── Inlets ─────────────────────────────────────────────
@@ -656,7 +680,9 @@ void printHelp() {
   Serial.println(F("\n──────── SERIAL COMMANDS ─────────────────────────────────────────────"));
   Serial.println(F("  LEVEL <0-4>           Set water level (0=empty 4=full; also sets floats)"));
   Serial.println(F("  FLOAT <1-4> <0|1>     Set individual float switch HIGH/LOW"));
-  Serial.println(F("  MOTOR ON / MOTOR OFF  Set motor running/idle (also sets amps)"));
+  Serial.println(F("  MOTOR ON / MOTOR OFF  Start / stop motor (same rules as the app)"));
+  Serial.println(F("  SIM AMPS AUTO|MANUAL  AUTO: current follows relay; MANUAL: only AMPS sets it"));
+  Serial.println(F("  COOLDOWN <sec>        Set cooldown after stop (default 600 s)"));
   Serial.println(F("  AMPS <value>          Override simulated current (e.g. AMPS 3.1)"));
   Serial.println(F("  STATE <string>        Override motorState directly (e.g. STATE cooldown)"));
   Serial.println(F("  MODE AUTO / MANUAL    Set motor mode"));
@@ -1048,4 +1074,107 @@ bool publishClaimCode() {
     Serial.printf("[Hub ] Device code (for Add Hub): %s\n", g_claimCode.c_str());
   }
   return false;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MOTOR SEQUENCE (M1)
+//
+//  idle ─start→ requested ─current seen→ running ─stop→ stopping
+//    ↑                │ no current 10 s               │ current gone / 5 s
+//    │                ↓                               ↓
+//    └──── cooldown ←─┴──────── (fault) ──────── cooldown (cooldownMs) → idle
+//
+//  • Start refused while requested/running/stopping (already on),
+//    in cooldown, or in fault (M2 adds Clear Fault).
+//  • "running" only after the CT sensor confirms current.
+//  • Relay is a GPIO when RELAY_PIN >= 0; otherwise simulated.
+// ═══════════════════════════════════════════════════════════
+
+void setRelay(bool on) {
+  gs.relayOn = on;
+  if (RELAY_PIN >= 0) {
+    pinMode(RELAY_PIN, OUTPUT);
+    digitalWrite(RELAY_PIN, (on == RELAY_ACTIVE_HIGH) ? HIGH : LOW);
+  }
+  if (!on && gs.simAutoAmps) gs.amps = 0.0f;   // SIM: current drops with relay
+}
+
+void setMotorState(const String& st) {
+  if (gs.motorState == st) return;
+  Serial.printf("[MOT ] %s → %s\n", gs.motorState.c_str(), st.c_str());
+  gs.motorState = st;
+  gs.stateSince = millis();
+  pushStatus();                                 // app sees each change at once
+}
+
+String startMotor(const char* source) {
+  const String& st = gs.motorState;
+  if (st == "requested" || st == "running") return "";   // already on → OK (idempotent)
+  if (st == "stopping")  return "motor is stopping";
+  if (st == "cooldown") {
+    unsigned long el = millis() - gs.stateSince;
+    unsigned long left = el >= gs.cooldownMs ? 0 : (gs.cooldownMs - el) / 1000UL;
+    return "cooldown, " + String(left) + " s left";
+  }
+  if (st == "fault")     return "motor fault: " + gs.faultReason;
+  Serial.printf("[MOT ] Start requested (%s)\n", source);
+  gs.faultReason = "";
+  setRelay(true);
+  setMotorState("requested");
+  return "";
+}
+
+String stopMotor(const char* source) {
+  const String& st = gs.motorState;
+  if (st != "requested" && st != "running") return "";   // already off → OK
+  Serial.printf("[MOT ] Stop requested (%s)\n", source);
+  setRelay(false);
+  gs.motorStartedAt = 0;
+  setMotorState("stopping");
+  return "";
+}
+
+void motorFault(const String& reason) {
+  Serial.printf("[SAFE] ⚠ Motor fault: %s — relay OFF\n", reason.c_str());
+  setRelay(false);
+  gs.motorStartedAt = 0;
+  gs.faultReason = reason;
+  gs.activeAlertCount++;
+  setMotorState("fault");
+}
+
+void motorTick() {
+  unsigned long now = millis();
+  unsigned long inState = now - gs.stateSince;
+  const String& st = gs.motorState;
+
+  // SIM: current appears a moment after the relay switches on
+  if (gs.simAutoAmps && gs.relayOn && gs.amps < CT_RUNNING_THRESHOLD &&
+      st == "requested" && inState >= SIM_AMPS_DELAY_MS) {
+    gs.amps = SIM_AMPS_RUNNING;
+  }
+
+  if (st == "requested") {
+    if (gs.amps > CT_RUNNING_THRESHOLD) {
+      gs.motorStartedAt = now;
+      setMotorState("running");
+    } else if (inState > MOTOR_CONFIRM_MS) {
+      motorFault("no current within 10 s of start");
+    }
+
+  } else if (st == "running") {
+    if (now - gs.motorStartedAt > MOTOR_MAX_RUNTIME_MS) {
+      motorFault("max runtime exceeded");
+    }
+
+  } else if (st == "stopping") {
+    if (gs.amps <= CT_RUNNING_THRESHOLD || inState > MOTOR_STOP_MS) {
+      if (gs.amps > CT_RUNNING_THRESHOLD)
+        Serial.println(F("[MOT ] ⚠ Current still present after relay off"));
+      setMotorState("cooldown");
+    }
+
+  } else if (st == "cooldown") {
+    if (inState >= gs.cooldownMs) setMotorState("idle");
+  }
 }
