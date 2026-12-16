@@ -1,0 +1,99 @@
+// ═══════════════════════════════════════════════════════════════════
+//  Aqua Drops Hub — PINS, LIMITS AND TIMING (edit here only)
+// ═══════════════════════════════════════════════════════════════════
+#pragma once
+
+#define FW_VERSION         "2.1.0"
+
+// ── Firebase (FB_API_KEY + FB_HUB_PASS live in git-ignored secrets.h) ──
+#define FB_PROJECT_ID      "water-level-moinitoring"   // typo is in the real project name
+#define FB_HUB_EMAIL       "hub@aquadrops.com"         // must match isHub() in firestore.rules
+
+// ═══════════════════════════════════════════════════════════════════
+//  PIN MAP  (ESP32 DevKit / ESP32-WROOM-32)
+// ═══════════════════════════════════════════════════════════════════
+// LoRa SX1276 (Ra-02, 866 MHz)
+#define LORA_SCK           18
+#define LORA_MISO          19
+#define LORA_MOSI          23
+#define LORA_NSS           5     // strapping pin (must be HIGH at boot) — Ra-02 NSS idles high, OK
+#define LORA_RST           14
+#define LORA_DIO0          2     // ⚠ GPIO2 is a strapping pin: must be LOW/floating at boot
+                                 //   for flashing. Ra-02 DIO0 is low at reset, so it is fine.
+                                 //   Never put an LED/pull-up on GPIO2. Kept as in v2.0.
+
+#define RELAY_PIN          26    // motor contactor relay. Add a 10k pull-down so it is OFF
+#define RELAY_ACTIVE_HIGH  true  //   while the ESP32 boots. false = active-LOW relay module.
+#define BUZZER_PIN         27    // active buzzer (HIGH = sound). -1 = none
+#define STATUS_LED_PIN     33    // status LED. -1 = none
+#define RESET_BTN_PIN      0     // BOOT button: hold 10 s = forget Wi-Fi
+
+// Current transformers — ADC1 pins only (ADC2 does not work while Wi-Fi is on)
+#define CT1_PIN            34    // phase L1 (also the only CT for 1-phase)
+#define CT2_PIN            35    // phase L2
+#define CT3_PIN            32    // phase L3
+/*  CT hardware, per channel (×3):
+ *    SCT-013-030 (30 A : 1 V, built-in burden).
+ *    Bias: 10k from 3.3 V + 10k to GND → 1.65 V mid-point, 10 µF from mid-point to GND.
+ *    CT one lead → mid-point, other lead → ADC pin through 1k; clamp the ADC pin with
+ *    two Schottky diodes to 3.3 V / GND (or a 3.3 V TVS). 1 V RMS = ±1.41 V peak around 1.65 V.
+ *    ADC attenuation 11 dB, read with analogReadMilliVolts() (factory-calibrated, linear).
+ */
+#define CT_AMPS_PER_VOLT   30.0f     // SCT-013-030: 30 A per 1 V RMS
+
+// ═══════════════════════════════════════════════════════════════════
+//  LORA RADIO
+// ═══════════════════════════════════════════════════════════════════
+#define LORA_FREQ_HZ       866E6
+#define LORA_SF            7
+#define LORA_BW_HZ         125E3
+#define LORA_SYNC_WORD     0xA5
+#define LORA_TX_POWER_DBM  17
+
+// ═══════════════════════════════════════════════════════════════════
+//  MOTOR PROTECTION (all times in ms)
+// ═══════════════════════════════════════════════════════════════════
+#define CT_RUNNING_A          0.5f      // a phase above this = current present
+#define CT_DEADBAND_A         0.15f     // below this the reading is shown as 0
+#define MOTOR_CONFIRM_MS      10000UL   // relay on → current must appear within 10 s
+#define MOTOR_STOP_MS         5000UL    // relay off → current must drop within 5 s
+#define MOTOR_MAX_RUNTIME_MS  (2UL * 60UL * 60UL * 1000UL)   // 2 h
+#define OVERLOAD_MS           3000UL    // any phase > alertMotorOverloadAmps this long → fault
+#define PHASE_LOSS_RATIO      0.30f     // 3-phase: a phase < 30 % of the highest → fault
+#define PHASE_LOSS_MS         2000UL
+#define IMBALANCE_RATIO       0.30f     // 3-phase: (max-min)/max > 30 % ...
+#define IMBALANCE_MS          5000UL    //   ... for 5 s → fault
+#define DRYRUN_LEARN_MS       20000UL   // learn baseline after 20 s of stable running
+#define DRYRUN_RATIO          0.60f     // current < 60 % of baseline ...
+#define DRYRUN_MS             5000UL    //   ... for 5 s → fault "dry run"
+#define CURRENT_LOST_MS       5000UL    // running, all phases ~0 for 5 s → fault
+#define AUTO_START_DELAY_MS   30000UL   // auto: level must stay low 30 s before start (also after boot)
+#define LEVEL_INVALID_STOP_MS (2UL * 60UL * 1000UL)  // auto: level not valid 2 min → stop
+#define NODE_STALE_MS         60000UL   // no node packet for 60 s → levelValidity "stale"
+
+// ═══════════════════════════════════════════════════════════════════
+//  TIMING
+// ═══════════════════════════════════════════════════════════════════
+#define STATUS_INTERVAL_MS    5000UL    // heartbeat. App marks hub offline after 45 s.
+#define STATUS_MIN_GAP_MS     1000UL    // fastest re-push on a change
+#define COMMAND_POLL_MS       3000UL
+#define CONFIG_POLL_MS        30000UL
+#define HISTORY_INTERVAL_MS   (10UL * 60UL * 1000UL)
+#define TOKEN_REFRESH_MS      (55UL * 60UL * 1000UL)
+#define WRITE_FAIL_RECOVER_MS 30000UL   // no successful write for 30 s → reconnect + new token
+#define CMD_EXPIRY_SEC        120L      // command older than 2 min → expired
+#define CT_SAMPLE_PERIOD_MS   500UL     // one RMS measurement every 0.5 s
+#define CT_WINDOW_MS          100UL     // 5 mains cycles at 50 Hz
+#define CT_SAMPLE_US          400UL     // 3 channels per 400 µs → 2.5 kHz per channel
+#define SCAN_DURATION_MS      30000UL
+#define PAIR_TRIES            5
+#define PAIR_RETRY_MS         1500UL
+#define WDT_TIMEOUT_S         30
+
+// ── Wi-Fi setup hotspot ──
+#define AP_SSID_PREFIX     "AquaDrops-"
+#define AP_PASSWORD        "Aquadrops@123"
+#define WIFI_CONNECT_MS    30000UL
+#define RESET_HOLD_MS      10000UL
+#define PORTAL_IDLE_MS     (5UL * 60UL * 1000UL)   // saved Wi-Fi + nobody on hotspot → leave portal
+#define NVS_NAMESPACE      "aquadrops"

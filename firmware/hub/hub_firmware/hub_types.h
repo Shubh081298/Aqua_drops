@@ -1,0 +1,129 @@
+// Shared types and prototypes for all tabs of hub_firmware.
+#pragma once
+#include <Arduino.h>
+#include "hub_config.h"
+
+// ── Motor state (names written to Firestore motorState) ─────────────
+enum MotorSt : uint8_t { M_IDLE, M_REQUESTED, M_RUNNING, M_STOPPING, M_COOLDOWN, M_FAULT };
+static const char* const MOTOR_ST_NAME[] = { "idle", "requested", "running", "stopping", "cooldown", "fault" };
+
+// ── Alert types (names written to Firestore alerts.alertType) ───────
+enum AlertType : uint8_t {
+  A_LOW_WATER, A_AUTO_START, A_TANK_FULL, A_DRY_RUN, A_NODE_OFFLINE, A_OVERLOAD, A_MOTOR_FAULT,
+  A_COUNT
+};
+static const char* const ALERT_NAME[A_COUNT] = {
+  "critical_low_water", "motor_auto_start", "tank_full", "dry_run_detected",
+  "node_offline", "motor_overload", "motor_fault"
+};
+
+// ── Owner settings: devices/{mac}/config/settings (read-only for hub), cached in NVS ──
+struct HubConfig {
+  char  operatingMode[12] = "auto";    // auto | manual | status_only
+  int   minLevelPercent   = 25;
+  int   maxLevelPercent   = 100;
+  bool  motorEnabled      = true;
+  int   cooldownMinutes   = 10;
+  int   levelCount        = 4;
+  int   levelPct[5]       = {25, 50, 75, 100, 100};
+  int   alertLowLevelPct  = 15;
+  float alertOverloadAmps = 10.0f;
+  int   alertOfflineMin   = 15;
+  int   motorPhases       = 1;         // 1 or 3
+  long  configVersion     = 0;
+};
+
+// ── Live state. Shared by the control task and the network loop: lock g_mx. ──
+struct HubState {
+  // tank / node
+  int      level        = 0;        // 0..4 wet float switches
+  bool     inlet1       = false, inlet2 = false;
+  bool     floatFault   = false;
+  int      simLevel     = -1;       // -1 = use node; 0..4 = SIM LEVEL
+  int      simInlet     = -1;       // -1 = use node; 0/1 = SIM INLET
+  bool     nodePaired   = false;
+  uint32_t nodeId       = 0;
+  uint8_t  nodeAddr     = 0;
+  bool     haveNodePkt  = false;
+  unsigned long lastNodeMs = 0;
+  int      nodeRssi     = 0;
+  int      levelPercent = 0;
+  const char* validity  = "unknown"; // valid | stale | unknown
+
+  // motor
+  MotorSt  motor        = M_IDLE;
+  bool     autoMode     = true;     // status motorMode: auto | manual
+  bool     relayOn      = false;
+  unsigned long stateSince     = 0;
+  unsigned long motorStartedAt = 0; // millis when "running" was confirmed, 0 = not running
+  unsigned long relayOnAt      = 0;
+  char     startedBy[8] = "";       // auto | app | serial
+  int      startLevel   = 0;
+  float    peakAmps     = 0;
+  char     faultReason[72] = "";
+  unsigned long cooldownOverrideMs = 0;   // COOLDOWN <sec> (until reboot); 0 = use config
+
+  // current sensing
+  float    ct[3]        = {0, 0, 0};
+  float    ampsMax      = 0;
+  int      simAmpsMode  = 0;        // 0 = real CTs, 1 = follow relay, 2 = fixed simA[]
+  float    simA[3]      = {0, 0, 0};
+  float    cal[3]       = {1, 1, 1};
+
+  // protection timers
+  unsigned long overSince = 0, lossSince = 0, imbSince = 0, lostSince = 0;
+  float    dryBaseline  = 0;
+  unsigned long dryLowSince = 0;
+  unsigned long autoLowSince = 0, invalidSince = 0;
+
+  // alerts raised by this hub and not yet resolved (bit per AlertType)
+  uint16_t activeAlerts = 0;
+
+  // cloud
+  bool     statusDirty  = true;     // push status as soon as possible
+  bool     hubOnline    = false;
+
+  // LoRa scan / pair (requested by network loop, done by control task)
+  unsigned long scanUntil = 0;
+  uint32_t pairNodeId   = 0;
+  uint8_t  pairState    = 0;        // 0 none, 1 busy, 2 ok, 3 failed
+  uint8_t  pairTries    = 0;
+  unsigned long pairNextMs = 0;
+};
+
+struct Discovered { uint32_t id; int rssi; uint8_t fw; bool dirty; };
+#define MAX_DISCOVERED 8
+
+// ── Offline event ring buffer (uploaded in order when online) ───────
+enum EvKind : uint8_t { EV_HISTORY, EV_ALERT_RAISE, EV_ALERT_RESOLVE, EV_MOTOR_LOG };
+struct HubEvent {
+  EvKind   kind;
+  uint8_t  alert;              // AlertType
+  time_t   epoch;              // 0 if NTP not synced yet → use ms
+  uint32_t ms;
+  time_t   epoch2;  uint32_t ms2;   // motor log: start time
+  int16_t  level;  int16_t level2;  // level %, motor log: start level
+  float    amps;                    // amps, motor log: peak amps
+  bool     inlet;
+  uint8_t  motorSt;
+  char     validity[8];
+  char     text[72];                // alert message / motor log endedBy
+  char     text2[8];                // motor log startedBy
+};
+#define EVENT_RING 40
+
+// ── Buzzer / LED ────────────────────────────────────────────────────
+enum LedMode : uint8_t { LED_OFF, LED_SETUP, LED_CONNECTING, LED_ONLINE };
+enum BuzzPattern : uint8_t { BZ_NONE, BZ_TANK_FULL, BZ_FAULT, BZ_NODE_OFFLINE, BZ_REFUSED, BZ_CHIRP2 };
+
+// ── Prototypes with default arguments / used across tabs ────────────
+bool   firestorePatch(const String& docPath, const String& body, const String& fieldMask = "");
+bool   firestoreCreate(const String& collPath, const String& body, String* outName = nullptr);
+int    firestoreGet(const String& docPath, String& out);
+void   markCommandDone(const String& docName, const char* status, const String& msg = "");
+String nowISO();
+String epochISO(time_t t);
+time_t eventEpoch(time_t epoch, uint32_t ms);
+bool   timeSynced();
+String jsonEscape(const String& in);
+String nodeHex(uint32_t id);
