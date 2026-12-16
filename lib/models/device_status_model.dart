@@ -16,6 +16,9 @@ class DeviceStatusModel {
     this.lastSeenAt,
     this.ugTankLevelPercent    = 0,
     this.ugTankLevelValidity   = 'unknown',
+    this.motorStateSince,
+    this.cooldownSeconds,
+    this.faultReason,
   });
 
   final int     waterLevelPercent;
@@ -25,6 +28,10 @@ class DeviceStatusModel {
   final String  hubStatus;
   final int     activeAlertCount;
   final bool    inletFlowDetected;
+  /// Optional (hub M1+): when motorState last changed, cooldown length, fault text.
+  final DateTime? motorStateSince;
+  final int?      cooldownSeconds;
+  final String?   faultReason;
   final DateTime? motorRunningSince;
   final double?   motorCurrentAmps;
   final bool      motorConfirmedRunning;
@@ -71,6 +78,10 @@ class DeviceStatusModel {
       lastSeenAt:           (d['lastSeenAt']            as Timestamp?)?.toDate(),
       ugTankLevelPercent:   (d['ugTankLevelPercent']    as num?)?.toInt() ?? 0,
       ugTankLevelValidity:   d['ugTankLevelValidity']   as String? ?? 'unknown',
+      motorStateSince:      d['motorStateSince'] is Timestamp
+          ? (d['motorStateSince'] as Timestamp).toDate() : null,
+      cooldownSeconds:      (d['cooldownSeconds']       as num?)?.toInt(),
+      faultReason:          d['faultReason']            as String?,
     );
   }
 }

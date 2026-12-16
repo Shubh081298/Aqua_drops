@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -289,6 +290,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
               deviceId:    deviceId,
               commandId:   _activeCommandId!,
               commandType: _activeCommandType ?? '',
+              motorState:  status.motorState,
               onDismiss:   () => setState(() {
                 _activeCommandId   = null;
                 _activeCommandType = null;
@@ -891,10 +893,12 @@ class _CommandStatusBanner extends ConsumerStatefulWidget {
     required this.commandId,
     required this.commandType,
     required this.onDismiss,
+    this.motorState = '',
   });
   final String   deviceId;
   final String   commandId;
   final String   commandType;
+  final String   motorState;
   final VoidCallback onDismiss;
 
   @override
@@ -909,7 +913,24 @@ class _CommandStatusBannerState extends ConsumerState<_CommandStatusBanner> {
     AppConstants.cmdMotorOn:      'Motor Start',
     AppConstants.cmdMotorOff:     'Motor Stop',
     AppConstants.cmdReturnToAuto: 'Return to Auto',
+    AppConstants.cmdMotorFaultClear: 'Clear Fault',
   };
+
+  /// Why a command failed: the hub's own message if it sent one, otherwise
+  /// derived from the current motor state.
+  String? _failReason(Map<String, dynamic> data) {
+    final msg = data['resultMessage'];
+    if (msg is String && msg.trim().isNotEmpty) return msg.trim();
+    if (widget.commandType == AppConstants.cmdMotorOn) {
+      return switch (widget.motorState) {
+        AppConstants.motorCooldown => 'cooling down',
+        AppConstants.motorFault    => 'motor fault',
+        AppConstants.motorStopping => 'motor is stopping',
+        _                          => null,
+      };
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -963,7 +984,8 @@ class _CommandStatusBannerState extends ConsumerState<_CommandStatusBanner> {
           case AppConstants.cmdFailed:
             return _banner(
               icon: Icons.cancel_outlined,
-              label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Failed',
+              label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Failed'
+                  '${_failReason(data) != null ? ': ${_failReason(data)}' : ''}',
               color: AppColors.critical,
               showDismiss: true,
             );
@@ -1308,12 +1330,17 @@ class _MotorCard extends StatelessWidget {
             if (state == AppConstants.motorRequested)
               const Text('Waiting for CT sensor…',
                   style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-            if (state == AppConstants.motorCooldown)
-              const Text('Cooling down before next start',
+            if (state == AppConstants.motorStopping)
+              const Text('Motor is stopping — start available after cooldown',
                   style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+            if (state == AppConstants.motorCooldown)
+              _CooldownText(since: status.motorStateSince,
+                  seconds: status.cooldownSeconds),
             if (state == AppConstants.motorFault)
-              const Text('Check motor and wiring',
-                  style: TextStyle(fontSize: 11, color: AppColors.critical)),
+              Text((status.faultReason ?? '').isNotEmpty
+                      ? status.faultReason! : 'Check motor and wiring',
+                  style: const TextStyle(fontSize: 11,
+                      color: AppColors.critical)),
           ])),
           if (confirmed)
             Container(
@@ -1350,6 +1377,25 @@ class _MotorCard extends StatelessWidget {
       const SizedBox(height: 12),
       const Divider(height: 1, color: AppColors.border),
       const SizedBox(height: 12),
+
+      // Clear Fault — shown in any mode while the motor is in fault
+      if (state == AppConstants.motorFault) ...[
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.critical,
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10))),
+          onPressed: () => onCommand(deviceId, AppConstants.cmdMotorFaultClear),
+          icon: const Icon(Icons.build_circle_outlined, size: 17),
+          label: const Text('Clear Fault',
+              style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 4),
+        const Text('Check the motor and wiring first, then clear the fault.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+        const SizedBox(height: 12),
+      ],
 
       if (!isAuto)
         _ManualButtons(deviceId: deviceId, motorState: state, onCommand: onCommand)
@@ -1466,11 +1512,29 @@ class _ManualButtons extends StatelessWidget {
   Widget build(BuildContext context) {
     final running = motorState == AppConstants.motorRunning ||
         motorState == AppConstants.motorRequested;
+    // Start would be refused by the hub in these states — disable it and say why.
+    final blockedReason = switch (motorState) {
+      AppConstants.motorStopping => 'Motor is stopping — please wait.',
+      AppConstants.motorCooldown => 'Cooling down — Start is available after the cooldown.',
+      AppConstants.motorFault    => 'Motor fault — clear the fault to start again.',
+      _                          => null,
+    };
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (blockedReason != null) ...[
+        Row(children: [
+          const Icon(Icons.info_outline_rounded, size: 14,
+              color: AppColors.warning),
+          const SizedBox(width: 6),
+          Expanded(child: Text(blockedReason,
+              style: const TextStyle(fontSize: 12,
+                  color: AppColors.textSecondary))),
+        ]),
+        const SizedBox(height: 10),
+      ],
       Row(children: [
         Expanded(child: _CmdButton(
           label: 'Start', icon: Icons.play_arrow_rounded,
-          color: AppColors.success, enabled: !running,
+          color: AppColors.success, enabled: !running && blockedReason == null,
           onTap: () => onCommand(deviceId, AppConstants.cmdMotorOn))),
         const SizedBox(width: 10),
         Expanded(child: _CmdButton(
@@ -1521,6 +1585,43 @@ class _CmdButton extends StatelessWidget {
       onPressed: enabled ? onTap : null,
       icon: Icon(icon, size: 17), label: Text(label,
           style: const TextStyle(fontWeight: FontWeight.w700)));
+  }
+}
+
+// ── Cooldown countdown (needs hub fields motorStateSince + cooldownSeconds) ───
+class _CooldownText extends StatefulWidget {
+  const _CooldownText({required this.since, required this.seconds});
+  final DateTime? since;
+  final int?      seconds;
+  @override
+  State<_CooldownText> createState() => _CooldownTextState();
+}
+
+class _CooldownTextState extends State<_CooldownText> {
+  Timer? _t;
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() { _t?.cancel(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    String text = 'Cooling down before next start';
+    if (widget.since != null && widget.seconds != null) {
+      final left = widget.seconds! -
+          DateTime.now().difference(widget.since!).inSeconds;
+      if (left > 0) {
+        text = 'Start available in ${left ~/ 60}m ${(left % 60).toString().padLeft(2, '0')}s';
+      }
+    }
+    return Text(text, style: const TextStyle(
+        fontSize: 11, color: AppColors.textSecondary));
   }
 }
 
