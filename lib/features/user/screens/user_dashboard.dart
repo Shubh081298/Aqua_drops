@@ -188,6 +188,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
     return AppBar(
       backgroundColor: Colors.white,
       foregroundColor: AppColors.primary,
+      systemOverlayStyle: SystemUiOverlayStyle.dark,
       elevation: 0,
       scrolledUnderElevation: 0,
       shape: const Border(bottom: BorderSide(color: AppColors.border)),
@@ -315,8 +316,6 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
       Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _statusGrid(status),
-        const SizedBox(height: 12),
-        _inletSection(status),
       ])),
     ]);
   }
@@ -328,8 +327,6 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
           fillAnim: _fillAnim, waveCtrl: _waveCtrl, flowCtrl: _flowCtrl),
       const SizedBox(height: 14),
       _statusGrid(status),
-      const SizedBox(height: 14),
-      _inletSection(status),
     ]);
   }
 
@@ -385,25 +382,6 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
           iconColor: isAuto ? AppColors.success : AppColors.warning,
         )),
       ]),
-    ]);
-  }
-
-  // Inlet sensor cards
-  Widget _inletSection(DeviceStatusModel status) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(
-        padding: const EdgeInsets.only(left: 2, bottom: 8),
-        child: Row(children: const [
-          Icon(Icons.sensors, size: 12, color: AppColors.textSecondary),
-          SizedBox(width: 5),
-          Text('INLET SENSOR',
-              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary, letterSpacing: 1.0)),
-        ]),
-      ),
-      _InletSensorCard(
-        sensorId: 'S1', location: 'Inlet',
-        isFlowing: status.inletFlowDetected),
     ]);
   }
 
@@ -513,6 +491,10 @@ class _WaterSystemPanel extends StatelessWidget {
         ? config!.sourceName : src.label;
     final isRunning  = status.motorConfirmedRunning;
     final motorColor = AppColors.forMotorState(status.motorState, isRunning);
+    // Water is shown entering the tank ONLY when the Status Sensor is wet.
+    // A stale / offline hub can't confirm that, so no animation then.
+    final isOnline   = status.isOnline && !status.isStale;
+    final flowing    = status.inletFlowDetected && isOnline;
 
     return _SaasCard(padding: EdgeInsets.zero, child: Column(children: [
       // ── Header strip ──────────────────────────────────────────
@@ -556,15 +538,21 @@ class _WaterSystemPanel extends StatelessWidget {
 
           // ── Tank visual ───────────────────────────────────────
           AnimatedBuilder(
-            animation: Listenable.merge([fillAnim, waveCtrl]),
-            builder: (ctx, _) => SizedBox(
-              width: double.infinity, height: 170,
+            animation: Listenable.merge([fillAnim, waveCtrl, flowCtrl]),
+            builder: (ctx, _) => Opacity(
+              opacity: isOnline ? 1.0 : 0.55,
+              child: SizedBox(
+              width: double.infinity, height: 226,
               child: CustomPaint(
                 painter: TankLevelPainter(
+                  showInlet:       true,
+                  inletFlowing:    flowing,
+                  flowPhase:       flowCtrl.value,
+                  topReserve:      56,
                   levelPercent:    level,
                   isValid:         isValid,
                   animValue:       fillAnim.value,
-                  wavePhase:       isRunning
+                  wavePhase:       flowing
                       ? waveCtrl.value * 2 * math.pi : 0.0,
                   levelMarkers:    markers,
                   motorOnPercent:  config?.isAuto == true
@@ -573,7 +561,7 @@ class _WaterSystemPanel extends StatelessWidget {
                       ? config!.maxLevelPercent : null,
                 ),
               ),
-            ),
+            )),
           ),
           const SizedBox(height: 10),
 
@@ -595,6 +583,12 @@ class _WaterSystemPanel extends StatelessWidget {
             ],
           ]),
 
+          if (!isOnline) ...[
+            const SizedBox(height: 4),
+            const Text('Last known level · hub offline',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary)),
+          ],
           const SizedBox(height: 6),
           _ConfiguredLevelBar(
             currentLevel: level,
@@ -612,7 +606,7 @@ class _WaterSystemPanel extends StatelessWidget {
               width: 20, height: 26,
               child: CustomPaint(
                 painter: _PipeFlowPainter(
-                    flowValue: flowCtrl.value, isFlowing: isRunning),
+                    flowValue: flowCtrl.value, isFlowing: flowing),
               ),
             ),
           ),
@@ -658,7 +652,7 @@ class _WaterSystemPanel extends StatelessWidget {
               width: 20, height: 26,
               child: CustomPaint(
                 painter: _PipeFlowPainter(
-                    flowValue: flowCtrl.value, isFlowing: isRunning),
+                    flowValue: flowCtrl.value, isFlowing: flowing),
               ),
             ),
           ),
@@ -1252,59 +1246,6 @@ class _CompactStatusCard extends StatelessWidget {
       ])),
     ]),
   );
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// INLET SENSOR CARD
-// ═══════════════════════════════════════════════════════════════════════════════
-class _InletSensorCard extends StatelessWidget {
-  const _InletSensorCard({
-    required this.sensorId,
-    required this.location,
-    required this.isFlowing,
-  });
-  final String sensorId;
-  final String location;
-  final bool   isFlowing;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isFlowing ? AppColors.inletFlowing : AppColors.textDisabled;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: _kShadow,
-          border: Border.all(
-              color: color.withValues(alpha: 0.2))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
-            child: Icon(Icons.water_drop_outlined, size: 15, color: color),
-          ),
-          const SizedBox(width: 8),
-          Text(sensorId, style: const TextStyle(fontSize: 13,
-              fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-        ]),
-        const SizedBox(height: 6),
-        Text(location, style: const TextStyle(fontSize: 10,
-            color: AppColors.textSecondary)),
-        const SizedBox(height: 8),
-        Row(children: [
-          Container(width: 7, height: 7,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-          const SizedBox(width: 6),
-          Text(isFlowing ? 'Flowing' : 'No Flow',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                  color: color)),
-        ]),
-      ]),
-    );
-  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
