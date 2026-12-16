@@ -134,13 +134,14 @@ bool   pushStatus();
 void   pollCommands();
 bool   firestorePatch(const String& docPath, const String& body,
                       const String& fieldMask = "");
-void   markCommandDone(const String& docName, const String& status);
+void   markCommandDone(const String& docName, const String& status, const String& msg = "");
 void   handleSerial();
 void   calcLevel();
 void   printStatus();
 void   printHelp();
 String nowISO();
 String millisToISO(unsigned long startedAtMs);
+String jsonEscape(const String& in);
 String urlEncodeMac(const String& mac);
 
 // ── Wi-Fi provisioning ───────────────────────────────────────
@@ -406,7 +407,10 @@ bool pushStatus() {
     "\"motorConfirmedRunning\":{\"booleanValue\":" + (motorConfirmedRunning ? "true" : "false")        + "},"
     "\"rssi\":{\"integerValue\":\""              + String(WiFi.RSSI())                                 + "\"},"
     "\"activeAlertCount\":{\"integerValue\":\""  + String(gs.activeAlertCount)                         + "\"},"
-    "\"lastSeenAt\":{\"timestampValue\":\""      + now                                                  + "\"}";
+    "\"lastSeenAt\":{\"timestampValue\":\""      + now                                                  + "\"},"
+    "\"motorStateSince\":{\"timestampValue\":\"" + millisToISO(gs.stateSince)                         + "\"},"
+    "\"cooldownSeconds\":{\"integerValue\":\""   + String(gs.cooldownMs / 1000UL)                     + "\"},"
+    "\"faultReason\":{\"stringValue\":\""       + jsonEscape(gs.faultReason)                          + "\"}";
 
   // motorRunningSince — only when motor is running
   if (gs.motorStartedAt > 0 &&
@@ -514,29 +518,30 @@ void pollCommands() {
   // ── Execute command ──────────────────────────────────────
   Serial.printf("[CMD] ← Executing '%s' (age %ld s)\n", cmdType.c_str(), ageSec);
 
-  bool success = true;
+  String why;   // empty = success; otherwise the reason → resultMessage
   if (cmdType == "motor_on") {
-    String why = startMotor("app");
-    success = why.isEmpty();
-    if (!success) Serial.printf("[CMD] ✗ Motor ON refused: %s\n", why.c_str());
-
+    why = startMotor("app");
+    if (why.isEmpty()) gs.motorMode = "manual";   // manual Start takes over from auto
   } else if (cmdType == "motor_off") {
-    String why = stopMotor("app");
-    success = why.isEmpty();
-    if (!success) Serial.printf("[CMD] ✗ Motor OFF refused: %s\n", why.c_str());
-
+    why = stopMotor("app");
+    if (why.isEmpty()) gs.motorMode = "manual";
+  } else if (cmdType == "return_to_auto") {
+    // M3: only switches the mode. The level-based start/stop comes in M4.
+    gs.motorMode = "auto";
+    Serial.println(F("[MOT ] Mode → auto (app)"));
   } else {
-    Serial.printf("[CMD] Unknown command type: '%s'\n", cmdType.c_str());
-    success = false;
+    why = "unknown command '" + cmdType + "'";
   }
+  bool success = why.isEmpty();
+  if (!success) Serial.printf("[CMD] ✗ '%s' refused: %s\n", cmdType.c_str(), why.c_str());
 
   // Values must match Flutter AppConstants: succeeded / failed / expired
-  markCommandDone(docName, success ? "succeeded" : "failed");
+  markCommandDone(docName, success ? "succeeded" : "failed", why);
   pushStatus();   // immediate push after executing a command
 }
 
 // ── Mark command as executed/expired/rejected ─────────────
-void markCommandDone(const String& docName, const String& status) {
+void markCommandDone(const String& docName, const String& status, const String& msg) {
   int idx = docName.indexOf("/documents/");
   if (idx < 0) return;
   String rel = docName.substring(idx + 11);
@@ -544,11 +549,12 @@ void markCommandDone(const String& docName, const String& status) {
   String body =
     "{\"fields\":{"
       "\"status\":{\"stringValue\":\"" + status + "\"},"
-      "\"processedAt\":{\"timestampValue\":\"" + nowISO() + "\"}"
+      "\"processedAt\":{\"timestampValue\":\"" + nowISO() + "\"},"
+      "\"resultMessage\":{\"stringValue\":\"" + jsonEscape(msg) + "\"}"
     "}}";
 
-  // updateMask — only touch status and processedAt, leave type/createdAt alone
-  firestorePatch(rel, body, "status,processedAt");
+  // updateMask — only touch these, leave commandType/createdAt alone
+  firestorePatch(rel, body, "status,processedAt,resultMessage");
   Serial.printf("[CMD] ✓ Marked as '%s'\n", status.c_str());
 }
 
@@ -635,6 +641,7 @@ void handleSerial() {
   // ── Motor state override ───────────────────────────────
   } else if (cmd.startsWith("STATE ")) {
     gs.motorState = inp.substring(6); gs.motorState.toLowerCase(); gs.stateSince = millis();
+    if (gs.motorState != "fault") gs.faultReason = "";
     Serial.printf("[SIM] motorState → %s\n", gs.motorState.c_str());
 
   // ── Inlets ─────────────────────────────────────────────
@@ -713,6 +720,18 @@ String millisToISO(unsigned long startedAtMs) {
   char buf[25];
   strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%SZ", gmtime(&startT));
   return String(buf);
+}
+
+// jsonEscape: make a string safe inside a JSON "..." value
+String jsonEscape(const String& in) {
+  String out; out.reserve(in.length() + 4);
+  for (size_t i = 0; i < in.length(); i++) {
+    char c = in[i];
+    if (c == '"' || c == '\\') { out += '\\'; out += c; }
+    else if ((uint8_t)c < 0x20) out += ' ';
+    else out += c;
+  }
+  return out;
 }
 
 // urlEncodeMac: "AA:BB:CC:DD:EE:FF" → "AA%3ABB%3ACC%3ADD%3AEE%3AFF"
