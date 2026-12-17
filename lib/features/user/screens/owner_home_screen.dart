@@ -9,6 +9,7 @@ import '../../auth/repositories/auth_repository.dart';
 import '../../../widgets/page_header.dart';
 import 'search_hub_sheet.dart';
 import 'user_dashboard.dart';
+import '../widgets/hub_tab_bar.dart';
 
 const _kBg     = Color(0xFFF4F7FA);
 const _kShadow = [
@@ -17,8 +18,9 @@ const _kShadow = [
 ];
 
 /// Entry point for the owner role.
-/// • 1 device  → opens UserDashboard directly (embedded, no extra chrome)
-/// • 2+ devices → shows device selection grid with live status per card
+/// • 0 hubs  → empty state with "Add Hub"
+/// • 1+ hubs → dashboard with one tab per hub (custom name, live online dot)
+///             and a trailing "+ Add Hub" tab. Each hub is fully independent.
 class OwnerHomeScreen extends ConsumerWidget {
   const OwnerHomeScreen({super.key});
 
@@ -30,16 +32,42 @@ class OwnerHomeScreen extends ConsumerWidget {
       loading: () => const _LoadingPage(),
       error:   (e, _) => _ErrorPage(message: e.toString()),
       data:    (devices) {
-        // Single device → open dashboard directly, no overhead
-        if (devices.length == 1) {
-          return UserDashboard(
-            deviceId:   devices.first.deviceId,
-            deviceName: devices.first.deviceName,
-          );
+        if (devices.isEmpty) {
+          return _DeviceSelectionPage(devices: devices, ref: ref);
         }
-        // No devices or multiple devices
-        return _DeviceSelectionPage(devices: devices, ref: ref);
+        return _OwnerHubsView(devices: devices);
       },
+    );
+  }
+}
+
+/// Holds which hub tab is selected; rebuilds the dashboard per hub.
+class _OwnerHubsView extends StatefulWidget {
+  const _OwnerHubsView({required this.devices});
+  final List<DeviceModel> devices;
+  @override
+  State<_OwnerHubsView> createState() => _OwnerHubsViewState();
+}
+
+class _OwnerHubsViewState extends State<_OwnerHubsView> {
+  String? _selectedId;
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep the selection if that hub still exists, otherwise fall back to first.
+    final current = widget.devices.firstWhere(
+      (d) => d.deviceId == _selectedId,
+      orElse: () => widget.devices.first,
+    );
+    return UserDashboard(
+      key: ValueKey(current.deviceId),
+      deviceId:   current.deviceId,
+      deviceName: current.deviceName,
+      hubTabs: HubTabBar(
+        devices:    widget.devices,
+        selectedId: current.deviceId,
+        onSelect:   (d) => setState(() => _selectedId = d.deviceId),
+      ),
     );
   }
 }

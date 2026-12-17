@@ -1,6 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import '../../user/providers/user_device_provider.dart';
 import '../providers/super_admin_providers.dart';
 import '../../../app_colors.dart';
 import '../../../widgets/page_header.dart';
@@ -185,6 +188,13 @@ class _OwnerCard extends ConsumerWidget {
   final VoidCallback onAddDevice;
   final VoidCallback onToggleStatus;
 
+  /// Super Admin approves / rejects a pending registration.
+  Future<void> _decide(String uid, String status) =>
+      FirebaseFirestore.instance
+          .collection(AppConstants.colUsers)
+          .doc(uid)
+          .update({'status': status, 'updatedAt': FieldValue.serverTimestamp()});
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ownerId  = owner['id'] as String;
@@ -193,6 +203,14 @@ class _OwnerCard extends ConsumerWidget {
     final phone    = owner['phone']  as String?;
     final status   = owner['status'] as String? ?? 'active';
     final active   = status == AppConstants.statusActive;
+    final pending  = status == 'pending';
+    final created  = (owner['createdAt'] as Timestamp?)?.toDate();
+    final (badgeText, badgeColor) = switch (status) {
+      'active'   => ('Active',    AppColors.success),
+      'pending'  => ('Pending',   AppColors.warning),
+      'rejected' => ('Rejected',  AppColors.critical),
+      _          => ('Suspended', AppColors.textSecondary),
+    };
     final initials = name.trim().split(' ')
         .where((s) => s.isNotEmpty).take(2)
         .map((s) => s[0].toUpperCase()).join();
@@ -224,33 +242,53 @@ class _OwnerCard extends ConsumerWidget {
             if (phone != null && phone.isNotEmpty)
               Text(phone, style: const TextStyle(fontSize: 11,
                   color: AppColors.textSecondary)),
+            if (created != null)
+              Text('Registered ${DateFormat('d MMM yyyy').format(created)}',
+                  style: const TextStyle(fontSize: 10.5,
+                      color: AppColors.textSecondary)),
           ])),
           // Status badge — compact, fixed width matches STATUS column header
           GestureDetector(
-            onTap: onToggleStatus,
+            onTap: pending ? null : onToggleStatus,
             child: SizedBox(
               width: 72,
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 decoration: BoxDecoration(
-                  color: active
-                      ? AppColors.success.withValues(alpha: 0.1)
-                      : AppColors.textDisabled.withValues(alpha: 0.1),
+                  color: badgeColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: active
-                      ? AppColors.success.withValues(alpha: 0.4)
-                      : AppColors.textDisabled.withValues(alpha: 0.4)),
+                  border: Border.all(color: badgeColor.withValues(alpha: 0.4)),
                 ),
-                child: Text(active ? 'Active' : 'Inactive',
+                child: Text(badgeText,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                        color: active ? AppColors.success
-                            : AppColors.textSecondary)),
+                        color: badgeColor)),
               ),
             ),
           ),
           const SizedBox(width: 12),
           // Add Device — fixed width matches ACTIONS column header
+          if (pending)
+            SizedBox(
+              width: 100,
+              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                IconButton(
+                  tooltip: 'Reject',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.close_rounded, size: 20,
+                      color: AppColors.critical),
+                  onPressed: () => _decide(ownerId, 'rejected'),
+                ),
+                IconButton(
+                  tooltip: 'Approve',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.check_circle_rounded, size: 22,
+                      color: AppColors.success),
+                  onPressed: () => _decide(ownerId, AppConstants.statusActive),
+                ),
+              ]),
+            )
+          else
           SizedBox(
             width: 100,
             child: TextButton.icon(
@@ -310,7 +348,7 @@ class _OwnerCard extends ConsumerWidget {
                 const Icon(Icons.devices_outlined, size: 11,
                     color: AppColors.textSecondary),
                 const SizedBox(width: 4),
-                Text('DEVICES (${devices.length})',
+                Text('HUBS (${devices.length})',
                     style: const TextStyle(fontSize: 9,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textSecondary, letterSpacing: 0.8)),
@@ -326,18 +364,20 @@ class _OwnerCard extends ConsumerWidget {
 }
 
 // ── Device row (inside owner card) ───────────────────────────────────────────
-class _DeviceRow extends StatelessWidget {
+class _DeviceRow extends ConsumerWidget {
   const _DeviceRow({required this.device});
   final Map<String, dynamic> device;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status0 = ref.watch(deviceStatusProvider(device['id'] as String))
+        .valueOrNull;
+    final online   = status0 != null && status0.isOnline;
+    final lastSeen = status0?.lastSeenAt;
     final name     = device['deviceName'] as String? ?? 'Unnamed Device';
     final location = device['location']   as String?;
     final hwId     = device['hardwareId'] as String?;
-    final status   = device['status']     as String? ?? 'inactive';
-    final isActive = status == AppConstants.statusActive;
-    final color    = isActive ? AppColors.success : AppColors.textDisabled;
+    final color    = online ? AppColors.success : AppColors.textDisabled;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
@@ -359,9 +399,18 @@ class _DeviceRow extends StatelessWidget {
             Text(location, style: const TextStyle(fontSize: 11,
                 color: AppColors.textSecondary)),
         ])),
-        if (hwId != null && hwId.isNotEmpty)
-          Text('HW: $hwId', style: const TextStyle(fontSize: 10,
-              color: AppColors.textSecondary, fontFamily: 'monospace')),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(online ? 'Online' : 'Offline',
+              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700,
+                  color: online ? AppColors.success : AppColors.textSecondary)),
+          if (!online && lastSeen != null)
+            Text('seen ${DateFormat('d MMM, HH:mm').format(lastSeen)}',
+                style: const TextStyle(fontSize: 9.5,
+                    color: AppColors.textSecondary)),
+          if (hwId != null && hwId.isNotEmpty)
+            Text('HW: $hwId', style: const TextStyle(fontSize: 10,
+                color: AppColors.textSecondary, fontFamily: 'monospace')),
+        ]),
       ]),
     );
   }

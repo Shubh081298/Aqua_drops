@@ -55,10 +55,12 @@ String _fmtVol(int v) {
 // USER DASHBOARD
 // ═══════════════════════════════════════════════════════════════════════════════
 class UserDashboard extends ConsumerStatefulWidget {
-  const UserDashboard({super.key, this.deviceId, this.deviceName});
+  const UserDashboard({super.key, this.deviceId, this.deviceName, this.hubTabs});
   /// When provided, skips the userDeviceProvider lookup.
   final String? deviceId;
   final String? deviceName;
+  /// Optional hub-switcher strip shown under the app bar (multi-hub owners).
+  final PreferredSizeWidget? hubTabs;
   @override
   ConsumerState<UserDashboard> createState() => _UserDashboardState();
 }
@@ -203,6 +205,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
       shape: const Border(bottom: BorderSide(color: AppColors.border)),
       automaticallyImplyLeading: false,
       titleSpacing: 14,
+      bottom: widget.hubTabs,
       title: Row(children: [
         // Source-based icon
         Container(
