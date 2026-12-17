@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/repositories/auth_repository.dart';
 import '../providers/user_device_provider.dart';
 import '../widgets/tank_art_view.dart';
+import '../widgets/flow_art.dart';
 import '../../../models/device_status_model.dart';
 import '../../../models/device_config_model.dart';
 import '../../../app_colors.dart';
@@ -41,6 +42,10 @@ const _kSrcDefs = <_SrcDef>[
   _SrcDef('rainwater',     'Rainwater',      Icons.grain,                 Color(0xFF4338CA)),
   _SrcDef('custom',        'Custom',         Icons.tune,                  Color(0xFF94A3B8)),
 ];
+
+/// Display sizes of the flow-diagram illustrations.
+const double _kMotorArt  = 104;
+const double _kSourceArt = 88;
 
 _SrcDef _srcDef(String id) =>
     _kSrcDefs.firstWhere((s) => s.id == id, orElse: () => _kSrcDefs.last);
@@ -220,7 +225,12 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
                   sourceName.substring(0, 1).toUpperCase(),
                   style: const TextStyle(color: AppColors.primary,
                       fontWeight: FontWeight.w900, fontSize: 15)))
-              : Icon(src.icon, size: 17, color: AppColors.primary),
+              : Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: Image.asset(sourceAsset(src.id),
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => Icon(src.icon,
+                          size: 17, color: AppColors.primary))),
         ),
         const SizedBox(width: 10),
         Expanded(child: Column(
@@ -606,87 +616,69 @@ class _WaterSystemPanel extends StatelessWidget {
           // ── Flow diagram: pipe → motor → pipe → source ────────
           const SizedBox(height: 10),
 
-          // Pipe from tank outlet downward
+          // Flow (water runs upward): source → pipe → motor → pipe → tank.
+          // Illustrations are centred so their pipe stubs line up with
+          // the animated FlowPipe pieces between them.
           AnimatedBuilder(
             animation: flowCtrl,
-            builder: (ctx, _) => SizedBox(
-              width: 20, height: 26,
-              child: CustomPaint(
-                painter: _PipeFlowPainter(
-                    flowValue: flowCtrl.value, isFlowing: flowing),
-              ),
-            ),
+            builder: (ctx, _) => FlowPipe(
+              width: stubWidth(_kMotorArt), height: 18,
+              flowValue: flowCtrl.value, isFlowing: flowing),
           ),
 
           // Motor node
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 400),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            decoration: BoxDecoration(
-              color: motorColor.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: motorColor.withValues(alpha: 0.3)),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                    color: motorColor.withValues(alpha: 0.14),
-                    shape: BoxShape.circle),
-                child: Icon(
-                  isRunning
-                      ? Icons.settings_outlined
-                      : Icons.power_settings_new_outlined,
-                  size: 16, color: motorColor),
-              ),
-              const SizedBox(width: 10),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Expanded(child: SizedBox.shrink()),
+            MotorArt(
+              motorState: status.motorState,
+              confirmedRunning: isRunning,
+              size: _kMotorArt),
+            Expanded(child: Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min, children: [
                 const Text('MOTOR / PUMP', style: TextStyle(
                     fontSize: 9, fontWeight: FontWeight.w600,
                     color: AppColors.textSecondary, letterSpacing: 0.5)),
+                const SizedBox(height: 2),
                 Text(
                   isRunning ? 'Running' : _motorStaticLabel(status.motorState),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
                       color: motorColor)),
               ]),
-            ]),
-          ),
+            )),
+          ]),
 
           // Pipe from source up to motor
           AnimatedBuilder(
             animation: flowCtrl,
-            builder: (ctx, _) => SizedBox(
-              width: 20, height: 26,
-              child: CustomPaint(
-                painter: _PipeFlowPainter(
-                    flowValue: flowCtrl.value, isFlowing: flowing),
-              ),
-            ),
+            builder: (ctx, _) => FlowPipe(
+              width: stubWidth(_kMotorArt), height: 14,
+              flowValue: flowCtrl.value, isFlowing: flowing),
           ),
 
           // Water source node
-          Column(children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: src.color.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-                border: Border.all(
-                    color: src.color.withValues(alpha: 0.35), width: 1.5),
-              ),
-              child: Icon(src.icon, size: 24, color: src.color),
-            ),
-            const SizedBox(height: 4),
-            Text(srcName, style: TextStyle(fontSize: 11,
-                fontWeight: FontWeight.w700, color: src.color)),
-            const Text('Water Source', style: TextStyle(fontSize: 10,
-                color: AppColors.textSecondary)),
-            // Show UG tank level in source node when monitoring is enabled
-            if (config?.ugTankEnabled == true) ...[
-              const SizedBox(height: 5),
-              _UgLevelChip(status: status),
-            ],
+          Row(children: [
+            const Expanded(child: SizedBox.shrink()),
+            SourceArt(sourceType: src.id, size: _kSourceArt),
+            Expanded(child: Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min, children: [
+                Text(srcName, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
+                        color: src.color)),
+                const Text('Water Source', style: TextStyle(fontSize: 10,
+                    color: AppColors.textSecondary)),
+                // Show UG tank level in source node when monitoring is enabled
+                if (config?.ugTankEnabled == true) ...[
+                  const SizedBox(height: 5),
+                  _UgLevelChip(status: status),
+                ],
+              ]),
+            )),
           ]),
+          const SizedBox(height: 4),
         ]),
       ),
     ]));
@@ -709,51 +701,6 @@ class _WaterSystemPanel extends StatelessWidget {
     'fault'     => 'Fault',
     _           => 'Standby',
   };
-}
-
-// ── Pipe flow painter (animated dots moving upward when motor running) ─────────
-class _PipeFlowPainter extends CustomPainter {
-  const _PipeFlowPainter({required this.flowValue, required this.isFlowing});
-  final double flowValue;
-  final bool   isFlowing;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final h  = size.height;
-
-    // Pipe background
-    canvas.drawLine(
-      Offset(cx, 0), Offset(cx, h),
-      Paint()
-        ..color = AppColors.border
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round,
-    );
-
-    if (!isFlowing) return;
-
-    // Three animated segments moving upward
-    final dotPaint = Paint()
-      ..color = AppColors.secondary.withValues(alpha: 0.85)
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-
-    for (int i = 0; i < 3; i++) {
-      final phase  = (flowValue + i / 3.0) % 1.0;
-      final dotY   = h * (1.0 - phase);
-      final dotLen = h * 0.18;
-      canvas.drawLine(
-        Offset(cx, dotY.clamp(0.0, h)),
-        Offset(cx, (dotY - dotLen).clamp(0.0, h)),
-        dotPaint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PipeFlowPainter old) =>
-      old.flowValue != flowValue || old.isFlowing != isFlowing;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
