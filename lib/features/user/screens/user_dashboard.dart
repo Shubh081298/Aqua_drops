@@ -792,12 +792,12 @@ class _UgSceneInfo extends StatelessWidget {
     final color = valid ? AppColors.forLevel(level) : AppColors.textDisabled;
     final cap   = config.ugTankCapacityLitres;
     final vol   = valid && cap > 0 ? (cap * level / 100).round() : null;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min, children: [
-      const Text('UG TANK', style: TextStyle(fontSize: 9,
+      const Text('UG TANK', textAlign: TextAlign.right, style: TextStyle(fontSize: 9,
           fontWeight: FontWeight.w600, color: AppColors.textSecondary,
           letterSpacing: 0.5)),
-      Text(valid ? '$level%' : '—',
+      Text(valid ? '$level%' : '—', textAlign: TextAlign.right,
           style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900,
               color: color, height: 1.1, letterSpacing: -1)),
       if (vol != null) ...[

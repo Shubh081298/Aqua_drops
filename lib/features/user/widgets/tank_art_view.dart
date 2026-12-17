@@ -476,34 +476,39 @@ class _OverlayPainter extends CustomPainter {
 //     by a short pipe.
 //   • borewell: the pump is submersible, so there is no separate motor image
 //     or pipe: the pipe goes straight into the borewell.
-//   • UG tank with level monitoring: shown as a small tank with a live water
-//     level; the motor's suction pipe dips into it.
+//   • UG tank with level monitoring: a small tank with a live water level and
+//     its own 3-step ruler; the motor's suction pipe dips into it.
 //
 // All positions are artboard units, scaled to the available width.
 // ═════════════════════════════════════════════════════════════════════════════
 const double _lx   = 124;                    // left lane for the feed pipe
 const double _gut  = 150;                    // right gutter for the ruler
 const double _sceneW = _lx + _aw + _gut;
-const double _pipeX  = _lx + 36;             // centre of the tank's feed pipe
+const double _pipeX  = _lx + 35.5;           // centre of the tank's feed pipe
+const double _pipeW  = 26;                   // width of that pipe in the art
 const double _cxs    = _sceneW / 2;          // centre line of motor / source
-const double _motorU = 340;                  // motor image width
-const double _srcU   = 320;                  // source image width
+const double _motorU = 310;                  // motor image width
+const double _srcU   = 290;                  // source image width
 const double _imgBand = 80 / 1024;           // transparent band in the art
+const double _stubW  = _motorU * 43 / 1024;  // pipe stub of the artwork
 const double _motorH = _motorU * (1 - 2 * _imgBand);
 const double _srcH   = _srcU * (1 - _imgBand);
 const double _flangeBottom = 650;            // base of the tank's feed pipe
-const double _runY     = _flangeBottom + 34; // horizontal pipe run
-const double _motorTop = _flangeBottom + 80;
+const double _tankBottom   = 673;            // lowest point of the OHT body
+const double _runY     = _tankBottom + 27;   // horizontal run, clear of tank
+const double _redTop   = _runY + 26;         // reducer: pipe → motor stub
+const double _redBot   = _redTop + 24;
+const double _motorTop = _redBot + 36;
 const double _motorBottom = _motorTop + _motorH;
-const double _rulerX   = _lx + 1090;
+const double _ruler1X  = 1090;               // ruler x in tank art units
 
 // UG tank drawn with the OHT artwork, smaller, without feed pipe / lid.
-const double _ugW  = 560;
+const double _ugW  = 520;
 const double _ugK  = _ugW / _aw;             // art → scene scale
 const double _ugArtTop = 170;                // art y where the tank body starts
-const double _ugArtBottom = 672;
+const double _ugArtBottom = 673;
 const double _ugBodyH = (_ugArtBottom - _ugArtTop) * _ugK;
-const double _ugBodyY = _motorBottom + 90;   // scene y of the UG body top
+const double _ugBodyY = _motorBottom + 64;   // scene y of the UG body top
 const double _ugBoxTop = _ugBodyY - _ugArtTop * _ugK;
 const double _ugLeft = _cxs - _ugW / 2;
 double _ugY(double artY) => _ugBoxTop + artY * _ugK;
@@ -523,6 +528,7 @@ class WaterSystemScene extends StatelessWidget {
     this.ugEnabled = false,
     this.ugLevel = 0,
     this.ugValid = false,
+    this.ugLevels = const [20, 50, 100],
     this.animValue = 1.0,
     this.wavePhase = 0.0,
     this.flowPhase = 0.0,
@@ -538,10 +544,11 @@ class WaterSystemScene extends StatelessWidget {
   final bool      confirmedRunning;
   final String    sourceType;
   final Widget    motorInfo;         // label left of the motor
-  final Widget    sourceInfo;        // label right of the source
+  final Widget    sourceInfo;        // label beside the source / UG tank
   final bool      ugEnabled;         // UG level monitoring on
   final int       ugLevel;
   final bool      ugValid;
+  final List<int> ugLevels;          // UG float steps (3 floats)
   final double    animValue;
   final double    wavePhase;
   final double    flowPhase;
@@ -552,20 +559,19 @@ class WaterSystemScene extends StatelessWidget {
   Widget build(BuildContext context) {
     final pumpInside = sourceType == 'borewell';          // submersible pump
     final showUg     = sourceType == 'ug_tank' && ugEnabled;
-    final srcTop     = pumpInside ? _motorTop : _motorBottom + 44;
+    final srcTop     = pumpInside ? _motorTop : _motorBottom + 36;
     final sceneH     = showUg
-        ? _ugBodyY + _ugBodyH + 14
-        : srcTop + _srcH + 12;
+        ? _ugBodyY + _ugBodyH + 12
+        : srcTop + _srcH + 10;
 
     return LayoutBuilder(builder: (context, c) {
       final w = math.min(c.maxWidth, 560.0);
       final s = w / _sceneW;
-      final fraction =
-          isValid ? (levelPercent / 100.0).clamp(0.0, 1.0) * animValue : 0.0;
+      double frac(bool ok, int pct) =>
+          ok ? (pct / 100.0).clamp(0.0, 1.0) * animValue : 0.0;
 
-      // label boxes (left of the motor, right of the source)
       final leftW  = (_cxs - _motorU / 2 - 14) * s;
-      final rightX = (_cxs + (showUg ? _ugW : _srcU) / 2 + 14) * s;
+      final rightX = (_cxs + _srcU / 2 + 14) * s;
 
       return Center(
         child: SizedBox(
@@ -604,7 +610,7 @@ class WaterSystemScene extends StatelessWidget {
                   showTicks:     false,
                   showPipe:      false,
                   showLid:       false,
-                  levelFontSize: 130,
+                  levelFontSize: 120,
                 ),
               ),
             // continuous pipe work
@@ -633,18 +639,31 @@ class WaterSystemScene extends StatelessWidget {
                 left: (_cxs - _srcU / 2) * s, top: srcTop * s,
                 child: SourceArt(sourceType: sourceType, size: _srcU * s),
               ),
-            // side ruler, aligned with the water window
+            // OHT ruler, aligned with its water window
             Positioned.fill(
               child: CustomPaint(
                 painter: _RulerPainter(
-                  s: s,
+                  s: s, ox: _lx, oy: 0, k: 1, rx: _ruler1X,
                   levels: levels,
                   level: levelPercent,
                   valid: isValid,
-                  fraction: fraction,
+                  fraction: frac(isValid, levelPercent),
                 ),
               ),
             ),
+            // UG ruler (3 floats)
+            if (showUg)
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _RulerPainter(
+                    s: s, ox: _ugLeft, oy: _ugBoxTop, k: _ugK, rx: 1100,
+                    levels: ugLevels,
+                    level: ugLevel,
+                    valid: ugValid,
+                    fraction: frac(ugValid, ugLevel),
+                  ),
+                ),
+              ),
             // labels
             Positioned(
               left: 0, width: leftW,
@@ -652,12 +671,20 @@ class WaterSystemScene extends StatelessWidget {
               height: (pumpInside ? _srcH : _motorH) * s,
               child: Align(alignment: Alignment.centerRight, child: motorInfo),
             ),
-            Positioned(
-              left: rightX, right: 0,
-              top: (showUg ? _ugBodyY : srcTop) * s,
-              height: (showUg ? _ugBodyH : _srcH) * s,
-              child: Align(alignment: Alignment.centerLeft, child: sourceInfo),
-            ),
+            if (showUg)
+              Positioned(
+                left: 0, width: (_ugLeft - 12) * s,
+                top: _ugBodyY * s, height: _ugBodyH * s,
+                child: Align(
+                    alignment: Alignment.centerRight, child: sourceInfo),
+              )
+            else
+              Positioned(
+                left: rightX, right: 0,
+                top: srcTop * s, height: _srcH * s,
+                child: Align(
+                    alignment: Alignment.centerLeft, child: sourceInfo),
+              ),
           ]),
         ),
       );
@@ -688,6 +715,10 @@ Paint _stroke(double w, Color c) => Paint()
   ..strokeJoin = StrokeJoin.round
   ..color = c;
 
+const Color _pipeEdge = Color(0xFF04121B);
+const Color _pipeBody = Color(0xFF7D8B9B);
+const Color _pipeRing = Color(0xFF5E6B7A);
+
 /// All pipe work of the scene. Every path runs in the direction the water
 /// flows, so the moving highlights simply travel along it.
 class _ScenePipePainter extends CustomPainter {
@@ -707,8 +738,8 @@ class _ScenePipePainter extends CustomPainter {
   final bool   ug;
 
   void _pipe(Canvas canvas, Path path, double w) {
-    canvas.drawPath(path, _stroke(w, const Color(0xFF04121B)));
-    canvas.drawPath(path, _stroke(w * 0.80, const Color(0xFF7D8B9B)));
+    canvas.drawPath(path, _stroke(w, _pipeEdge));
+    canvas.drawPath(path, _stroke(w * 0.80, _pipeBody));
     if (!flowing) {
       canvas.drawPath(path,
           _stroke(w * 0.14, Colors.white.withValues(alpha: 0.55)));
@@ -730,26 +761,59 @@ class _ScenePipePainter extends CustomPainter {
     }
   }
 
-  void _coupler(Canvas canvas, Offset c, double w) {
-    final r = Rect.fromCenter(center: c, width: w, height: 14);
-    canvas.drawRect(r, Paint()..color = const Color(0xFF5E6B7A));
-    canvas.drawRect(r, _stroke(2, const Color(0xFF04121B)));
+  /// Narrow union ring around a pipe joint.
+  void _ring(Canvas canvas, Offset c, double w) {
+    final r = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: c, width: w, height: 7),
+        const Radius.circular(2));
+    canvas.drawRRect(r, Paint()..color = _pipeRing);
+    canvas.drawRRect(r, _stroke(1.6, _pipeEdge));
+  }
+
+  /// Cone that reduces the main pipe to the artwork's narrow stub.
+  void _reducer(Canvas canvas) {
+    Path cone(double grow) => Path()
+      ..moveTo(_cxs - _pipeW / 2 - grow, _redTop)
+      ..lineTo(_cxs + _pipeW / 2 + grow, _redTop)
+      ..lineTo(_cxs + _stubW / 2 + grow, _redBot)
+      ..lineTo(_cxs - _stubW / 2 - grow, _redBot)
+      ..close();
+    canvas.drawPath(cone(2), Paint()..color = _pipeEdge);
+    canvas.drawPath(cone(0), Paint()..color = _pipeBody);
+    if (flowing) {
+      final inner = Path()
+        ..moveTo(_cxs - _pipeW * 0.26, _redTop)
+        ..lineTo(_cxs + _pipeW * 0.26, _redTop)
+        ..lineTo(_cxs + _stubW * 0.26, _redBot)
+        ..lineTo(_cxs - _stubW * 0.26, _redBot)
+        ..close();
+      canvas.drawPath(inner,
+          Paint()..color = _waterBlue.withValues(alpha: 0.95));
+    }
   }
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(s, s);
-    const stub = _motorU * 43 / 1024;
 
-    // motor (or borewell) outlet → along the bottom → tank feed pipe
+    // tank feed pipe base → along the bottom → down to the reducer
     final main = _poly([
-      const Offset(_cxs, _motorTop + 6),
+      const Offset(_cxs, _redTop),
       const Offset(_cxs, _runY),
       const Offset(_pipeX, _runY),
       const Offset(_pipeX, _flangeBottom),
-    ], 18);
-    _pipe(canvas, main, 26);
-    _coupler(canvas, const Offset(_cxs, _motorTop), 46);
+    ], 24);
+    _pipe(canvas, main, _pipeW);
+    _reducer(canvas);
+    _ring(canvas, const Offset(_cxs, _redTop), _pipeW + 10);
+
+    // reducer → motor (or borewell) outlet stub
+    _pipe(canvas,
+        Path()
+          ..moveTo(_cxs, _motorTop + 6)
+          ..lineTo(_cxs, _redBot),
+        _stubW);
+    _ring(canvas, const Offset(_cxs, _motorTop), _stubW + 10);
 
     if (pumpInside) return;                 // pump sits inside the borewell
 
@@ -757,21 +821,21 @@ class _ScenePipePainter extends CustomPainter {
       // suction pipe dips into the UG tank
       const dipX = _ugLeft + _ugW * 0.16;
       final dipEnd = _ugY(590);
-      const yD = _motorBottom + 44;
+      const yD = _motorBottom + 30;
       final suction = _poly([
         Offset(dipX, dipEnd),
         const Offset(dipX, yD),
         const Offset(_cxs, yD),
         const Offset(_cxs, _motorBottom - 6),
-      ], 16);
-      _pipe(canvas, suction, 18);
-      _coupler(canvas, const Offset(_cxs, _motorBottom), 32);
+      ], 18);
+      _pipe(canvas, suction, _stubW * 1.25);
+      _ring(canvas, const Offset(_cxs, _motorBottom), _stubW * 1.25 + 10);
     } else {
       // source outlet → motor inlet
       final link = Path()
         ..moveTo(_cxs, srcTop + 6)
         ..lineTo(_cxs, _motorBottom - 6);
-      _pipe(canvas, link, stub);
+      _pipe(canvas, link, _stubW);
     }
   }
 
@@ -779,18 +843,23 @@ class _ScenePipePainter extends CustomPainter {
   bool shouldRepaint(_ScenePipePainter o) => true;
 }
 
-/// Level ruler on the right of the tank. Ticks sit at the configured steps,
-/// at y = top + height * (1 - step/100) of the water window, and a knob
-/// follows the live water surface.
+/// Level ruler beside a tank. Ticks sit at the configured steps, at
+/// y = top + height * (1 - step/100) of the tank's water window, and a knob
+/// follows the live water surface. Drawn in tank art units: [ox],[oy] place
+/// the artwork in the scene and [k] scales it (1 for the OHT).
 class _RulerPainter extends CustomPainter {
   _RulerPainter({
     required this.s,
+    required this.ox,
+    required this.oy,
+    required this.k,
+    required this.rx,
     required this.levels,
     required this.level,
     required this.valid,
     required this.fraction,
   });
-  final double    s;
+  final double    s, ox, oy, k, rx;
   final List<int> levels;
   final int       level;
   final bool      valid;
@@ -801,18 +870,20 @@ class _RulerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(s, s);
-    final u = 1 / s;                       // one logical pixel in artboard units
-    const x = _rulerX;
+    canvas.translate(ox, oy);
+    canvas.scale(k, k);
+    final u = 1 / (s * k);                 // one logical pixel in art units
+    final x = rx;
     final surfaceY = _wb - _wh * fraction;
 
     // track + filled part
-    canvas.drawLine(const Offset(x, _wt), const Offset(x, _wb),
+    canvas.drawLine(Offset(x, _wt), Offset(x, _wb),
         Paint()
           ..color = AppColors.border
           ..strokeWidth = 4 * u
           ..strokeCap = StrokeCap.round);
     if (fraction > 0) {
-      canvas.drawLine(Offset(x, surfaceY), const Offset(x, _wb),
+      canvas.drawLine(Offset(x, surfaceY), Offset(x, _wb),
           Paint()
             ..color = AppColors.forLevel(level)
             ..strokeWidth = 4 * u
