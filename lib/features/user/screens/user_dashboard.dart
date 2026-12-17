@@ -290,7 +290,8 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
             _narrowLayout(status, config),
 
           // Underground tank card (when enabled)
-          if (config != null && config.ugTankEnabled) ...[
+          if (config != null && config.ugTankEnabled &&
+              config.sourceType != 'ug_tank') ...[
             const SizedBox(height: 14),
             _UgTankCard(status: status, config: config),
           ],
@@ -596,30 +597,46 @@ class _WaterSystemPanel extends StatelessWidget {
                 motorState:       status.motorState,
                 confirmedRunning: isRunning,
                 sourceType:       src.id,
+                ugEnabled:        config?.ugTankEnabled == true,
+                ugLevel:          status.ugTankLevelPercent,
+                ugValid:          status.ugTankLevelValidity ==
+                    AppConstants.levelValid,
                 motorOnPercent:   config?.isAuto == true
                     ? config!.minLevelPercent : null,
                 motorOffPercent:  config?.isAuto == true
                     ? config!.maxLevelPercent : null,
-                motorInfo: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                motorInfo: Column(crossAxisAlignment: CrossAxisAlignment.end,
                     mainAxisSize: MainAxisSize.min, children: [
-                  const Text('MOTOR / PUMP', style: TextStyle(
-                      fontSize: 9, fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary, letterSpacing: 0.5)),
+                  Text(src.id == 'borewell' ? 'SUBMERSIBLE PUMP' : 'MOTOR / PUMP',
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                          fontSize: 9, fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary, letterSpacing: 0.5)),
                   const SizedBox(height: 2),
                   Text(
                     isRunning ? 'Running' : _motorStaticLabel(status.motorState),
+                    textAlign: TextAlign.right,
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
                         color: motorColor)),
                 ]),
-                sourceInfo: Column(crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min, children: [
+                sourceInfo: (src.id == 'ug_tank' && config?.ugTankEnabled == true)
+                    ? _UgSceneInfo(status: status, config: config!)
+                    : Column(crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min, children: [
                   Text(srcName, maxLines: 2, overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
                           color: src.color)),
                   const Text('Water Source', style: TextStyle(fontSize: 10,
                       color: AppColors.textSecondary)),
-                  // Show UG tank level in source node when monitoring is enabled
-                  if (config?.ugTankEnabled == true) ...[
+                  if (src.id == 'ug_tank') ...[
+                    const SizedBox(height: 3),
+                    const Text('Level monitoring off',
+                        style: TextStyle(fontSize: 9,
+                            color: AppColors.textDisabled)),
+                  ],
+                  // UG level chip when UG monitoring is on for another source
+                  if (config?.ugTankEnabled == true &&
+                      src.id != 'ug_tank') ...[
                     const SizedBox(height: 5),
                     _UgLevelChip(status: status),
                   ],
@@ -760,6 +777,47 @@ class _UgTankCard extends StatelessWidget {
     <= 99    => 'High',
     _        => 'Full',
   };
+}
+
+// ── UG tank info beside the UG tank in the scene ─────────────────────────────
+class _UgSceneInfo extends StatelessWidget {
+  const _UgSceneInfo({required this.status, required this.config});
+  final DeviceStatusModel status;
+  final DeviceConfigModel config;
+
+  @override
+  Widget build(BuildContext context) {
+    final valid = status.ugTankLevelValidity == AppConstants.levelValid;
+    final level = status.ugTankLevelPercent;
+    final color = valid ? AppColors.forLevel(level) : AppColors.textDisabled;
+    final cap   = config.ugTankCapacityLitres;
+    final vol   = valid && cap > 0 ? (cap * level / 100).round() : null;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min, children: [
+      const Text('UG TANK', style: TextStyle(fontSize: 9,
+          fontWeight: FontWeight.w600, color: AppColors.textSecondary,
+          letterSpacing: 0.5)),
+      Text(valid ? '$level%' : '—',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900,
+              color: color, height: 1.1, letterSpacing: -1)),
+      if (vol != null) ...[
+        Text('${_fmtVol(vol)} L', style: TextStyle(fontSize: 11,
+            fontWeight: FontWeight.w700, color: color.withValues(alpha: 0.85))),
+        Text('of ${_fmtVol(cap)} L', style: const TextStyle(fontSize: 10,
+            color: AppColors.textSecondary)),
+      ],
+      const SizedBox(height: 4),
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 6, height: 6, decoration: BoxDecoration(
+            color: valid ? AppColors.success : AppColors.textDisabled,
+            shape: BoxShape.circle)),
+        const SizedBox(width: 4),
+        Text(valid ? 'Sensor OK' : 'No data', style: TextStyle(fontSize: 9,
+            fontWeight: FontWeight.w600,
+            color: valid ? AppColors.success : AppColors.textDisabled)),
+      ]),
+    ]);
+  }
 }
 
 // ── UG level chip shown in source node ───────────────────────────────────────
