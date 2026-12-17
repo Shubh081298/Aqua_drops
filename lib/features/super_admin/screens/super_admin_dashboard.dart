@@ -7,6 +7,7 @@ import '../../auth/providers/auth_providers.dart';
 import '../../auth/repositories/auth_repository.dart';
 import '../providers/super_admin_providers.dart';
 import '../../../app_colors.dart';
+import '../../../theme/appearance_card.dart';
 import '../../../app_constants.dart';
 import '../../user/providers/user_device_provider.dart';
 import 'owners_screen.dart';
@@ -14,12 +15,12 @@ import '../../../widgets/page_header.dart';
 
 
 // ── Local aliases (keep screens readable) ─────────────────────────────────────
-const _primary   = AppColors.primary;
-const _bg        = AppColors.background;
-const _cardBg    = AppColors.card;
-const _border    = AppColors.border;
-const _textDark  = AppColors.textPrimary;
-const _textGrey  = AppColors.textSecondary;
+Color get _primary   => AppColors.primary;
+Color get _bg        => AppColors.background;
+Color get _cardBg    => AppColors.card;
+Color get _border    => AppColors.border;
+Color get _textDark  => AppColors.textPrimary;
+Color get _textGrey  => AppColors.textSecondary;
 const _success   = AppColors.success;
 const _warning   = AppColors.warning;
 const _critical  = AppColors.critical;
@@ -73,8 +74,8 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
       preferredSize: Size.fromHeight(56 + top),
       child: Container(
         height: 56 + top,
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppColors.card,
           border: Border(
             bottom: BorderSide(color: _border, width: 1),
           ),
@@ -86,17 +87,17 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
             Container(
               width: 32, height: 32,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.card,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: _border),
               ),
               padding: const EdgeInsets.all(3),
               child: Image.asset(AppConstants.logoIcon, fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Icon(
+                  errorBuilder: (_, __, ___) => Icon(
                       Icons.water_drop, color: _primary, size: 18)),
             ),
             const SizedBox(width: 10),
-            const Flexible(child: Text(AppConstants.appName,
+            Flexible(child: Text(AppConstants.appName,
                 maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
                     color: _textDark))),
@@ -107,7 +108,7 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
                 color: _primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Text('Super Admin',
+              child: Text('Super Admin',
                   style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                       color: _primary)),
             ),
@@ -125,7 +126,7 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
             IconButton(
               onPressed: _signOut,
               tooltip: 'Sign out',
-              icon: const Icon(Icons.logout, size: 20, color: _primary),
+              icon: Icon(Icons.logout, size: 20, color: _primary),
               visualDensity: VisualDensity.compact,
             )
           else
@@ -135,7 +136,7 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
             label: const Text('Sign out'),
             style: OutlinedButton.styleFrom(
               foregroundColor: _textGrey,
-              side: const BorderSide(color: _border),
+              side: BorderSide(color: _border),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               textStyle: const TextStyle(fontSize: 12),
               minimumSize: Size.zero,
@@ -160,7 +161,7 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
         child: NavigationBar(
           selectedIndex: _selectedIndex,
           onDestinationSelected: (i) => setState(() => _selectedIndex = i),
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.card,
           indicatorColor: _primary.withValues(alpha: 0.12),
           destinations: _navItems.map((n) => NavigationDestination(icon: Icon(n.icon), label: n.label)).toList(),
         ),
@@ -372,7 +373,7 @@ class _DashboardTab extends ConsumerWidget {
         const SizedBox(height: 24),
 
         // ── Customer table ──
-        const Text('Owner Overview', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _primary, letterSpacing: -0.3)),
+        Text('Owner Overview', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _primary, letterSpacing: -0.3)),
         const SizedBox(height: 10),
         _OwnerTable(stream: recentOwners),
       ]),
@@ -397,7 +398,7 @@ class _DeviceStatusCard extends ConsumerWidget {
     return _Card(
       title: 'Device Status',
       child: total == 0
-          ? const SizedBox(height: 100, child: Center(
+          ? SizedBox(height: 100, child: Center(
               child: Text('No devices yet', style: TextStyle(color: _textGrey))))
           : Column(children: [
               Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -417,8 +418,8 @@ class _DeviceStatusCard extends ConsumerWidget {
                       ],
                     )),
                     Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text('$pct%', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: _textDark)),
-                      const Text('Online', style: TextStyle(fontSize: 11, color: _textGrey)),
+                      Text('$pct%', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: _textDark)),
+                      Text('Online', style: TextStyle(fontSize: 11, color: _textGrey)),
                     ]),
                   ]),
                 ),
@@ -429,13 +430,13 @@ class _DeviceStatusCard extends ConsumerWidget {
                   _StatusRow(color: _warning, label: 'Offline',  count: offline,  total: total),
                   const SizedBox(height: 12),
                   _StatusRow(color: _border,  label: 'Inactive', count: inactive, total: total),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 10),
                     child: Divider(height: 1, color: _border),
                   ),
                   Row(children: [
-                    const Expanded(child: Text('Total', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textDark))),
-                    Text('$total devices', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textDark)),
+                    Expanded(child: Text('Total', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textDark))),
+                    Text('$total devices', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textDark)),
                   ]),
                 ])),
               ]),
@@ -472,9 +473,9 @@ class _StatusRow extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
       const SizedBox(width: 8),
       Expanded(child: Text(label,
-          style: const TextStyle(fontSize: 13, color: _textGrey))),
+          style: TextStyle(fontSize: 13, color: _textGrey))),
       Text('$count · $pct%',
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
               color: _textDark)),
     ]);
   }
@@ -494,7 +495,7 @@ class _OwnerTable extends StatelessWidget {
         error: (e, _) => Padding(padding: const EdgeInsets.all(16), child: Text('Error: $e', style: const TextStyle(color: _critical))),
         data: (list) {
           if (list.isEmpty) {
-            return const Padding(
+            return Padding(
               padding: EdgeInsets.all(32),
               child: Center(child: Text('No owners yet. Add one to get started.', style: TextStyle(color: _textGrey))),
             );
@@ -503,15 +504,15 @@ class _OwnerTable extends StatelessWidget {
             // Header row
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: const BoxDecoration(color: _bg, borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
-              child: const Row(children: [
+              decoration: BoxDecoration(color: _bg, borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
+              child: Row(children: [
                 Expanded(flex: 3, child: Text('Owner',  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textGrey))),
                 Expanded(flex: 2, child: Text('Devices',   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textGrey))),
                 Expanded(flex: 2, child: Text('Status',    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textGrey))),
                 SizedBox(width: 72, child: Text('Action',  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textGrey))),
               ]),
             ),
-            const Divider(height: 1, color: _border),
+            Divider(height: 1, color: _border),
             ...list.asMap().entries.map((e) {
               final c      = e.value;
               final isLast = e.key == list.length - 1;
@@ -524,32 +525,32 @@ class _OwnerTable extends StatelessWidget {
                       CircleAvatar(
                         radius: 16,
                         backgroundColor: _primary.withValues(alpha: 0.1),
-                        child: Text((c['name'] as String? ?? '?')[0].toUpperCase(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _primary)),
+                        child: Text((c['name'] as String? ?? '?')[0].toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _primary)),
                       ),
                       const SizedBox(width: 8),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(c['name'] as String? ?? 'Unknown', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: _textDark), overflow: TextOverflow.ellipsis),
-                        Text(c['email'] as String? ?? '', style: const TextStyle(fontSize: 11, color: _textGrey), overflow: TextOverflow.ellipsis),
+                        Text(c['name'] as String? ?? 'Unknown', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: _textDark), overflow: TextOverflow.ellipsis),
+                        Text(c['email'] as String? ?? '', style: TextStyle(fontSize: 11, color: _textGrey), overflow: TextOverflow.ellipsis),
                       ])),
                     ])),
-                    Expanded(flex: 2, child: Text('—', style: const TextStyle(color: _textGrey, fontSize: 13))),
+                    Expanded(flex: 2, child: Text('—', style: TextStyle(color: _textGrey, fontSize: 13))),
                     Expanded(flex: 2, child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: active ? const Color(0xFFE8F8EF) : const Color(0xFFFFEBEB), borderRadius: BorderRadius.circular(10)),
+                      decoration: BoxDecoration(color: active ? AppColors.tintGreen : AppColors.tintRed, borderRadius: BorderRadius.circular(10)),
                       child: Text(active ? 'Active' : 'Inactive', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: active ? _success : _critical)),
                     )),
                     SizedBox(width: 72, child: OutlinedButton(
                       onPressed: () => showModalBottomSheet(
                         context: context,
                         isScrollControlled: true,
-                        backgroundColor: Colors.white,
+                        backgroundColor: AppColors.card,
                         shape: const RoundedRectangleBorder(
                             borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
                         builder: (_) => _OwnerDetailSheet(owner: c),
                       ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: _primary,
-                        side: const BorderSide(color: _primary),
+                        side: BorderSide(color: _primary),
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -559,7 +560,7 @@ class _OwnerTable extends StatelessWidget {
                     )),
                   ]),
                 ),
-                if (!isLast) const Divider(height: 1, color: _border),
+                if (!isLast) Divider(height: 1, color: _border),
               ]);
             }),
           ]);
@@ -596,18 +597,18 @@ class _OwnerDetailSheet extends ConsumerWidget {
         Row(children: [
           CircleAvatar(radius: 24, backgroundColor: _primary.withValues(alpha: 0.1),
               child: Text((owner['name'] as String? ?? '?')[0].toUpperCase(),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _primary))),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _primary))),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(owner['name'] as String? ?? 'Unknown',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _textDark)),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _textDark)),
             Text(owner['email'] as String? ?? '',
-                style: const TextStyle(fontSize: 13, color: _textGrey)),
+                style: TextStyle(fontSize: 13, color: _textGrey)),
           ])),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-                color: active ? const Color(0xFFE8F8EF) : const Color(0xFFFFEBEB),
+                color: active ? AppColors.tintGreen : AppColors.tintRed,
                 borderRadius: BorderRadius.circular(10)),
             child: Text(active ? 'Active' : 'Inactive',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
@@ -618,14 +619,14 @@ class _OwnerDetailSheet extends ConsumerWidget {
         if ((owner['phone'] as String? ?? '').isNotEmpty) ...[
           const SizedBox(height: 10),
           Row(children: [
-            const Icon(Icons.phone_outlined, size: 14, color: _textGrey),
+            Icon(Icons.phone_outlined, size: 14, color: _textGrey),
             const SizedBox(width: 6),
-            Text(owner['phone'] as String, style: const TextStyle(fontSize: 13, color: _textGrey)),
+            Text(owner['phone'] as String, style: TextStyle(fontSize: 13, color: _textGrey)),
           ]),
         ],
 
         const SizedBox(height: 20),
-        const Text('Assigned Devices', style: TextStyle(fontSize: 14,
+        Text('Assigned Devices', style: TextStyle(fontSize: 14,
             fontWeight: FontWeight.w700, color: _textDark)),
         const SizedBox(height: 10),
 
@@ -637,7 +638,7 @@ class _OwnerDetailSheet extends ConsumerWidget {
               ? Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(color: _bg, borderRadius: BorderRadius.circular(10)),
-                  child: const Text('No devices assigned',
+                  child: Text('No devices assigned',
                       style: TextStyle(color: _textGrey)))
               : Column(children: devices.map((d) {
                   final online = d['hubOnline'] as bool? ?? false;
@@ -645,21 +646,21 @@ class _OwnerDetailSheet extends ConsumerWidget {
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.card,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: _border)),
                     child: Row(children: [
                       Container(padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
                               color: _primary.withValues(alpha: 0.08), shape: BoxShape.circle),
-                          child: const Icon(Icons.water_drop_outlined, size: 15, color: _primary)),
+                          child: Icon(Icons.water_drop_outlined, size: 15, color: _primary)),
                       const SizedBox(width: 10),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(d['deviceName'] as String? ?? 'Device',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _textDark)),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _textDark)),
                         if ((d['location'] as String? ?? '').isNotEmpty)
                           Text(d['location'] as String,
-                              style: const TextStyle(fontSize: 11, color: _textGrey)),
+                              style: TextStyle(fontSize: 11, color: _textGrey)),
                       ])),
                       Container(width: 8, height: 8,
                           decoration: BoxDecoration(
@@ -725,14 +726,14 @@ class _DevicesTabState extends ConsumerState<_DevicesTab> {
             decoration: InputDecoration(
               hintText: 'Search by name, location or hardware ID…',
               prefixIcon: const Icon(Icons.search, size: 20),
-              filled: true, fillColor: Colors.white,
+              filled: true, fillColor: AppColors.card,
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: _border)),
+                  borderSide: BorderSide(color: _border)),
               enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: _border)),
+                  borderSide: BorderSide(color: _border)),
             ),
           ),
           const SizedBox(height: 14),
@@ -776,7 +777,7 @@ class _DevicesTabState extends ConsumerState<_DevicesTab> {
               }
 
               return Container(
-                decoration: BoxDecoration(color: Colors.white,
+                decoration: BoxDecoration(color: AppColors.card,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: _border)),
                 child: Column(children: [
@@ -785,7 +786,7 @@ class _DevicesTabState extends ConsumerState<_DevicesTab> {
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     decoration: BoxDecoration(color: _bg,
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(12))),
-                    child: const Row(children: [
+                    child: Row(children: [
                       Expanded(flex: 3, child: Text('Device',
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textGrey))),
                       Expanded(flex: 2, child: Text('Owner',
@@ -798,7 +799,7 @@ class _DevicesTabState extends ConsumerState<_DevicesTab> {
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textGrey))),
                     ]),
                   ),
-                  const Divider(height: 1, color: _border),
+                  Divider(height: 1, color: _border),
                   ...filtered.asMap().entries.map((e) {
                     final d      = e.value;
                     final isLast = e.key == filtered.length - 1;
@@ -807,7 +808,7 @@ class _DevicesTabState extends ConsumerState<_DevicesTab> {
                         device: d,
                         ownerName: ownerMap[_str(d['ownerId'])] ?? '—',
                       ),
-                      if (!isLast) const Divider(height: 1, color: _border),
+                      if (!isLast) Divider(height: 1, color: _border),
                     ]);
                   }),
                 ]),
@@ -828,7 +829,7 @@ void _openDeviceSheet(BuildContext context, Map<String, dynamic> device, String 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.card,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (_) => _DeviceDetailSheet(device: device, ownerName: ownerName),
@@ -855,7 +856,7 @@ class _DeviceCard extends StatelessWidget {
     final st   = _deviceState(device);
 
     return Material(
-      color: Colors.white,
+      color: AppColors.card,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -868,7 +869,7 @@ class _DeviceCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _primary))),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _primary))),
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -887,21 +888,21 @@ class _DeviceCard extends StatelessWidget {
             if (hw.isNotEmpty) ...[
               const SizedBox(height: 2),
               Text(hw, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: _textGrey)),
+                  style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: _textGrey)),
             ],
             const SizedBox(height: 10),
             Row(children: [
-              const Icon(Icons.person_outline, size: 15, color: _textGrey),
+              Icon(Icons.person_outline, size: 15, color: _textGrey),
               const SizedBox(width: 5),
               Flexible(child: Text(ownerName, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: _textGrey))),
+                  style: TextStyle(fontSize: 12, color: _textGrey))),
               const SizedBox(width: 14),
-              const Icon(Icons.place_outlined, size: 15, color: _textGrey),
+              Icon(Icons.place_outlined, size: 15, color: _textGrey),
               const SizedBox(width: 5),
               Flexible(child: Text(loc.isEmpty ? '—' : loc, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: _textGrey))),
+                  style: TextStyle(fontSize: 12, color: _textGrey))),
               const Spacer(),
-              const Icon(Icons.chevron_right, size: 20, color: _textGrey),
+              Icon(Icons.chevron_right, size: 20, color: _textGrey),
             ]),
           ]),
         ),
@@ -928,18 +929,18 @@ class _DeviceRow extends StatelessWidget {
       child: Row(children: [
         Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(name,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textDark),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textDark),
               overflow: TextOverflow.ellipsis),
           if (hw.isNotEmpty)
             Text(hw,
-                style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: _textGrey),
+                style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: _textGrey),
                 overflow: TextOverflow.ellipsis),
         ])),
         Expanded(flex: 2, child: Text(ownerName,
-            style: const TextStyle(fontSize: 12, color: _textGrey),
+            style: TextStyle(fontSize: 12, color: _textGrey),
             overflow: TextOverflow.ellipsis)),
         Expanded(flex: 2, child: Text(loc.isEmpty ? '—' : loc,
-            style: const TextStyle(fontSize: 12, color: _textGrey),
+            style: TextStyle(fontSize: 12, color: _textGrey),
             overflow: TextOverflow.ellipsis)),
         Expanded(flex: 2, child: Row(children: [
           Container(width: 7, height: 7,
@@ -952,7 +953,7 @@ class _DeviceRow extends StatelessWidget {
           onPressed: () => _openDeviceSheet(context, device, ownerName),
           style: OutlinedButton.styleFrom(
             foregroundColor: _primary,
-            side: const BorderSide(color: _primary),
+            side: BorderSide(color: _primary),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             minimumSize: Size.zero,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -993,24 +994,24 @@ class _DeviceDetailSheet extends ConsumerWidget {
           Container(padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                   color: _primary.withValues(alpha: 0.08), shape: BoxShape.circle),
-              child: const Icon(Icons.water_drop_outlined, size: 22, color: _primary)),
+              child: Icon(Icons.water_drop_outlined, size: 22, color: _primary)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(device['deviceName'] as String? ?? 'Device',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _textDark)),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _textDark)),
             if ((device['location'] as String? ?? '').isNotEmpty)
               Row(children: [
-                const Icon(Icons.location_on_outlined, size: 12, color: _textGrey),
+                Icon(Icons.location_on_outlined, size: 12, color: _textGrey),
                 const SizedBox(width: 3),
                 Text(device['location'] as String,
-                    style: const TextStyle(fontSize: 12, color: _textGrey)),
+                    style: TextStyle(fontSize: 12, color: _textGrey)),
               ]),
           ])),
           _StatusPill(online: online, active: active),
         ]),
 
         const SizedBox(height: 16),
-        const Divider(color: _border),
+        Divider(color: _border),
         const SizedBox(height: 12),
 
         // Info rows
@@ -1021,16 +1022,16 @@ class _DeviceDetailSheet extends ConsumerWidget {
 
         // Live status
         const SizedBox(height: 14),
-        const Text('Live Status', style: TextStyle(fontSize: 13,
+        Text('Live Status', style: TextStyle(fontSize: 13,
             fontWeight: FontWeight.w700, color: _textDark)),
         const SizedBox(height: 8),
         statusAsync.when(
           loading: () => const SizedBox(height: 40,
               child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
-          error: (_, _) => const Text('Could not load status',
+          error: (_, _) => Text('Could not load status',
               style: TextStyle(color: _textGrey, fontSize: 12)),
           data: (s) => s == null
-              ? const Text('No data yet', style: TextStyle(color: _textGrey, fontSize: 12))
+              ? Text('No data yet', style: TextStyle(color: _textGrey, fontSize: 12))
               : Row(children: [
                   _MiniInfoTile(label: 'Level',
                       value: s.levelValidity == 'valid'
@@ -1109,7 +1110,7 @@ class _InfoRow extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 5),
     child: Row(children: [
       SizedBox(width: 100, child: Text(label,
-          style: const TextStyle(fontSize: 12, color: _textGrey))),
+          style: TextStyle(fontSize: 12, color: _textGrey))),
       Expanded(child: Text(value,
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textDark,
               fontFamily: mono ? 'monospace' : null),
@@ -1129,7 +1130,7 @@ class _MiniInfoTile extends StatelessWidget {
         color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(8)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: const TextStyle(fontSize: 10, color: _textGrey)),
+      Text(label, style: TextStyle(fontSize: 10, color: _textGrey)),
       const SizedBox(height: 2),
       Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color),
           overflow: TextOverflow.ellipsis),
@@ -1203,9 +1204,9 @@ class _AddDeviceDialogState extends ConsumerState<_AddDeviceDialog> {
             Row(children: [
               Container(padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(color: _primary.withValues(alpha: 0.08), shape: BoxShape.circle),
-                  child: const Icon(Icons.add_circle_outline, color: _primary, size: 20)),
+                  child: Icon(Icons.add_circle_outline, color: _primary, size: 20)),
               const SizedBox(width: 10),
-              const Text('Add New Device', style: TextStyle(fontSize: 17,
+              Text('Add New Device', style: TextStyle(fontSize: 17,
                   fontWeight: FontWeight.w700, color: _textDark)),
               const Spacer(),
               IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(context)),
@@ -1286,7 +1287,7 @@ class _AddDeviceDialogState extends ConsumerState<_AddDeviceDialog> {
     prefixIcon: Icon(icon, size: 18),
     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
     focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: _primary, width: 1.5)),
+        borderSide: BorderSide(color: _primary, width: 1.5)),
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
     filled: true, fillColor: _bg,
   );
@@ -1307,13 +1308,13 @@ class _StatCard extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Flexible(child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textGrey))),
+          Flexible(child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textGrey))),
           Icon(icon, size: 18, color: color),
         ]),
         value.when(
           data: (n) => Text('$n', style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: color)),
           loading: () => const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(strokeWidth: 2)),
-          error: (_, _) => const Text('—', style: TextStyle(fontSize: 28, color: _textGrey)),
+          error: (_, _) => Text('—', style: TextStyle(fontSize: 28, color: _textGrey)),
         ),
       ]),
     );
@@ -1331,7 +1332,7 @@ class _Card extends StatelessWidget {
       decoration: BoxDecoration(color: _cardBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: _border)),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _primary)),
+        Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _primary)),
         const SizedBox(height: 10),
         child,
       ]),
@@ -1393,7 +1394,7 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
               contentPadding: const EdgeInsets.symmetric(vertical: 10),
               border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: _border)),
+                  borderSide: BorderSide(color: _border)),
               filled: true, fillColor: _cardBg,
             ),
             onChanged: (v) => setState(() => _search = v.toLowerCase()),
@@ -1423,7 +1424,7 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
             }).toList();
 
             if (filtered.isEmpty) {
-              return const Center(child: Text('No users found',
+              return Center(child: Text('No users found',
                   style: TextStyle(color: _textGrey)));
             }
 
@@ -1446,7 +1447,7 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
                   onTap: () => showModalBottomSheet(
                     context: context,
                     isScrollControlled: true,
-                    backgroundColor: Colors.white,
+                    backgroundColor: AppColors.card,
                     shape: const RoundedRectangleBorder(
                         borderRadius:
                             BorderRadius.vertical(top: Radius.circular(20))),
@@ -1472,10 +1473,10 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
                     Expanded(child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                      Text(name, style: const TextStyle(fontSize: 13,
+                      Text(name, style: TextStyle(fontSize: 13,
                           fontWeight: FontWeight.w600, color: _textDark),
                           overflow: TextOverflow.ellipsis),
-                      Text(email, style: const TextStyle(fontSize: 11,
+                      Text(email, style: TextStyle(fontSize: 11,
                           color: _textGrey),
                           overflow: TextOverflow.ellipsis),
                     ])),
@@ -1504,7 +1505,7 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: _border)),
                         child: Text('$devCount dev',
-                            style: const TextStyle(fontSize: 10,
+                            style: TextStyle(fontSize: 10,
                                 fontWeight: FontWeight.w600, color: _textGrey)),
                       ),
                     const SizedBox(width: 6),
@@ -1582,7 +1583,7 @@ class _AddUserDialogState extends ConsumerState<_AddUserDialog> {
         child: Form(
           key: _formKey,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Add New User',
+            Text('Add New User',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700,
                     color: _textDark)),
             const SizedBox(height: 20),
@@ -1724,7 +1725,7 @@ class _EditUserDialogState extends ConsumerState<_EditUserDialog> {
         child: Form(
           key: _formKey,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Edit User',
+            Text('Edit User',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700,
                     color: _textDark)),
             const SizedBox(height: 20),
@@ -1819,10 +1820,10 @@ class _UserDetailSheet extends ConsumerWidget {
               Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(name,
-                    style: const TextStyle(fontSize: 16,
+                    style: TextStyle(fontSize: 16,
                         fontWeight: FontWeight.w700, color: _textDark)),
                 Text(email,
-                    style: const TextStyle(fontSize: 12, color: _textGrey)),
+                    style: TextStyle(fontSize: 12, color: _textGrey)),
               ])),
               // Role badge
               Container(
@@ -1931,7 +1932,7 @@ class _DetailRow extends StatelessWidget {
     child: Row(children: [
       Icon(icon, size: 16, color: _textGrey),
       const SizedBox(width: 8),
-      Text('$label: ', style: const TextStyle(fontSize: 13, color: _textGrey)),
+      Text('$label: ', style: TextStyle(fontSize: 13, color: _textGrey)),
       Expanded(child: Text(value,
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
               color: valueColor ?? _textDark),
@@ -1988,7 +1989,7 @@ class _AlertsTabState extends ConsumerState<_AlertsTab> {
                 onChanged: (f) => setState(() => _filter = f)),
           ]),
         ),
-        const Divider(height: 1, color: _border),
+        Divider(height: 1, color: _border),
         Expanded(child: alertsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: Text('$e\n\nNote: a Firestore collection group index on "alerts.createdAt" may be required.',
@@ -2051,7 +2052,7 @@ class _AdminFilterBar extends StatelessWidget {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
-            color: selected == id ? _primary : Colors.white,
+            color: selected == id ? _primary : AppColors.card,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: selected == id ? _primary : _border)),
           child: Text(label, style: TextStyle(fontSize: 12,
@@ -2100,9 +2101,9 @@ class _AdminAlertRow extends StatelessWidget {
           Text(meta.title, style: TextStyle(fontSize: 13,
               fontWeight: FontWeight.w700, color: meta.color)),
           const SizedBox(height: 2),
-          Text(deviceName, style: const TextStyle(fontSize: 11,
+          Text(deviceName, style: TextStyle(fontSize: 11,
               color: _textGrey)),
-          Text(_fmtTime(ts), style: const TextStyle(fontSize: 11,
+          Text(_fmtTime(ts), style: TextStyle(fontSize: 11,
               color: _textGrey)),
         ])),
         // Status pill
@@ -2200,6 +2201,8 @@ class _SettingsTab extends ConsumerWidget {
             children: [
           const PageHeader(title: 'Settings', subtitle: 'App info and your admin account'),
           const SizedBox(height: 20),
+          const AppearanceCard(),
+          const SizedBox(height: 12),
           // ── App info ────────────────────────────────────────────
           _SettingsCard(
             title: 'App Info',
@@ -2245,7 +2248,7 @@ class _SettingsTab extends ConsumerWidget {
             title: 'Required Firestore Indexes',
             icon: Icons.storage_outlined,
             children: [
-              const Text(
+              Text(
                 'Create composite indexes in Firebase Console → Firestore → Indexes.',
                 style: TextStyle(fontSize: 12, color: _textGrey),
               ),
@@ -2257,7 +2260,7 @@ class _SettingsTab extends ConsumerWidget {
                       size: 16, color: _warning),
                   const SizedBox(width: 8),
                   Expanded(child: Text(e.$1,
-                      style: const TextStyle(fontSize: 12, color: _textDark))),
+                      style: TextStyle(fontSize: 12, color: _textDark))),
                 ]),
               )),
             ],
@@ -2310,7 +2313,7 @@ class _SettingsCard extends StatelessWidget {
       Row(children: [
         Icon(icon, size: 15, color: _primary),
         const SizedBox(width: 7),
-        Text(title, style: const TextStyle(fontSize: 13,
+        Text(title, style: TextStyle(fontSize: 13,
             fontWeight: FontWeight.w700, color: _textDark,
             letterSpacing: 0.2)),
       ]),

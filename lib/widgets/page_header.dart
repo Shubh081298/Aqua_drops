@@ -10,7 +10,7 @@ class PageHeader extends StatelessWidget {
   final String? subtitle;
   final Widget? trailing;
 
-  static const muted = Color(0xFF4A5D70);
+  static Color get muted => AppColors.textSecondary;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +27,7 @@ class PageHeader extends StatelessWidget {
           if (subtitle != null) ...[
             const SizedBox(height: 4),
             Text(subtitle!,
-                style: const TextStyle(fontSize: 14, color: muted, height: 1.4)),
+                style: TextStyle(fontSize: 14, color: muted, height: 1.4)),
           ],
         ]),
       ),

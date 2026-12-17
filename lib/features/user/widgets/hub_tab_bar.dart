@@ -30,8 +30,8 @@ class HubTabBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return Container(
       height: _height,
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.card,
         border: Border(top: BorderSide(color: AppColors.divider)),
       ),
       child: ListView(
@@ -125,7 +125,7 @@ class _AddHubTab extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppColors.secondary.withValues(alpha: 0.5)),
         ),
-        child: const Row(mainAxisSize: MainAxisSize.min, children: [
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.add, size: 15, color: AppColors.secondary),
           SizedBox(width: 4),
           Text('Add Hub',

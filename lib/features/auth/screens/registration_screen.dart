@@ -6,10 +6,10 @@ import '../../../app_constants.dart';
 import '../providers/auth_providers.dart';
 
 // ── Design tokens (mirror login_screen) ──────────────────────────────────────
-const _kNavy       = AppColors.primary;    // #102D4A
-const _kBlue       = AppColors.secondary;  // #1677B8
-const _kBg         = AppColors.background; // #F4F7FA
-const _kBorder     = AppColors.border;     // #DCE4EC
+Color get _kNavy       => AppColors.primary;    // #102D4A
+Color get _kBlue       => AppColors.secondary;  // #1677B8
+Color get _kBg         => AppColors.background; // #F4F7FA
+Color get _kBorder     => AppColors.border;     // #DCE4EC
 const _kRadius     = 12.0;
 const _kInputRadius = 10.0;
 
@@ -144,7 +144,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
             'Start monitoring your water levels today.',
             style: TextStyle(
               fontSize: 14,
-              color: Colors.grey[600],
+              color: AppColors.textSecondary,
               height: 1.4,
             ),
           ),
@@ -214,7 +214,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
               icon: Icon(
                 _obscurePass ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                 size: 20,
-                color: Colors.grey[500],
+                color: AppColors.textDisabled,
               ),
               onPressed: () => setState(() => _obscurePass = !_obscurePass),
             ),
@@ -239,7 +239,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
               icon: Icon(
                 _obscureConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                 size: 20,
-                color: Colors.grey[500],
+                color: AppColors.textDisabled,
               ),
               onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
             ),
@@ -294,11 +294,11 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
             children: [
               Text(
                 'Already have an account? ',
-                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               GestureDetector(
                 onTap: () => Navigator.pushReplacementNamed(context, '/login'),
-                child: const Text(
+                child: Text(
                   'Sign In',
                   style: TextStyle(
                     fontSize: 14,
@@ -349,10 +349,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
   Widget _buildLabel(String text) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,
-        color: Color(0xFF374151),
+        color: AppColors.textPrimary,
       ),
     );
   }
@@ -374,20 +374,20 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
       validator: validator,
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(fontSize: 14, color: Colors.grey[400]),
-        prefixIcon: Icon(icon, size: 18, color: Colors.grey[500]),
+        hintStyle: TextStyle(fontSize: 14, color: AppColors.textDisabled),
+        prefixIcon: Icon(icon, size: 18, color: AppColors.textDisabled),
         suffixIcon: suffix,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppColors.card,
         contentPadding: const EdgeInsets.symmetric(
             horizontal: 14, vertical: 14),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(_kInputRadius),
-          borderSide: const BorderSide(color: _kBorder, width: 1.2),
+          borderSide: BorderSide(color: _kBorder, width: 1.2),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(_kInputRadius),
-          borderSide: const BorderSide(color: _kBlue, width: 1.6),
+          borderSide: BorderSide(color: _kBlue, width: 1.6),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(_kInputRadius),
@@ -475,7 +475,7 @@ class _CompactBrandHeader extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Image.asset(AppConstants.logoIcon,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Icon(
+                errorBuilder: (_, __, ___) => Icon(
                     Icons.water_drop_outlined, color: _kNavy, size: 36)),
           ),
           const SizedBox(height: 14),

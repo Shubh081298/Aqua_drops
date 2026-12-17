@@ -102,7 +102,7 @@ class _Body extends StatelessWidget {
             const SizedBox(height: 22),
             Text(title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.3,
@@ -110,7 +110,7 @@ class _Body extends StatelessWidget {
             const SizedBox(height: 10),
             Text(message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 14,
                     height: 1.45,
                     color: AppColors.textSecondary)),
@@ -130,7 +130,7 @@ class _Body extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.w700)),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.border),
+                side: BorderSide(color: AppColors.border),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
                 shape: RoundedRectangleBorder(

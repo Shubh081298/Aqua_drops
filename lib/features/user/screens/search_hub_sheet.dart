@@ -109,8 +109,8 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
       padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
       child: Container(
       height: height,
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(children: [
@@ -119,7 +119,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
           margin: const EdgeInsets.only(top: 12, bottom: 4),
           width: 40, height: 4,
           decoration: BoxDecoration(
-            color: const Color(0xFFDDE3EF),
+            color: AppColors.border,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
@@ -134,11 +134,11 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
                 color: AppColors.primary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.wifi_find_outlined,
+              child: Icon(Icons.wifi_find_outlined,
                   color: AppColors.primary, size: 20),
             ),
             const SizedBox(width: 12),
-            const Expanded(child: Column(
+            Expanded(child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Add Hub',
@@ -146,13 +146,13 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
                         color: AppColors.primary, letterSpacing: -0.4)),
                 SizedBox(height: 2),
                 Text('Enter the device code shown during hub setup',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF4A5D70))),
+                    style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
               ],
             )),
           ]),
         ),
 
-        const Divider(height: 1, color: Color(0xFFEEF2F8)),
+        Divider(height: 1, color: AppColors.divider),
 
         // Help: how to put a new hub on Wi-Fi (hotspot setup)
         const _NewHubHelp(),
@@ -161,7 +161,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Device code',
+            Text('Device code',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
                     color: AppColors.primary)),
             const SizedBox(height: 6),
@@ -171,27 +171,27 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
                 textCapitalization: TextCapitalization.characters,
                 autocorrect: false,
                 maxLength: 7,
-                style: const TextStyle(fontSize: 18, letterSpacing: 4,
+                style: TextStyle(fontSize: 18, letterSpacing: 4,
                     fontFamily: 'monospace', fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary),
                 decoration: InputDecoration(
                   hintText: '7KQ2MX',
-                  hintStyle: const TextStyle(fontSize: 16, letterSpacing: 4,
-                      color: Color(0xFF647586)),
+                  hintStyle: TextStyle(fontSize: 16, letterSpacing: 4,
+                      color: AppColors.textSecondary),
                   counterText: '',
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: AppColors.card,
                   contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14, vertical: 15),
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.border)),
+                      borderSide: BorderSide(color: AppColors.border)),
                   enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.border)),
+                      borderSide: BorderSide(color: AppColors.border)),
                   focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(
+                      borderSide: BorderSide(
                           color: AppColors.secondary, width: 1.5)),
                 ),
                 onSubmitted: (_) => _search(),
@@ -210,8 +210,8 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
               )),
             ]),
             const SizedBox(height: 6),
-            const Text('6 characters, no 0, 1, I, L or O. Shown on the hub\'s setup page.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF4A5D70))),
+            Text('6 characters, no 0, 1, I, L or O. Shown on the hub\'s setup page.',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
           ]),
         ),
 
@@ -223,7 +223,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
 
   Widget _buildBody() {
     if (_loading) {
-      return const Center(child: Column(
+      return Center(child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           CircularProgressIndicator(color: AppColors.primary),
@@ -257,7 +257,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
     }
 
     if (_hubs.isEmpty && !_searched) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.all(32),
         child: Text(
           'Enter the device code above and tap Find.',
@@ -277,15 +277,15 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
               color: AppColors.primary.withValues(alpha: 0.07),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.search_off_rounded,
+            child: Icon(Icons.search_off_rounded,
                 size: 48, color: AppColors.primary),
           ),
           const SizedBox(height: 20),
-          const Text('No hub found',
+          Text('No hub found',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Check the device code, and make sure the hub is powered on '
             'and connected to Wi-Fi.',
             textAlign: TextAlign.center,
@@ -294,12 +294,12 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
           const SizedBox(height: 24),
           OutlinedButton.icon(
             onPressed: _search,
-            icon: const Icon(Icons.refresh, color: AppColors.primary),
-            label: const Text('Try again',
+            icon: Icon(Icons.refresh, color: AppColors.primary),
+            label: Text('Try again',
                 style: TextStyle(color: AppColors.primary,
                     fontWeight: FontWeight.w600)),
             style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: AppColors.primary),
+              side: BorderSide(color: AppColors.primary),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10)),
             ),
@@ -350,7 +350,7 @@ class _HubTile extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
         boxShadow: const [
@@ -374,7 +374,7 @@ class _HubTile extends StatelessWidget {
                   color: AppColors.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.router_outlined,
+                child: Icon(Icons.router_outlined,
                     color: AppColors.primary, size: 24),
               ),
               const SizedBox(width: 14),
@@ -384,7 +384,7 @@ class _HubTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(children: [
-                    const Text('Aqua Drops Hub',
+                    Text('Aqua Drops Hub',
                         style: TextStyle(fontSize: 15,
                             fontWeight: FontWeight.w800,
                             color: AppColors.primary)),
@@ -404,31 +404,31 @@ class _HubTile extends StatelessWidget {
                   ]),
                   const SizedBox(height: 4),
                   Text(hwId,
-                      style: const TextStyle(fontSize: 11,
+                      style: TextStyle(fontSize: 11,
                           color: AppColors.textSecondary,
                           fontFamily: 'monospace')),
                   const SizedBox(height: 2),
                   Row(children: [
-                    const Icon(Icons.access_time_rounded,
+                    Icon(Icons.access_time_rounded,
                         size: 11, color: AppColors.textSecondary),
                     const SizedBox(width: 3),
                     Text(lastSeen,
-                        style: const TextStyle(fontSize: 11,
+                        style: TextStyle(fontSize: 11,
                             color: AppColors.textSecondary)),
                     if (ip.isNotEmpty) ...[
                       const SizedBox(width: 10),
-                      const Icon(Icons.wifi_rounded,
+                      Icon(Icons.wifi_rounded,
                           size: 11, color: AppColors.textSecondary),
                       const SizedBox(width: 3),
                       Text(ip,
-                          style: const TextStyle(fontSize: 11,
+                          style: TextStyle(fontSize: 11,
                               color: AppColors.textSecondary,
                               fontFamily: 'monospace')),
                     ],
                     if (fw.isNotEmpty) ...[
                       const SizedBox(width: 10),
                       Text('v$fw',
-                          style: const TextStyle(fontSize: 10,
+                          style: TextStyle(fontSize: 10,
                               color: AppColors.textSecondary)),
                     ],
                   ]),
@@ -537,7 +537,7 @@ class _ClaimDialogState extends State<_ClaimDialog> {
 
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text('Claim this hub',
+      title: Text('Claim this hub',
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20,
               color: AppColors.primary, letterSpacing: -0.3)),
       content: SizedBox(width: 340, child: Form(key: _formKey, child: Column(
@@ -547,17 +547,17 @@ class _ClaimDialogState extends State<_ClaimDialog> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFF4F7FA),
+              color: AppColors.cardSubtle,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: AppColors.border),
             ),
             child: Row(children: [
-              const Icon(Icons.memory_outlined,
+              Icon(Icons.memory_outlined,
                   size: 14, color: AppColors.textSecondary),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(hwId,
-                    style: const TextStyle(fontSize: 11,
+                    style: TextStyle(fontSize: 11,
                         fontFamily: 'monospace',
                         color: AppColors.textSecondary),
                     overflow: TextOverflow.ellipsis),
@@ -570,7 +570,7 @@ class _ClaimDialogState extends State<_ClaimDialog> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFEBEB),
+                color: AppColors.tintRed,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: AppColors.critical),
               ),
@@ -631,19 +631,19 @@ class _ClaimDialogState extends State<_ClaimDialog> {
   InputDecoration _inputDecor(String label, IconData icon, {String? hint}) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
-      borderSide: const BorderSide(color: AppColors.border),
+      borderSide: BorderSide(color: AppColors.border),
     );
     return InputDecoration(
       labelText: label,
       hintText: hint,
       prefixIcon: Icon(icon, size: 18),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppColors.card,
       border: border,
       enabledBorder: border,
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        borderSide: BorderSide(color: AppColors.primary, width: 1.5),
       ),
     );
   }
@@ -673,7 +673,7 @@ class _NewHubHelp extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF4F7FA),
+        color: AppColors.cardSubtle,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.border),
       ),
@@ -682,13 +682,13 @@ class _NewHubHelp extends StatelessWidget {
       child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(horizontal: 14),
         childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-        leading: const Icon(Icons.help_outline_rounded,
+        leading: Icon(Icons.help_outline_rounded,
             color: AppColors.primary, size: 20),
-        title: const Text('Set up a new hub',
+        title: Text('Set up a new hub',
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800,
                 color: AppColors.primary)),
-        subtitle: const Text('New hub? Connect it to Wi-Fi first',
-            style: TextStyle(fontSize: 12, color: Color(0xFF4A5D70))),
+        subtitle: Text('New hub? Connect it to Wi-Fi first',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
         children: [
           for (var i = 0; i < _steps.length; i++)
             Padding(
@@ -698,15 +698,15 @@ class _NewHubHelp extends StatelessWidget {
                   width: 22, height: 22,
                   margin: const EdgeInsets.only(right: 10, top: 1),
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                       color: AppColors.primary, shape: BoxShape.circle),
                   child: Text('${i + 1}',
                       style: const TextStyle(fontSize: 11,
                           fontWeight: FontWeight.w800, color: Colors.white)),
                 ),
                 Expanded(child: Text(_steps[i],
-                    style: const TextStyle(fontSize: 13, height: 1.45,
-                        color: Color(0xFF334155)))),
+                    style: TextStyle(fontSize: 13, height: 1.45,
+                        color: AppColors.textPrimary))),
               ]),
             ),
         ],
