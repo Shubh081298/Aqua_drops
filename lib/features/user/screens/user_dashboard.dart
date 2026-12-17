@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,10 +73,15 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
   late final Animation<double>   _fillAnim;
   late final AnimationController _waveCtrl;
   late final AnimationController _flowCtrl;
+  Timer? _freshTimer;
 
   @override
   void initState() {
     super.initState();
+    // Re-evaluate "online" (45 s heartbeat rule) even when no new data arrives.
+    _freshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (mounted) setState(() {});
+    });
     _fillCtrl = AnimationController(vsync: this,
         duration: const Duration(milliseconds: 1600));
     _fillAnim = CurvedAnimation(parent: _fillCtrl, curve: Curves.easeOut);
@@ -87,6 +94,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
 
   @override
   void dispose() {
+    _freshTimer?.cancel();
     _fillCtrl.dispose(); _waveCtrl.dispose(); _flowCtrl.dispose();
     super.dispose();
   }
@@ -1359,7 +1367,10 @@ class _MotorCard extends StatelessWidget {
       ),
 
       const SizedBox(height: 12),
-      _CtGauge(amps: amps, confirmed: confirmed),
+      if (status.motorPhases == 3 && status.ctAmps.length >= 3)
+        _CtPhaseGauges(amps: status.ctAmps, confirmed: confirmed)
+      else
+        _CtGauge(amps: amps, confirmed: confirmed),
 
       if (status.motorRunningSince != null &&
           (state == AppConstants.motorRunning ||
@@ -1433,6 +1444,57 @@ class _MotorCard extends StatelessWidget {
   String _dur(Duration d) {
     final m = d.inMinutes; final s = d.inSeconds % 60;
     return m == 0 ? '${s}s' : '${m}m ${s}s';
+  }
+}
+
+// ── 3-phase CT gauges (L1 / L2 / L3) ──────────────────────────────────────────
+class _CtPhaseGauges extends StatelessWidget {
+  const _CtPhaseGauges({required this.amps, required this.confirmed});
+  final List<double> amps;
+  final bool         confirmed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Row(children: const [
+          Icon(Icons.bolt, size: 13, color: AppColors.textSecondary),
+          SizedBox(width: 4),
+          Text('Motor Current · 3-phase',
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+        ]),
+        Text(confirmed ? '✓ Running' : 'Below threshold',
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                color: confirmed ? AppColors.success : AppColors.textSecondary)),
+      ]),
+      const SizedBox(height: 8),
+      for (var i = 0; i < 3; i++) ...[
+        _phaseRow('L${i + 1}', amps[i]),
+        if (i < 2) const SizedBox(height: 7),
+      ],
+    ]);
+  }
+
+  Widget _phaseRow(String label, double a) {
+    final color = AppColors.forCurrent(a);
+    final pct   = (a / AppConstants.ctDisplayMaxAmps).clamp(0.0, 1.0);
+    return Row(children: [
+      SizedBox(width: 24, child: Text(label,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
+              color: AppColors.primary))),
+      Expanded(child: ClipRRect(
+        borderRadius: BorderRadius.circular(5),
+        child: LinearProgressIndicator(
+          value: pct, minHeight: 9,
+          backgroundColor: AppColors.border,
+          valueColor: AlwaysStoppedAnimation<Color>(color)),
+      )),
+      const SizedBox(width: 10),
+      SizedBox(width: 52, child: Text('${a.toStringAsFixed(1)} A',
+          textAlign: TextAlign.right,
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
+              color: color))),
+    ]);
   }
 }
 
@@ -1625,6 +1687,192 @@ class _CooldownTextState extends State<_CooldownText> {
   }
 }
 
+// ── Tank node: scan + pair ────────────────────────────────────────────────────
+class _NodeCard extends ConsumerStatefulWidget {
+  const _NodeCard({required this.deviceId});
+  final String deviceId;
+  @override
+  ConsumerState<_NodeCard> createState() => _NodeCardState();
+}
+
+class _NodeCardState extends ConsumerState<_NodeCard> {
+  bool    _busy = false;
+  String? _pairingId;
+
+  CollectionReference<Map<String, dynamic>> get _cmds => FirebaseFirestore
+      .instance.collection(AppConstants.colDevices)
+      .doc(widget.deviceId).collection(AppConstants.colCommands);
+
+  void _toast(String m, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(m), behavior: SnackBarBehavior.floating,
+        backgroundColor: error ? AppColors.critical : AppColors.primary));
+  }
+
+  /// Sends a command and waits (max 20 s) for the hub's answer.
+  Future<void> _run(String type, {String? nodeId}) async {
+    setState(() { _busy = true; _pairingId = nodeId; });
+    try {
+      final ref = await _cmds.add({
+        'commandType': type,
+        if (nodeId != null) 'nodeId': nodeId,
+        'requestedBy': FirebaseAuth.instance.currentUser?.uid ?? 'unknown',
+        'status':      AppConstants.cmdPending,
+        'createdAt':   FieldValue.serverTimestamp(),
+        'expiresAt':   Timestamp.fromDate(DateTime.now().add(
+            const Duration(minutes: AppConstants.commandExpiryMin))),
+      });
+      final done = await ref.snapshots()
+          .firstWhere((d) => (d.data()?['status'] ?? 'pending') != 'pending')
+          .timeout(const Duration(seconds: 20));
+      final ok  = done.data()?['status'] == AppConstants.cmdSucceeded;
+      final msg = (done.data()?['resultMessage'] as String?) ?? '';
+      if (type == AppConstants.cmdScanStart) {
+        _toast(ok ? 'Scanning for tank nodes…'
+                  : 'Scan failed${msg.isEmpty ? '' : ': $msg'}', error: !ok);
+      } else {
+        _toast(ok ? 'Node paired'
+                  : 'Pairing failed${msg.isEmpty ? '' : ': $msg'}', error: !ok);
+      }
+    } on TimeoutException {
+      _toast('The hub did not answer. Is it online?', error: true);
+    } catch (e) {
+      _toast('Could not send: $e', error: true);
+    } finally {
+      if (mounted) setState(() { _busy = false; _pairingId = null; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status  = ref.watch(deviceStatusProvider(widget.deviceId)).valueOrNull;
+    final online  = status?.isOnline ?? false;
+    final scanning = status?.scanActive ?? false;
+    final paired   = status?.nodePaired;
+
+    return _SaasCard(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: const [
+        Icon(Icons.sensors_outlined, size: 14, color: AppColors.textSecondary),
+        SizedBox(width: 6),
+        Text('TANK NODE', style: TextStyle(fontSize: 11,
+            fontWeight: FontWeight.w700, color: AppColors.textSecondary,
+            letterSpacing: 1.0)),
+      ]),
+      const SizedBox(height: 10),
+      const Divider(height: 1, color: AppColors.border),
+      const SizedBox(height: 12),
+      Row(children: [
+        Icon(paired == true ? Icons.check_circle : Icons.radio_button_unchecked,
+            size: 18,
+            color: paired == true ? AppColors.success : AppColors.textSecondary),
+        const SizedBox(width: 8),
+        Expanded(child: Text(
+            paired == true
+                ? 'Tank node paired'
+                  '${status?.rssi != null ? ' · ${status!.rssi} dBm' : ''}'
+                : paired == false ? 'No tank node paired yet'
+                : 'Node status unknown',
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary))),
+      ]),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          side: const BorderSide(color: AppColors.border),
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10))),
+        onPressed: (!online || _busy || scanning)
+            ? null : () => _run(AppConstants.cmdScanStart),
+        icon: const Icon(Icons.radar_outlined, size: 18),
+        label: Text(paired == true ? 'Scan for a new node' : 'Scan for nodes',
+            style: const TextStyle(fontWeight: FontWeight.w700)),
+      ),
+      if (!online) ...[
+        const SizedBox(height: 6),
+        const Text('The hub must be online to scan.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+      ],
+      if (scanning) ...[
+        const SizedBox(height: 10),
+        const LinearProgressIndicator(minHeight: 4,
+            color: AppColors.secondary, backgroundColor: AppColors.border),
+        const SizedBox(height: 6),
+        const Text('Scanning (about 30 s). Power on the tank node now.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+      ],
+      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection(AppConstants.colDevices).doc(widget.deviceId)
+            .collection('discovery').snapshots(),
+        builder: (context, snap) {
+          final cutoff = DateTime.now().subtract(const Duration(minutes: 10));
+          final docs = (snap.data?.docs ?? []).where((d) {
+            final t = (d.data()['seenAt'] as Timestamp?)?.toDate();
+            return t != null && t.isAfter(cutoff);
+          }).toList()
+            ..sort((a, b) => ((b.data()['rssi'] as num?) ?? -200)
+                .compareTo((a.data()['rssi'] as num?) ?? -200));
+          if (docs.isEmpty) return const SizedBox.shrink();
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+            const SizedBox(height: 14),
+            const Text('Nodes found',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
+                    color: AppColors.primary)),
+            const SizedBox(height: 8),
+            for (final d in docs) _foundTile(d.data()),
+          ]);
+        },
+      ),
+    ]));
+  }
+
+  Widget _foundTile(Map<String, dynamic> n) {
+    final id   = (n['nodeId'] as String?) ?? '';
+    final rssi = (n['rssi'] as num?)?.toInt();
+    final busyHere = _busy && _pairingId == id;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.border)),
+      child: Row(children: [
+        const Icon(Icons.memory_outlined, size: 20, color: AppColors.primary),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+          Text('Node $id', style: const TextStyle(fontSize: 14,
+              fontWeight: FontWeight.w800, color: AppColors.textPrimary,
+              fontFamily: 'monospace')),
+          Text(rssi == null ? 'Signal unknown' : 'Signal $rssi dBm',
+              style: const TextStyle(fontSize: 12,
+                  color: AppColors.textSecondary)),
+        ])),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10))),
+          onPressed: (_busy || id.isEmpty)
+              ? null : () => _run(AppConstants.cmdPairNode, nodeId: id),
+          child: busyHere
+              ? const SizedBox(width: 16, height: 16,
+                  child: CircularProgressIndicator(
+                      color: Colors.white, strokeWidth: 2))
+              : const Text('Pair', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
+      ]),
+    );
+  }
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // SHARED COMPONENTS
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -1757,6 +2005,7 @@ class _DeviceSettingsEditorState
   late String _mode;
   late bool   _motorEnabled;
   late int    _cooldown;
+  late int    _motorPhases;   // 1 or 3
 
   // Source
   late String _sourceType;
@@ -1818,6 +2067,7 @@ class _DeviceSettingsEditorState
     _mode             = c.operatingMode;
     _motorEnabled     = c.motorEnabled;
     _cooldown         = c.cooldownMinutes;
+    _motorPhases      = c.motorPhases;
     _sourceType       = c.sourceType;
     _levelPercentages = List<int>.from(c.levelPercentages);
     _motorOnIdx          = _closestIdx(_levelPercentages, c.minLevelPercent);
@@ -1912,6 +2162,11 @@ class _DeviceSettingsEditorState
         alertMotorOverloadAmps: double.tryParse(_alertAmpsCtrl.text) ?? _alertOverloadAmps,
         alertOfflineMinutes:    int.tryParse(_alertOfflineCtrl.text) ?? _alertOfflineMin,
       );
+      // Motor type (1 or 3 CTs) — saved next to the other settings.
+      await FirebaseFirestore.instance
+          .collection(AppConstants.colDevices).doc(widget.deviceId)
+          .collection(AppConstants.colConfig).doc(AppConstants.docSettings)
+          .set({'motorPhases': _motorPhases}, SetOptions(merge: true));
       if (mounted) setState(() { _saving = false; _saved = true; });
       await Future.delayed(const Duration(seconds: 2));
       if (mounted) setState(() => _saved = false);
@@ -1966,6 +2221,16 @@ class _DeviceSettingsEditorState
           _motorSection(),
           const SizedBox(height: 12),
         ],
+
+        // ── 6b. Motor type (1 / 3 phase) ──────────────────────────
+        if (_mode != AppConstants.modeStatusOnly) ...[
+          _motorTypeSection(),
+          const SizedBox(height: 12),
+        ],
+
+        // ── 6c. Tank node (scan + pair) ───────────────────────────
+        _NodeCard(deviceId: widget.deviceId),
+        const SizedBox(height: 12),
 
         // ── 7. Alert rules ────────────────────────────────────────
         _alertRulesSection(),
@@ -2475,6 +2740,51 @@ class _DeviceSettingsEditorState
         onChanged: (v) => setState(() => _cooldown = v.toInt()),
       ),
     ],
+  ]));
+
+  // ── Motor type ────────────────────────────────────────────────────────────
+  Widget _motorTypeSection() => _SaasCard(child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _secHeader(Icons.settings_input_component_outlined, 'MOTOR TYPE'),
+    const SizedBox(height: 10),
+    const Divider(height: 1, color: AppColors.border),
+    const SizedBox(height: 12),
+    Row(children: [
+      for (final p in const [1, 3]) ...[
+        Expanded(child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => setState(() => _motorPhases = p),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+            decoration: BoxDecoration(
+              color: _motorPhases == p ? AppColors.primary : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _motorPhases == p
+                  ? AppColors.primary : AppColors.border)),
+            child: Column(children: [
+              Text(p == 1 ? 'Single phase' : 'Three phase',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800,
+                      color: _motorPhases == p
+                          ? Colors.white : AppColors.primary)),
+              const SizedBox(height: 2),
+              Text(p == 1 ? '1 CT sensor' : '3 CT sensors',
+                  style: TextStyle(fontSize: 12,
+                      color: _motorPhases == p
+                          ? Colors.white70 : AppColors.textSecondary)),
+            ]),
+          ),
+        )),
+        if (p == 1) const SizedBox(width: 10),
+      ],
+    ]),
+    const SizedBox(height: 10),
+    Text(_motorPhases == 1
+        ? 'Motor current is read from CT 1 only.'
+        : 'Clamp one CT on each phase (L1, L2, L3). The app shows all three '
+          'currents and the motor stops on phase loss or imbalance.',
+        style: const TextStyle(fontSize: 12, height: 1.4,
+            color: AppColors.textSecondary)),
+    const SizedBox(height: 4),
   ]));
 
   // ── Alert rules ───────────────────────────────────────────────────────────

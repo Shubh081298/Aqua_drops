@@ -19,6 +19,10 @@ class DeviceStatusModel {
     this.motorStateSince,
     this.cooldownSeconds,
     this.faultReason,
+    this.motorPhases = 1,
+    this.ctAmps      = const [],
+    this.scanActive  = false,
+    this.nodePaired,
   });
 
   final int     waterLevelPercent;
@@ -32,6 +36,11 @@ class DeviceStatusModel {
   final DateTime? motorStateSince;
   final int?      cooldownSeconds;
   final String?   faultReason;
+  /// 1 or 3 (owner's motor type). ctAmps has one value per phase.
+  final int          motorPhases;
+  final List<double> ctAmps;
+  final bool         scanActive;
+  final bool?        nodePaired;
   final DateTime? motorRunningSince;
   final double?   motorCurrentAmps;
   final bool      motorConfirmedRunning;
@@ -40,7 +49,11 @@ class DeviceStatusModel {
   final int       ugTankLevelPercent;
   final String    ugTankLevelValidity;
 
-  bool get isOnline => hubStatus == 'online';
+  /// Online = hub says so AND it wrote a heartbeat in the last 45 s.
+  bool get isOnline =>
+      hubStatus == 'online' &&
+      lastSeenAt != null &&
+      DateTime.now().difference(lastSeenAt!) <= const Duration(seconds: 45);
 
   bool get isStale {
     if (lastSeenAt == null) return true;
@@ -82,6 +95,11 @@ class DeviceStatusModel {
           ? (d['motorStateSince'] as Timestamp).toDate() : null,
       cooldownSeconds:      (d['cooldownSeconds']       as num?)?.toInt(),
       faultReason:          d['faultReason']            as String?,
+      motorPhases:          ((d['motorPhases'] as num?)?.toInt() ?? 1) == 3 ? 3 : 1,
+      ctAmps:               ((d['ctAmps'] as List?) ?? const [])
+          .map((e) => (e as num).toDouble()).toList(),
+      scanActive:           d['scanActive']             as bool?   ?? false,
+      nodePaired:           d['nodePaired']             as bool?,
     );
   }
 }
