@@ -377,6 +377,11 @@ void levelRules(unsigned long now) {
 }
 
 void controlTick(unsigned long now) {
+  if (gs.scanUntil && now >= gs.scanUntil) {     // scan over → push scanActive=false at once
+    gs.scanUntil = 0;
+    gs.statusDirty = true;
+    Serial.println(F("[LoRa] Discovery scan ended"));
+  }
   updateLevel(now);
   motorProtect(now);
   levelRules(now);
