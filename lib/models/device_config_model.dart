@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../app_constants.dart';
+import 'level_stage.dart';
 
 class DeviceConfigModel {
   const DeviceConfigModel({
@@ -44,6 +45,12 @@ class DeviceConfigModel {
 
   /// UG tank has exactly 3 float sensors (wired to the hub).
   static const List<int> defaultUgLevels = [20, 50, 100];
+
+  /// OHT stage from status.waterLevelPercent (by float, see level_stage.dart).
+  LevelStage ohtStage(int percent) => levelStageFor(percent, levelPercentages);
+
+  /// UG tank stage from status.ugTankLevelPercent (3 floats).
+  LevelStage ugStage(int percent) => levelStageFor(percent, ugLevelPercentages);
 
   bool get isAuto       => operatingMode == AppConstants.modeAuto;
   bool get isManual     => operatingMode == AppConstants.modeManual;
