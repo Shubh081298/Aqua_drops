@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../app_colors.dart';
+import '../../../models/level_stage.dart';
 import 'flow_art.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -65,8 +66,10 @@ class TankArtView extends StatelessWidget {
     this.showPipe = true,        // feed pipe + stream (OHT only)
     this.showLid = true,         // status-sensor lid + label (OHT only)
     this.levelFontSize = 76,
+    this.levelColor,
   });
 
+  final Color?    levelColor;   // stage colour; falls back to the % colour
   final bool      showPipe;
   final bool      showLid;
   final double    levelFontSize;
@@ -109,6 +112,7 @@ class TankArtView extends StatelessWidget {
                     wave: wavePhase,
                     flow: flowPhase,
                     bubbles: inletFlowing,
+                    color: levelColor ?? AppColors.forLevel(levelPercent),
                   ),
                 ),
               ),
@@ -160,7 +164,9 @@ class _WaterPainter extends CustomPainter {
     required this.wave,
     required this.flow,
     required this.bubbles,
+    required this.color,
   });
+  final Color  color;
   final int    level;
   final double fraction;
   final double wave;
@@ -174,8 +180,6 @@ class _WaterPainter extends CustomPainter {
 
     final top    = _wb - _wh * fraction;
     final bottom = _wb + _bottomRy + 4;
-    final color  = AppColors.forLevel(level);
-
     canvas.save();
     canvas.clipPath(_waterClip());
 
@@ -529,6 +533,8 @@ class WaterSystemScene extends StatelessWidget {
     this.ugLevel = 0,
     this.ugValid = false,
     this.ugLevels = const [20, 50, 100],
+    this.levelColor,
+    this.ugColor,
     this.animValue = 1.0,
     this.wavePhase = 0.0,
     this.flowPhase = 0.0,
@@ -549,6 +555,8 @@ class WaterSystemScene extends StatelessWidget {
   final int       ugLevel;
   final bool      ugValid;
   final List<int> ugLevels;          // UG float steps (3 floats)
+  final Color?    levelColor;        // OHT water colour (stage based)
+  final Color?    ugColor;           // UG water colour (stage based)
   final double    animValue;
   final double    wavePhase;
   final double    flowPhase;
@@ -592,6 +600,7 @@ class WaterSystemScene extends StatelessWidget {
                 motorOnPercent:  motorOnPercent,
                 motorOffPercent: motorOffPercent,
                 showTicks:       false,
+                levelColor:      levelColor,
               ),
             ),
             // UG tank: same artwork, smaller, no pipe / lid
@@ -611,6 +620,7 @@ class WaterSystemScene extends StatelessWidget {
                   showPipe:      false,
                   showLid:       false,
                   levelFontSize: 120,
+                  levelColor:    ugColor,
                 ),
               ),
             // continuous pipe work
@@ -874,6 +884,7 @@ class _RulerPainter extends CustomPainter {
     canvas.scale(k, k);
     final u = 1 / (s * k);                 // one logical pixel in art units
     final x = rx;
+    final fillColor = AppColors.forStage(levelStageFor(level, levels));
     final surfaceY = _wb - _wh * fraction;
 
     // track + filled part
@@ -885,7 +896,7 @@ class _RulerPainter extends CustomPainter {
     if (fraction > 0) {
       canvas.drawLine(Offset(x, surfaceY), Offset(x, _wb),
           Paint()
-            ..color = AppColors.forLevel(level)
+            ..color = fillColor
             ..strokeWidth = 4 * u
             ..strokeCap = StrokeCap.round);
     }
@@ -897,7 +908,9 @@ class _RulerPainter extends CustomPainter {
       final reached = valid && level >= p;
       canvas.drawLine(Offset(x - 5 * u, y), Offset(x + 5 * u, y),
           Paint()
-            ..color = reached ? AppColors.forLevel(p) : const Color(0xFF9AA8B6)
+            ..color = reached
+                ? AppColors.forStage(levelStageFor(p, levels))
+                : const Color(0xFF9AA8B6)
             ..strokeWidth = 2 * u);
       final tp = TextPainter(
         text: TextSpan(
@@ -921,7 +934,7 @@ class _RulerPainter extends CustomPainter {
           Offset(x, surfaceY),
           5.5 * u,
           Paint()
-            ..color = AppColors.forLevel(level)
+            ..color = fillColor
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2.2 * u);
     }

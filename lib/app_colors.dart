@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'models/level_stage.dart';
 
 /// Central color palette — Aqua Drops / Water Level Monitor
 abstract final class AppColors {
@@ -29,7 +30,7 @@ abstract final class AppColors {
   static const Color divider       = Color(0xFFEEF2F7);
 
   // ── Water Level — per step ─────────────────────────────────────
-  static const Color levelEmpty    = Color(0xFFE3EAF2); // grey
+  static const Color levelEmpty    = Color(0xFFDC4545); // red — same as Low
   static const Color levelLow      = Color(0xFFDC4545); // red
   static const Color levelHalf     = Color(0xFFF2A900); // amber
   static const Color levelGood     = Color(0xFF29B6F6); // water blue
@@ -46,6 +47,14 @@ abstract final class AppColors {
   // ── Inlet ──────────────────────────────────────────────────────
   static const Color inletFlowing  = Color(0xFF29B6F6);
   static const Color inletNoFlow   = Color(0xFFB0BAC9);
+
+  /// Colour for a float-based level stage (Empty and Low are both red).
+  static Color forStage(LevelStage s) => switch (s) {
+    LevelStage.empty || LevelStage.low => levelLow,
+    LevelStage.half                    => levelHalf,
+    LevelStage.high                    => levelGood,
+    LevelStage.full                    => levelFull,
+  };
 
   /// Water level fill color for a given discrete percent.
   static Color forLevel(int percent) => switch (percent) {

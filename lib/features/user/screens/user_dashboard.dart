@@ -11,6 +11,7 @@ import '../widgets/tank_art_view.dart';
 import '../widgets/flow_art.dart';
 import '../../../models/device_status_model.dart';
 import '../../../models/device_config_model.dart';
+import '../../../models/level_stage.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import 'history_screen.dart';
@@ -499,7 +500,15 @@ class _WaterSystemPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final level      = status.waterLevelPercent;
     final isValid    = status.levelValidity == AppConstants.levelValid;
-    final levelColor = AppColors.forLevel(level);
+    // Stage (Empty/Low/Half/High/Full) is decided by which float is wet.
+    final stage      = isValid ? config?.ohtStage(level) : null;
+    final levelColor = !isValid
+        ? AppColors.textDisabled
+        : stage != null ? AppColors.forStage(stage) : AppColors.forLevel(level);
+    final ugValid    = status.ugTankLevelValidity == AppConstants.levelValid;
+    final ugStage    = ugValid
+        ? config?.ugStage(status.ugTankLevelPercent) : null;
+    final ugColor    = ugStage != null ? AppColors.forStage(ugStage) : null;
     final volume     = config != null && isValid ? config!.volumeAtPercent(level) : null;
     final capacity   = config?.tankCapacityLitres;
     final src        = _srcDef(config?.sourceType ?? 'open_well');
@@ -569,6 +578,10 @@ class _WaterSystemPanel extends StatelessWidget {
                         color: AppColors.textSecondary)),
               ]),
             ],
+            if (stage != null) ...[
+              const SizedBox(width: 12),
+              _StagePill(label: stage.label, color: levelColor),
+            ],
           ]),
 
           if (!isOnline) ...[
@@ -598,6 +611,8 @@ class _WaterSystemPanel extends StatelessWidget {
                 confirmedRunning: isRunning,
                 sourceType:       src.id,
                 ugEnabled:        config?.ugTankEnabled == true,
+                levelColor:       isValid ? levelColor : null,
+                ugColor:          ugColor,
                 ugLevels:         config?.ugLevelPercentages ??
                     DeviceConfigModel.defaultUgLevels,
                 ugLevel:          status.ugTankLevelPercent,
@@ -640,7 +655,7 @@ class _WaterSystemPanel extends StatelessWidget {
                   if (config?.ugTankEnabled == true &&
                       src.id != 'ug_tank') ...[
                     const SizedBox(height: 5),
-                    _UgLevelChip(status: status),
+                    _UgLevelChip(status: status, stage: ugStage),
                   ],
                 ]),
               ),
@@ -688,7 +703,9 @@ class _UgTankCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final level    = status.ugTankLevelPercent;
     final isValid  = status.ugTankLevelValidity == AppConstants.levelValid;
-    final levelColor = AppColors.forLevel(level);
+    final stage    = isValid ? config.ugStage(level) : null;
+    final levelColor = stage != null
+        ? AppColors.forStage(stage) : AppColors.textDisabled;
     final volume   = isValid && config.ugTankCapacityLitres > 0
         ? (config.ugTankCapacityLitres * level / 100).round() : null;
 
@@ -750,7 +767,7 @@ class _UgTankCard extends StatelessWidget {
           decoration: BoxDecoration(
               color: levelColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8)),
-          child: Text(_levelLabel(level),
+          child: Text(stage?.label ?? '—',
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                   color: levelColor)),
         ),
@@ -772,14 +789,26 @@ class _UgTankCard extends StatelessWidget {
     ]));
   }
 
-  String _levelLabel(int pct) => switch (pct) {
-    0        => 'Empty',
-    <= 25    => 'Low',
-    <= 50    => 'Half',
-    <= 75    => 'Good',
-    <= 99    => 'High',
-    _        => 'Full',
-  };
+}
+
+/// Small coloured pill with the tank's stage label (Empty, Low, Half, …).
+class _StagePill extends StatelessWidget {
+  const _StagePill({required this.label, required this.color});
+  final String label;
+  final Color  color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
+        ),
+        child: Text(label,
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
+                color: color)),
+      );
 }
 
 // ── UG tank info beside the UG tank in the scene ─────────────────────────────
@@ -793,7 +822,9 @@ class _UgSceneInfo extends StatelessWidget {
     final valid = status.ugTankLevelValidity == AppConstants.levelValid;
     final fault = status.ugTankLevelValidity == 'fault';
     final level = status.ugTankLevelPercent;
-    final color = valid ? AppColors.forLevel(level) : AppColors.textDisabled;
+    final stage = valid ? config.ugStage(level) : null;
+    final color = stage != null
+        ? AppColors.forStage(stage) : AppColors.textDisabled;
     final cap   = config.ugTankCapacityLitres;
     final vol   = valid && cap > 0 ? (cap * level / 100).round() : null;
     return Column(crossAxisAlignment: CrossAxisAlignment.end,
@@ -804,6 +835,10 @@ class _UgSceneInfo extends StatelessWidget {
       Text(valid ? '$level%' : '—', textAlign: TextAlign.right,
           style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900,
               color: color, height: 1.1, letterSpacing: -1)),
+      if (stage != null)
+        Text(stage.label, textAlign: TextAlign.right,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800,
+                color: color)),
       if (vol != null) ...[
         Text('${_fmtVol(vol)} L', style: TextStyle(fontSize: 11,
             fontWeight: FontWeight.w700, color: color.withValues(alpha: 0.85))),
@@ -828,14 +863,17 @@ class _UgSceneInfo extends StatelessWidget {
 
 // ── UG level chip shown in source node ───────────────────────────────────────
 class _UgLevelChip extends StatelessWidget {
-  const _UgLevelChip({required this.status});
+  const _UgLevelChip({required this.status, this.stage});
   final DeviceStatusModel status;
+  final LevelStage?       stage;
 
   @override
   Widget build(BuildContext context) {
     final ugValid = status.ugTankLevelValidity == AppConstants.levelValid;
     final ugLevel = status.ugTankLevelPercent;
-    final color = ugValid ? AppColors.forLevel(ugLevel) : AppColors.textDisabled;
+    final color = !ugValid
+        ? AppColors.textDisabled
+        : stage != null ? AppColors.forStage(stage!) : AppColors.forLevel(ugLevel);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -846,7 +884,8 @@ class _UgLevelChip extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.storage, size: 10, color: color),
         const SizedBox(width: 3),
-        Text(ugValid ? '$ugLevel%' : '—',
+        Text(!ugValid ? '—'
+                : stage != null ? '${stage!.label} · $ugLevel%' : '$ugLevel%',
             style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                 color: color)),
       ]),

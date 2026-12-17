@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/user_device_provider.dart';
 import '../../../models/device_model.dart';
 import '../../../models/device_status_model.dart';
+import '../../../models/level_stage.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import '../../auth/repositories/auth_repository.dart';
@@ -329,7 +330,12 @@ class _DeviceCard extends ConsumerWidget {
               if (status == null) return const _WaitingChip();
               final pct   = status.waterLevelPercent;
               final valid = status.levelValidity == AppConstants.levelValid;
-              final color = AppColors.forLevel(pct);
+              // Stage (Empty/Low/Half/High/Full) comes from which float is wet.
+              final stage = valid ? config?.ohtStage(pct) : null;
+              final color = !valid
+                  ? AppColors.textDisabled
+                  : stage != null
+                      ? AppColors.forStage(stage) : AppColors.forLevel(pct);
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -337,10 +343,28 @@ class _DeviceCard extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start, children: [
                     _LiveStatusRow(status: status, config: config),
                     const SizedBox(height: 8),
-                    Text(valid ? '$pct%' : '—',
-                        style: TextStyle(fontSize: 22,
-                            fontWeight: FontWeight.w900, color: color,
-                            letterSpacing: -1)),
+                    Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                      Text(valid ? '$pct%' : '—',
+                          style: TextStyle(fontSize: 22,
+                              fontWeight: FontWeight.w900, color: color,
+                              letterSpacing: -1)),
+                      if (stage != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                                color: color.withValues(alpha: 0.35)),
+                          ),
+                          child: Text(stage.label,
+                              style: TextStyle(fontSize: 10,
+                                  fontWeight: FontWeight.w800, color: color)),
+                        ),
+                      ],
+                    ]),
                     if (valid && config != null && config.tankCapacityLitres > 0)
                       Text('${_fmtVol(config.volumeAtPercent(pct))} L',
                           style: TextStyle(fontSize: 11,
