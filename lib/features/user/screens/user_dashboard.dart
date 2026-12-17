@@ -43,10 +43,6 @@ const _kSrcDefs = <_SrcDef>[
   _SrcDef('custom',        'Custom',         Icons.tune,                  Color(0xFF94A3B8)),
 ];
 
-/// Display sizes of the flow-diagram illustrations.
-const double _kMotorArt  = 104;
-const double _kSourceArt = 88;
-
 _SrcDef _srcDef(String id) =>
     _kSrcDefs.firstWhere((s) => s.id == id, orElse: () => _kSrcDefs.last);
 
@@ -503,9 +499,6 @@ class _WaterSystemPanel extends StatelessWidget {
     final level      = status.waterLevelPercent;
     final isValid    = status.levelValidity == AppConstants.levelValid;
     final levelColor = AppColors.forLevel(level);
-    final markers    = config != null
-        ? config!.levelPercentages.where((p) => p < 100).toList()
-        : const [25, 50, 75];
     final volume     = config != null && isValid ? config!.volumeAtPercent(level) : null;
     final capacity   = config?.tankCapacityLitres;
     final src        = _srcDef(config?.sourceType ?? 'open_well');
@@ -559,29 +552,6 @@ class _WaterSystemPanel extends StatelessWidget {
           ]),
           const SizedBox(height: 8),
 
-          // ── Tank visual ───────────────────────────────────────
-          AnimatedBuilder(
-            animation: Listenable.merge([fillAnim, waveCtrl, flowCtrl]),
-            builder: (ctx, _) => Opacity(
-              opacity: isOnline ? 1.0 : 0.55,
-              child: TankArtView(
-                levelPercent:    level,
-                isValid:         isValid,
-                inletFlowing:    flowing,
-                animValue:       fillAnim.value,
-                wavePhase:       flowing
-                    ? waveCtrl.value * 2 * math.pi : 0.0,
-                flowPhase:       flowCtrl.value,
-                levelMarkers:    markers,
-                motorOnPercent:  config?.isAuto == true
-                    ? config!.minLevelPercent : null,
-                motorOffPercent: config?.isAuto == true
-                    ? config!.maxLevelPercent : null,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-
           // ── Level % + volume ──────────────────────────────────
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Text(isValid ? '$level%' : '—',
@@ -606,79 +576,63 @@ class _WaterSystemPanel extends StatelessWidget {
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
                     color: AppColors.textSecondary)),
           ],
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
+
+          // ── Water system: source → pipe → motor → pipe → tank ─────
+          // One continuous pipe; the level ruler sits beside the tank.
+          AnimatedBuilder(
+            animation: Listenable.merge([fillAnim, waveCtrl, flowCtrl]),
+            builder: (ctx, _) => Opacity(
+              opacity: isOnline ? 1.0 : 0.55,
+              child: WaterSystemScene(
+                levelPercent:     level,
+                isValid:          isValid,
+                inletFlowing:     flowing,
+                animValue:        fillAnim.value,
+                wavePhase:        flowing
+                    ? waveCtrl.value * 2 * math.pi : 0.0,
+                flowPhase:        flowCtrl.value,
+                levels:           config?.levelPercentages ?? const [25, 50, 75, 100],
+                motorState:       status.motorState,
+                confirmedRunning: isRunning,
+                sourceType:       src.id,
+                motorOnPercent:   config?.isAuto == true
+                    ? config!.minLevelPercent : null,
+                motorOffPercent:  config?.isAuto == true
+                    ? config!.maxLevelPercent : null,
+                motorInfo: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min, children: [
+                  const Text('MOTOR / PUMP', style: TextStyle(
+                      fontSize: 9, fontWeight: FontWeight.w600,
+                      color: AppColors.textSecondary, letterSpacing: 0.5)),
+                  const SizedBox(height: 2),
+                  Text(
+                    isRunning ? 'Running' : _motorStaticLabel(status.motorState),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
+                        color: motorColor)),
+                ]),
+                sourceInfo: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min, children: [
+                  Text(srcName, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
+                          color: src.color)),
+                  const Text('Water Source', style: TextStyle(fontSize: 10,
+                      color: AppColors.textSecondary)),
+                  // Show UG tank level in source node when monitoring is enabled
+                  if (config?.ugTankEnabled == true) ...[
+                    const SizedBox(height: 5),
+                    _UgLevelChip(status: status),
+                  ],
+                ]),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
           _ConfiguredLevelBar(
             currentLevel: level,
             isValid: isValid,
             levels: config?.levelPercentages ?? [25, 50, 75, 100],
           ),
-
-          // ── Flow diagram: pipe → motor → pipe → source ────────
-          const SizedBox(height: 10),
-
-          // Flow (water runs upward): source → pipe → motor → pipe → tank.
-          // Illustrations are centred so their pipe stubs line up with
-          // the animated FlowPipe pieces between them.
-          AnimatedBuilder(
-            animation: flowCtrl,
-            builder: (ctx, _) => FlowPipe(
-              width: stubWidth(_kMotorArt), height: 18,
-              flowValue: flowCtrl.value, isFlowing: flowing),
-          ),
-
-          // Motor node
-          Row(children: [
-            const Expanded(child: SizedBox.shrink()),
-            MotorArt(
-              motorState: status.motorState,
-              confirmedRunning: isRunning,
-              size: _kMotorArt),
-            Expanded(child: Padding(
-              padding: const EdgeInsets.only(left: 12),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min, children: [
-                const Text('MOTOR / PUMP', style: TextStyle(
-                    fontSize: 9, fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary, letterSpacing: 0.5)),
-                const SizedBox(height: 2),
-                Text(
-                  isRunning ? 'Running' : _motorStaticLabel(status.motorState),
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
-                      color: motorColor)),
-              ]),
-            )),
-          ]),
-
-          // Pipe from source up to motor
-          AnimatedBuilder(
-            animation: flowCtrl,
-            builder: (ctx, _) => FlowPipe(
-              width: stubWidth(_kMotorArt), height: 14,
-              flowValue: flowCtrl.value, isFlowing: flowing),
-          ),
-
-          // Water source node
-          Row(children: [
-            const Expanded(child: SizedBox.shrink()),
-            SourceArt(sourceType: src.id, size: _kSourceArt),
-            Expanded(child: Padding(
-              padding: const EdgeInsets.only(left: 12),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min, children: [
-                Text(srcName, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
-                        color: src.color)),
-                const Text('Water Source', style: TextStyle(fontSize: 10,
-                    color: AppColors.textSecondary)),
-                // Show UG tank level in source node when monitoring is enabled
-                if (config?.ugTankEnabled == true) ...[
-                  const SizedBox(height: 5),
-                  _UgLevelChip(status: status),
-                ],
-              ]),
-            )),
-          ]),
-          const SizedBox(height: 4),
         ]),
       ),
     ]));

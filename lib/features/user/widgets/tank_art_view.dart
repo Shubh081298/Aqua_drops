@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../app_colors.dart';
+import 'flow_art.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Designed tank (Canva layers) + live water drawn in code.
@@ -60,8 +61,10 @@ class TankArtView extends StatelessWidget {
     this.levelMarkers    = const [25, 50, 75],
     this.motorOnPercent,
     this.motorOffPercent,
+    this.showTicks = true,
   });
 
+  final bool      showTicks;   // false when a side ruler shows the steps
   final int       levelPercent;
   final bool      isValid;
   final bool      inletFlowing;
@@ -125,6 +128,7 @@ class TankArtView extends StatelessWidget {
                     markers: levelMarkers,
                     motorOn: motorOnPercent,
                     motorOff: motorOffPercent,
+                    showTicks: showTicks,
                   ),
                 ),
               ),
@@ -314,7 +318,9 @@ class _OverlayPainter extends CustomPainter {
     required this.markers,
     required this.motorOn,
     required this.motorOff,
+    this.showTicks = true,
   });
+  final bool      showTicks;
   final int       level;
   final bool      valid;
   final double    fraction;
@@ -330,7 +336,7 @@ class _OverlayPainter extends CustomPainter {
     canvas.scale(size.width / _aw, size.height / _ah);
 
     // level step ticks on the right wall: y = top + height * (1 - step/100)
-    for (final step in markers) {
+    for (final step in showTicks ? markers : const <int>[]) {
       if (step <= 0 || step >= 100) continue;
       final y = _y(step);
       canvas.drawLine(Offset(_wl + _ww * 0.60, y), Offset(_wr - 14, y),
@@ -436,4 +442,278 @@ class _OverlayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_OverlayPainter o) => true;
+}
+
+
+// ═════════════════════════════════════════════════════════════════════════════
+// WATER SYSTEM SCENE
+//
+//   source → pipe → motor → pipe → tank feed pipe → spout
+//
+// One continuous, animated pipe joins the source, the motor and the tank, so
+// water visibly runs from the source straight into the tank. A side ruler to
+// the right of the tank shows the configured level steps, aligned with the
+// real water level. All positions are in artboard units (see _lx, _gut, …) and
+// scaled to the available width.
+// ═════════════════════════════════════════════════════════════════════════════
+const double _lx   = 124;                    // left lane for pipe + motor
+const double _gut  = 150;                    // right gutter for the ruler
+const double _sceneW = _lx + _aw + _gut;
+const double _pipeX  = _lx + 36;             // centre of the tank's feed pipe
+const double _motorU = 300;                  // motor image width
+const double _srcU   = 280;                  // source image width
+const double _imgBand = 80 / 1024;           // transparent band in the art
+const double _motorH = _motorU * (1 - 2 * _imgBand);
+const double _srcH   = _srcU * (1 - _imgBand);
+const double _flangeBottom = 650;            // base of the tank's feed pipe
+const double _motorTop = _flangeBottom + 44;
+const double _srcTop   = _motorTop + _motorH + 44;
+const double _sceneH   = _srcTop + _srcH + 12;
+const double _rulerX   = _lx + 1090;
+
+class WaterSystemScene extends StatelessWidget {
+  const WaterSystemScene({
+    super.key,
+    required this.levelPercent,
+    required this.isValid,
+    required this.inletFlowing,
+    required this.levels,
+    required this.motorState,
+    required this.confirmedRunning,
+    required this.sourceType,
+    required this.motorInfo,
+    required this.sourceInfo,
+    this.animValue = 1.0,
+    this.wavePhase = 0.0,
+    this.flowPhase = 0.0,
+    this.motorOnPercent,
+    this.motorOffPercent,
+  });
+
+  final int       levelPercent;
+  final bool      isValid;
+  final bool      inletFlowing;
+  final List<int> levels;            // configured steps, last = 100
+  final String    motorState;
+  final bool      confirmedRunning;
+  final String    sourceType;
+  final Widget    motorInfo;         // label next to the motor
+  final Widget    sourceInfo;        // label next to the source
+  final double    animValue;
+  final double    wavePhase;
+  final double    flowPhase;
+  final int?      motorOnPercent;
+  final int?      motorOffPercent;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      final w = math.min(c.maxWidth, 560.0);
+      final s = w / _sceneW;
+      final fraction =
+          isValid ? (levelPercent / 100.0).clamp(0.0, 1.0) * animValue : 0.0;
+      final infoLeft = (_pipeX + _srcU / 2 + 30) * s;
+
+      return Center(
+        child: SizedBox(
+          width: w,
+          height: _sceneH * s,
+          child: Stack(clipBehavior: Clip.none, children: [
+            // tank artwork (its own ticks are replaced by the side ruler)
+            Positioned(
+              left: _lx * s, top: 0, width: _aw * s, height: _ah * s,
+              child: TankArtView(
+                levelPercent:    levelPercent,
+                isValid:         isValid,
+                inletFlowing:    inletFlowing,
+                animValue:       animValue,
+                wavePhase:       wavePhase,
+                flowPhase:       flowPhase,
+                levelMarkers:    const [],
+                motorOnPercent:  motorOnPercent,
+                motorOffPercent: motorOffPercent,
+                showTicks:       false,
+              ),
+            ),
+            // continuous pipe: tank flange → motor → source
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _ScenePipePainter(
+                    s: s, flowing: inletFlowing, flow: flowPhase),
+              ),
+            ),
+            Positioned(
+              left: (_pipeX - _motorU / 2) * s, top: _motorTop * s,
+              child: MotorArt(
+                  motorState: motorState,
+                  confirmedRunning: confirmedRunning,
+                  size: _motorU * s),
+            ),
+            Positioned(
+              left: (_pipeX - _srcU / 2) * s, top: _srcTop * s,
+              child: SourceArt(sourceType: sourceType, size: _srcU * s),
+            ),
+            // side ruler, aligned with the water window
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _RulerPainter(
+                  s: s,
+                  levels: levels,
+                  level: levelPercent,
+                  valid: isValid,
+                  fraction: fraction,
+                ),
+              ),
+            ),
+            // labels
+            Positioned(
+              left: infoLeft, right: 0, top: _motorTop * s,
+              height: _motorH * s,
+              child: Align(alignment: Alignment.centerLeft, child: motorInfo),
+            ),
+            Positioned(
+              left: infoLeft, right: 0, top: _srcTop * s,
+              height: _srcH * s,
+              child: Align(alignment: Alignment.centerLeft, child: sourceInfo),
+            ),
+          ]),
+        ),
+      );
+    });
+  }
+}
+
+/// Vertical pipe pieces below the tank: flange → motor, motor → source.
+class _ScenePipePainter extends CustomPainter {
+  _ScenePipePainter({required this.s, required this.flowing, required this.flow});
+  final double s;
+  final bool   flowing;
+  final double flow;
+
+  void _vpipe(Canvas canvas, double x, double y0, double y1, double w) {
+    canvas.drawRect(Rect.fromLTRB(x - w / 2, y0, x + w / 2, y1),
+        Paint()..color = const Color(0xFF04121B));
+    canvas.drawRect(Rect.fromLTRB(x - w * 0.42, y0, x + w * 0.42, y1),
+        Paint()..color = const Color(0xFF7D8B9B));
+    canvas.drawRect(Rect.fromLTRB(x - w * 0.16, y0, x - w * 0.06, y1),
+        Paint()..color = Colors.white.withValues(alpha: 0.8));
+    if (!flowing) return;
+    canvas.drawRect(Rect.fromLTRB(x - w * 0.26, y0, x + w * 0.26, y1),
+        Paint()..color = _waterBlue.withValues(alpha: 0.95));
+    final dash = Paint()
+      ..color = Colors.white.withValues(alpha: 0.8)
+      ..strokeWidth = w * 0.14
+      ..strokeCap = StrokeCap.round;
+    final len = y1 - y0;
+    for (var i = 0; i < 2; i++) {
+      final t = (flow + i / 2.0) % 1.0;
+      final y = y1 - t * len;
+      canvas.drawLine(Offset(x, y.clamp(y0, y1)),
+          Offset(x, (y - len * 0.3).clamp(y0, y1)), dash);
+    }
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(s, s);
+    const stub = _motorU * 43 / 1024;
+
+    // tank feed pipe base → motor outlet (the tank pipe is thicker, so a
+    // small reducer coupling joins it to the motor's stub)
+    _vpipe(canvas, _pipeX, _flangeBottom, _motorTop + 6, 26);
+    final coupler = Rect.fromLTRB(
+        _pipeX - 24, _motorTop - 8, _pipeX + 24, _motorTop + 6);
+    canvas.drawRect(coupler, Paint()..color = const Color(0xFF5E6B7A));
+    canvas.drawRect(coupler, Paint()
+      ..color = const Color(0xFF04121B)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2);
+
+    // motor inlet → source outlet
+    _vpipe(canvas, _pipeX, _motorTop + _motorH - 6, _srcTop + 6, stub);
+  }
+
+  @override
+  bool shouldRepaint(_ScenePipePainter o) => true;
+}
+
+/// Level ruler on the right of the tank. Ticks sit at the configured steps,
+/// at y = top + height * (1 - step/100) of the water window, and a knob
+/// follows the live water surface.
+class _RulerPainter extends CustomPainter {
+  _RulerPainter({
+    required this.s,
+    required this.levels,
+    required this.level,
+    required this.valid,
+    required this.fraction,
+  });
+  final double    s;
+  final List<int> levels;
+  final int       level;
+  final bool      valid;
+  final double    fraction;
+
+  double _y(int pct) => _wt + _wh * (1.0 - pct / 100.0);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(s, s);
+    final u = 1 / s;                       // one logical pixel in artboard units
+    const x = _rulerX;
+    final surfaceY = _wb - _wh * fraction;
+
+    // track + filled part
+    canvas.drawLine(const Offset(x, _wt), const Offset(x, _wb),
+        Paint()
+          ..color = AppColors.border
+          ..strokeWidth = 4 * u
+          ..strokeCap = StrokeCap.round);
+    if (fraction > 0) {
+      canvas.drawLine(Offset(x, surfaceY), const Offset(x, _wb),
+          Paint()
+            ..color = AppColors.forLevel(level)
+            ..strokeWidth = 4 * u
+            ..strokeCap = StrokeCap.round);
+    }
+
+    // ticks + labels
+    for (final p in levels) {
+      if (p <= 0 || p > 100) continue;
+      final y = _y(p);
+      final reached = valid && level >= p;
+      canvas.drawLine(Offset(x - 5 * u, y), Offset(x + 5 * u, y),
+          Paint()
+            ..color = reached ? AppColors.forLevel(p) : const Color(0xFF9AA8B6)
+            ..strokeWidth = 2 * u);
+      final tp = TextPainter(
+        text: TextSpan(
+            text: '$p%',
+            style: TextStyle(
+                fontSize: 9.5 * u,
+                fontWeight: reached ? FontWeight.w800 : FontWeight.w600,
+                color: reached
+                    ? AppColors.textPrimary
+                    : AppColors.textSecondary)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(x + 8 * u, y - tp.height / 2));
+    }
+
+    // knob on the live water surface
+    if (fraction > 0) {
+      canvas.drawCircle(Offset(x, surfaceY), 5.5 * u,
+          Paint()..color = Colors.white);
+      canvas.drawCircle(
+          Offset(x, surfaceY),
+          5.5 * u,
+          Paint()
+            ..color = AppColors.forLevel(level)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.2 * u);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RulerPainter o) => true;
 }
