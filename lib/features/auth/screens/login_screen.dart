@@ -61,7 +61,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       final role = profile['role'] as String? ?? AppConstants.roleOwner;
       ref.read(userRoleProvider.notifier).state        = role;
       ref.read(userDisplayNameProvider.notifier).state = profile['name'] as String?;
-      final route = role == AppConstants.roleSuperAdmin ? '/super-admin' : '/home';
+      // Pending / suspended / rejected owners go to the status screen, not an error.
+      final route = routeForProfile(profile);
       Navigator.pushReplacementNamed(context, route);
     } else if (ref.read(loginProvider).error == null) {
       // Signed in, but the account has no profile document yet.

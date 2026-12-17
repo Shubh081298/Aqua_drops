@@ -1,0 +1,106 @@
+// Tests firestore.rules with the Firebase Rules test API (no deploy, no emulator).
+const path = require('path'), fs = require('fs');
+const FT = process.argv[2];
+const rules = fs.readFileSync(process.argv[3], 'utf8');
+const { requireAuth } = require(path.join(FT, 'lib/requireAuth'));
+const apiv2 = require(path.join(FT, 'lib/apiv2'));
+const D = '/databases/(default)/documents';
+const USERS = {
+  A: { role: 'owner', status: 'active' }, L: { role: 'owner' }, N: { status: 'active' },
+  P: { role: 'owner', status: 'pending' }, I: { role: 'owner', status: 'inactive' },
+  R: { role: 'owner', status: 'rejected' }, S: { role: 'super_admin' },
+};
+const DEVICES = { dA: { ownerId: 'A' }, dP: { ownerId: 'P' }, dI: { ownerId: 'I' }, dL: { ownerId: 'L' }, dN: { ownerId: 'N' }, free: { ownerId: '' } };
+function mocks() {
+  const m = [];
+  for (const [u, d] of Object.entries(USERS)) m.push({ function: 'get', args: [{ exactValue: `${D}/users/${u}` }], result: { value: { data: d } } });
+  m.push({ function: 'get', args: [{ exactValue: `${D}/users/hubuid` }], result: { undefined: {} } });
+  for (const [k, d] of Object.entries(DEVICES)) m.push({ function: 'get', args: [{ exactValue: `${D}/devices/${k}` }], result: { value: { data: d } } });
+  m.push({ function: 'get', args: [{ exactValue: `${D}/claims/ABC234` }], result: { value: { data: { deviceId: 'free' } } } });
+  return m;
+}
+const who = (u) => u === null ? null : u === 'hub' ? { uid: 'hubuid', token: { email: 'hub@aquadrops.com' } } : { uid: u, token: { email: `${u}@x.com` } };
+const T = [];
+function t(name, expect, user, method, p, data, existing) {
+  const request = { auth: who(user), path: `${D}/${p}`, method };
+  if (data) request.resource = { data };
+  const tc = { expectation: expect, request, functionMocks: mocks() };
+  if (existing) tc.resource = { data: existing };
+  T.push({ name, tc });
+}
+const pend = { name: 'n', email: 'e', phone: '1', role: 'owner', status: 'pending', language: 'en', createdAt: 1, updatedAt: 1 };
+// a. sign-up
+t('a1 self sign-up pending owner', 'ALLOW', 'P', 'create', 'users/P', pend);
+t('a2 sign-up as active', 'DENY', 'P', 'create', 'users/P', { ...pend, status: 'active' });
+t('a3 sign-up as super_admin', 'DENY', 'P', 'create', 'users/P', { ...pend, role: 'super_admin' });
+t('a4 sign-up extra field', 'DENY', 'P', 'create', 'users/P', { ...pend, ownerOf: 'x' });
+t('a5 create someone else', 'DENY', 'P', 'create', 'users/Q', pend);
+t('a6 read own pending doc', 'ALLOW', 'P', 'get', 'users/P', null, USERS.P);
+// b. approve
+t('b1 admin approves', 'ALLOW', 'S', 'update', 'users/P', { ...USERS.P, status: 'active' }, USERS.P);
+t('b2 admin suspends', 'ALLOW', 'S', 'update', 'users/A', { ...USERS.A, status: 'inactive' }, USERS.A);
+// c. pending owner
+t('c1 pending get own device', 'DENY', 'P', 'get', 'devices/dP', null, DEVICES.dP);
+t('c2 pending get unclaimed hub', 'DENY', 'P', 'get', 'devices/free', null, DEVICES.free);
+t('c3 pending claim hub', 'DENY', 'P', 'update', 'devices/free', { ownerId: 'P', claimCode: 'ABC234' }, DEVICES.free);
+t('c4 pending read status', 'DENY', 'P', 'get', 'devices/dP/status/current', null, {});
+t('c5 rejected get own device', 'DENY', 'R', 'get', 'devices/dP', null, { ownerId: 'R' });
+t('c6 active get own device', 'ALLOW', 'A', 'get', 'devices/dA', null, DEVICES.dA);
+t('c7 legacy owner (no status)', 'ALLOW', 'L', 'get', 'devices/dL', null, DEVICES.dL);
+t('c8 legacy owner (no role)', 'ALLOW', 'N', 'get', 'devices/dN', null, DEVICES.dN);
+t('c9 active claim with code', 'ALLOW', 'A', 'update', 'devices/free', { ownerId: 'A', claimCode: 'ABC234' }, DEVICES.free);
+t('c10 active get unclaimed hub', 'ALLOW', 'A', 'get', 'devices/free', null, DEVICES.free);
+t('c11 active read status', 'ALLOW', 'A', 'get', 'devices/dA/status/current', null, {});
+t('c12 active send command', 'ALLOW', 'A', 'create', 'devices/dA/commands/c1', { commandType: 'motor_on' });
+t('c13 active write config', 'ALLOW', 'A', 'update', 'devices/dA/config/settings', { minLevelPercent: 30 }, { minLevelPercent: 25 });
+// d. own role/status
+t('d1 owner sets own status', 'DENY', 'P', 'update', 'users/P', { ...USERS.P, status: 'active' }, USERS.P);
+t('d2 owner sets own role', 'DENY', 'A', 'update', 'users/A', { ...USERS.A, role: 'super_admin' }, USERS.A);
+t('d3 owner edits own name', 'ALLOW', 'A', 'update', 'users/A', { ...USERS.A, name: 'New' }, USERS.A);
+// e. suspended
+t('e1 suspended get own device', 'DENY', 'I', 'get', 'devices/dI', null, DEVICES.dI);
+t('e2 suspended read alerts', 'DENY', 'I', 'list', 'devices/dI/alerts/x', null, {});
+t('e3 suspended send command', 'DENY', 'I', 'create', 'devices/dI/commands/c1', { commandType: 'motor_on' });
+// f. super admin monitor-only
+t('f1 admin create command', 'DENY', 'S', 'create', 'devices/dA/commands/c1', { commandType: 'motor_on' });
+t('f2 admin update command', 'DENY', 'S', 'update', 'devices/dA/commands/c1', { status: 'failed' }, { status: 'pending' });
+t('f3 admin edit config', 'DENY', 'S', 'update', 'devices/dA/config/settings', { minLevelPercent: 10 }, { minLevelPercent: 25 });
+t('f4 admin write status', 'DENY', 'S', 'update', 'devices/dA/status/current', { motorState: 'idle' }, {});
+t('f5 admin create default config', 'ALLOW', 'S', 'create', 'devices/dA/config/settings', { minLevelPercent: 25 });
+t('f6 admin read status', 'ALLOW', 'S', 'get', 'devices/dA/status/current', null, {});
+t('f7 admin read commands', 'ALLOW', 'S', 'get', 'devices/dA/commands/c1', null, {});
+t('f8 admin update device root', 'ALLOW', 'S', 'update', 'devices/dA', { ownerId: '' }, DEVICES.dA);
+t('f9 admin create device root', 'ALLOW', 'S', 'create', 'devices/new1', { ownerId: 'A' });
+// g. hub firmware paths
+t('g1 hub writes status', 'ALLOW', 'hub', 'update', 'devices/dA/status/current', { motorState: 'idle' }, {});
+t('g2 hub creates device', 'ALLOW', 'hub', 'create', 'devices/new2', { ownerId: '' });
+t('g3 hub updates device root', 'ALLOW', 'hub', 'update', 'devices/dA', { ownerId: 'A', hubOnline: true }, DEVICES.dA);
+t('g4 hub publishes claim code', 'ALLOW', 'hub', 'create', 'claims/XYZ234', { deviceId: 'dA' });
+t('g5 hub reads config', 'ALLOW', 'hub', 'get', 'devices/dA/config/settings', null, {});
+t('g6 hub reads command', 'ALLOW', 'hub', 'get', 'devices/dA/commands/c1', null, {});
+t('g7 hub marks command done', 'ALLOW', 'hub', 'update', 'devices/dA/commands/c1', { status: 'succeeded' }, { status: 'pending' });
+t('g8 hub creates alert', 'ALLOW', 'hub', 'create', 'devices/dA/alerts/a1', { alertType: 'tank_full' });
+t('g9 hub resolves alert', 'ALLOW', 'hub', 'update', 'devices/dA/alerts/a1', { alertType: 'tank_full', status: 'resolved', resolvedAt: 1 }, { alertType: 'tank_full', status: 'active' });
+t('g10 hub writes discovery', 'ALLOW', 'hub', 'update', 'devices/dA/discovery/0A1B2C3D', { nodeId: '0A1B2C3D' }, {});
+t('g11 hub creates history', 'ALLOW', 'hub', 'create', 'devices/dA/history/h1', { motorState: 'idle' });
+t('g12 hub creates motorLog', 'ALLOW', 'hub', 'create', 'devices/dA/motorLogs/m1', { durationSeconds: 5 });
+t('g13 hub changes ownerId', 'DENY', 'hub', 'update', 'devices/dA', { ownerId: 'X' }, DEVICES.dA);
+
+(async () => {
+  const acct = require(path.join(FT, 'lib/auth')).getGlobalDefaultAccount();
+  await requireAuth({ user: acct.user, tokens: acct.tokens });
+  const token = await apiv2.getAccessToken();
+  const res = await fetch('https://firebaserules.googleapis.com/v1/projects/water-level-moinitoring:test', {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ source: { files: [{ name: 'firestore.rules', content: rules }] }, testSuite: { testCases: T.map(x => x.tc) } }),
+  });
+  const j = await res.json();
+  if (!res.ok) { console.log(res.status, JSON.stringify(j).slice(0, 1500)); process.exit(1); }
+  let pass = 0;
+  j.testResults.forEach((r, i) => {
+    const ok = r.state === 'SUCCESS';
+    if (ok) pass++;
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${T[i].name}  (expect ${T[i].tc.expectation})${ok ? '' : '  ' + JSON.stringify(r.debugMessages || r.errorPosition || '')}`);
+  });
+  console.log(`\n${pass}/${T.length} passed`);
+})().catch(e => { console.error(e.message); process.exit(1); });

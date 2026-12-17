@@ -28,7 +28,9 @@ abstract final class AppConstants {
 
   // ── Status ────────────────────────────────────────────────────
   static const String statusActive   = 'active';
-  static const String statusInactive = 'inactive';
+  static const String statusInactive = 'inactive';   // suspended by Super Admin
+  static const String statusPending  = 'pending';    // self-registered, awaiting approval
+  static const String statusRejected = 'rejected';
 
   // ── Operating modes ───────────────────────────────────────────
   static const String modeAuto       = 'auto';

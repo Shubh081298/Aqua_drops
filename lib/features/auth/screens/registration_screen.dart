@@ -47,21 +47,22 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() { _isLoading = true; _errorMsg = null; });
 
-    // TODO: implement registration via auth_repository.signUp()
-    // For now, show a friendly message that account creation is coming
-    await Future.delayed(const Duration(milliseconds: 800));
-    setState(() { _isLoading = false; });
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Account registration is coming soon. '
-            'Please contact your administrator.'),
-        backgroundColor: _kBlue,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
+    final ok = await ref.read(loginProvider.notifier).signUp(
+      name:     _nameCtr.text,
+      email:    _emailCtr.text,
+      phone:    _phoneCtr.text,
+      password: _passCtr.text,
     );
+    if (!mounted) return;
+    setState(() {
+      _isLoading = false;
+      _errorMsg  = ok ? null : ref.read(loginProvider).error;
+    });
+    if (!ok) return;
+    // Signed in with status 'pending' → wait for Super Admin approval.
+    ref.read(userRoleProvider.notifier).state        = AppConstants.roleOwner;
+    ref.read(userDisplayNameProvider.notifier).state = _nameCtr.text.trim();
+    Navigator.pushNamedAndRemoveUntil(context, '/account-status', (_) => false);
   }
 
   @override

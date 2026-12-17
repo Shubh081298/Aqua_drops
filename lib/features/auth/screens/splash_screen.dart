@@ -46,7 +46,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       final role = profile?['role'] as String? ?? AppConstants.roleOwner;
       ref.read(userRoleProvider.notifier).state        = role;
       ref.read(userDisplayNameProvider.notifier).state = profile?['name'] as String?;
-      final route = role == AppConstants.roleSuperAdmin ? '/super-admin' : '/home';
+      final route = routeForProfile(profile);   // pending/inactive/rejected → /account-status
       if (mounted) Navigator.pushReplacementNamed(context, route);
     } catch (_) {
       if (mounted) Navigator.pushReplacementNamed(context, '/login');
