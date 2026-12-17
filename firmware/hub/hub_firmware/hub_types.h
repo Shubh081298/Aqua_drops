@@ -10,11 +10,12 @@ static const char* const MOTOR_ST_NAME[] = { "idle", "requested", "running", "st
 // ── Alert types (names written to Firestore alerts.alertType) ───────
 enum AlertType : uint8_t {
   A_LOW_WATER, A_AUTO_START, A_TANK_FULL, A_DRY_RUN, A_NODE_OFFLINE, A_OVERLOAD, A_MOTOR_FAULT,
+  A_UG_EMPTY,
   A_COUNT
 };
 static const char* const ALERT_NAME[A_COUNT] = {
   "critical_low_water", "motor_auto_start", "tank_full", "dry_run_detected",
-  "node_offline", "motor_overload", "motor_fault"
+  "node_offline", "motor_overload", "motor_fault", "ug_tank_empty"
 };
 
 // ── Owner settings: devices/{mac}/config/settings (read-only for hub), cached in NVS ──
@@ -30,6 +31,8 @@ struct HubConfig {
   float alertOverloadAmps = 10.0f;
   int   alertOfflineMin   = 15;
   int   motorPhases       = 1;         // 1 or 3
+  bool  ugEnabled         = false;     // config ugTankEnabled
+  int   ugPct[3]          = {20, 50, 100};   // config ugLevelPercentages (bottom, middle, top float)
   long  configVersion     = 0;
 };
 
@@ -49,6 +52,17 @@ struct HubState {
   int      nodeRssi     = 0;
   int      levelPercent = 0;
   const char* validity  = "unknown"; // valid | stale | unknown
+
+  // underground tank (3 floats on the hub)
+  uint8_t  ugBits       = 0;        // debounced float pattern, bit0 = bottom
+  uint8_t  ugCandidate  = 0xFF;     // pattern waiting out the debounce
+  unsigned long ugCandSince = 0;
+  bool     ugSettled    = false;    // first debounced reading done
+  int      ugSim        = -1;       // -1 = real floats; 0..3 = SIM UG
+  int      ugLevel      = 0;        // 0..3 floats wet (bottom up)
+  int      ugPercent    = 0;
+  const char* ugValidity = "unknown"; // valid | fault | unknown (also unknown when UG monitoring is off)
+  bool     ugLowLock    = false;    // UG ran empty → no AUTO start until UG_RESTART_LEVEL
 
   // motor
   MotorSt  motor        = M_IDLE;

@@ -15,6 +15,7 @@ class DeviceConfigModel {
     this.sourceName              = '',
     this.ugTankEnabled           = false,
     this.ugTankCapacityLitres    = 2000,
+    this.ugLevelPercentages      = defaultUgLevels,
     this.alertLowLevelPct        = 15,
     this.alertMotorOverloadAmps  = 10.0,
     this.alertOfflineMinutes     = 15,
@@ -33,12 +34,16 @@ class DeviceConfigModel {
   final String      sourceName;
   final bool        ugTankEnabled;          // whether hub monitors underground tank
   final int         ugTankCapacityLitres;   // underground tank capacity
+  final List<int>   ugLevelPercentages;     // UG tank: % at the bottom, middle, top float (3 floats on the hub)
   final int         alertLowLevelPct;       // alert when level drops below this %
   final double      alertMotorOverloadAmps; // alert when motor current exceeds this A
   final int         alertOfflineMinutes;    // alert when hub is silent for this many minutes
   final int         motorPhases;            // 1 = single-phase (1 CT), 3 = three-phase (3 CTs)
 
   int get levelCount => levelPercentages.length;
+
+  /// UG tank has exactly 3 float sensors (wired to the hub).
+  static const List<int> defaultUgLevels = [20, 50, 100];
 
   bool get isAuto       => operatingMode == AppConstants.modeAuto;
   bool get isManual     => operatingMode == AppConstants.modeManual;
@@ -92,10 +97,21 @@ class DeviceConfigModel {
       sourceName:            d['sourceName']              as String? ?? '',
       ugTankEnabled:           d['ugTankEnabled']            as bool?   ?? false,
       ugTankCapacityLitres:    (d['ugTankCapacityLitres']   as num?)?.toInt() ?? 2000,
+      ugLevelPercentages:      _parseUgLevels(d['ugLevelPercentages']),
       alertLowLevelPct:        (d['alertLowLevelPct']       as num?)?.toInt() ?? 15,
       alertMotorOverloadAmps:  (d['alertMotorOverloadAmps'] as num?)?.toDouble() ?? 10.0,
       alertOfflineMinutes:     (d['alertOfflineMinutes']    as num?)?.toInt() ?? 15,
       motorPhases:             ((d['motorPhases'] as num?)?.toInt() ?? 1) == 3 ? 3 : 1,
     );
+  }
+
+  /// Exactly 3 ascending values in 1..100, else the default 20/50/100
+  /// (same check as the hub firmware).
+  static List<int> _parseUgLevels(dynamic raw) {
+    if (raw is List && raw.length == 3 && raw.every((e) => e is num)) {
+      final v = raw.map((e) => (e as num).toInt()).toList();
+      if (v[0] > 0 && v[0] < v[1] && v[1] < v[2] && v[2] <= 100) return v;
+    }
+    return defaultUgLevels;
   }
 }

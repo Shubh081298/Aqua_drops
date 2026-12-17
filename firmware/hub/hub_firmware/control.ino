@@ -146,6 +146,8 @@ String startMotor(const char* source) {
   if (gs.motor == M_FAULT)   return String("motor fault: ") + gs.faultReason;
   if (levelValid() && (gs.levelPercent >= gcfg.maxLevelPercent || gs.levelPercent >= 100))
     return "tank full";
+  String ug = ugStartBlock(source);
+  if (!ug.isEmpty())         return ug;
   Serial.printf("[MOT ] Start (%s)\n", source);
   strlcpy(gs.startedBy, source, sizeof(gs.startedBy));
   gs.startLevel     = gs.levelPercent;
@@ -160,7 +162,7 @@ String startMotor(const char* source) {
   return "";
 }
 
-// endedBy: app | serial | auto | tank_full | level_invalid | motor_disabled
+// endedBy: app | serial | auto | tank_full | level_invalid | motor_disabled | status_only | ug_empty
 String stopMotor(const char* endedBy) {
   if (!motorOn()) return "";
   Serial.printf("[MOT ] Stop (%s)\n", endedBy);
@@ -383,7 +385,9 @@ void controlTick(unsigned long now) {
     Serial.println(F("[LoRa] Discovery scan ended"));
   }
   updateLevel(now);
+  ugUpdate(now);
   motorProtect(now);
+  ugRules(now);                 // before levelRules: a UG-empty stop is logged as "ug_empty"
   levelRules(now);
 }
 

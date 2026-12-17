@@ -41,6 +41,20 @@
  */
 #define CT_AMPS_PER_VOLT   30.0f     // SCT-013-030: 30 A per 1 V RMS
 
+// Underground (UG) tank — 3 float switches wired to the HUB, bottom → top.
+// Used only when the owner turns on "UG tank monitoring" (config ugTankEnabled).
+#define UG_FLOAT1_PIN      25    // bottom float: dry = UG tank empty → motor blocked / stopped
+#define UG_FLOAT2_PIN      13    // middle float
+#define UG_FLOAT3_PIN      4     // top float: wet = UG tank full
+#define UG_FLOAT_WET       LOW   // level that means "water at this float". Switch between pin
+                                 //   and GND with INPUT_PULLUP → closed = LOW. If your floats
+                                 //   are open when wet, change this to HIGH.
+/*  UG float hardware, per float (×3):
+ *    Float switch between the pin and GND. Long cable to the tank → add an external
+ *    4.7k–10k pull-up to 3.3 V (the internal one is weak), 1k in series to the pin and
+ *    100 nF from the pin to GND. Never feed 5 V / 12 V / 230 V into these pins.
+ */
+
 // ═══════════════════════════════════════════════════════════════════
 //  LORA RADIO
 // ═══════════════════════════════════════════════════════════════════
@@ -70,6 +84,9 @@
 #define AUTO_START_DELAY_MS   30000UL   // auto: level must stay low 30 s before start (also after boot)
 #define LEVEL_INVALID_STOP_MS (2UL * 60UL * 1000UL)  // auto: level not valid 2 min → stop
 #define NODE_STALE_MS         60000UL   // no node packet for 60 s → levelValidity "stale"
+#define UG_DEBOUNCE_MS        3000UL    // UG floats must hold the same pattern 3 s (waves, splashes)
+#define UG_RESTART_LEVEL      2         // after a "UG empty" stop, AUTO restarts only once the
+                                        //   middle float is wet again (stops on/off cycling)
 
 // ═══════════════════════════════════════════════════════════════════
 //  TIMING

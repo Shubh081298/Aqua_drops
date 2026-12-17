@@ -70,11 +70,13 @@ void loadConfigNvs() {
   gcfg.alertOverloadAmps = p.getFloat("c_ovl", gcfg.alertOverloadAmps);
   gcfg.alertOfflineMin   = p.getInt("c_off", gcfg.alertOfflineMin);
   gcfg.motorPhases       = p.getInt("c_ph", gcfg.motorPhases);
+  gcfg.ugEnabled         = p.getBool("c_ug", gcfg.ugEnabled);
+  if (p.getBytesLength("c_ugp") == sizeof(gcfg.ugPct)) p.getBytes("c_ugp", gcfg.ugPct, sizeof(gcfg.ugPct));
   gcfg.configVersion     = p.getLong("c_ver", 0);
   p.end();
-  Serial.printf("[Cfg ] From flash: mode=%s min=%d%% max=%d%% phases=%d cooldown=%d min (v%ld)\n",
+  Serial.printf("[Cfg ] From flash: mode=%s min=%d%% max=%d%% phases=%d cooldown=%d min UG=%s (v%ld)\n",
                 gcfg.operatingMode, gcfg.minLevelPercent, gcfg.maxLevelPercent,
-                gcfg.motorPhases, gcfg.cooldownMinutes, gcfg.configVersion);
+                gcfg.motorPhases, gcfg.cooldownMinutes, gcfg.ugEnabled ? "on" : "off", gcfg.configVersion);
 }
 
 void saveConfigNvs(const HubConfig& c) {
@@ -85,6 +87,7 @@ void saveConfigNvs(const HubConfig& c) {
   p.putInt("c_lc", c.levelCount);         p.putBytes("c_lp", c.levelPct, sizeof(c.levelPct));
   p.putInt("c_low", c.alertLowLevelPct);  p.putFloat("c_ovl", c.alertOverloadAmps);
   p.putInt("c_off", c.alertOfflineMin);   p.putInt("c_ph", c.motorPhases);
+  p.putBool("c_ug", c.ugEnabled);         p.putBytes("c_ugp", c.ugPct, sizeof(c.ugPct));
   p.putLong("c_ver", c.configVersion);
   p.end();
 }
@@ -278,6 +281,8 @@ bool pushStatus() {
     "\"cooldownSeconds\":"       + fsInt(cd / 1000UL) + ","
     "\"faultReason\":"           + fsStr(s.faultReason) + ","
     "\"scanActive\":"            + fsBool(scanning) + ","
+    "\"ugTankLevelPercent\":"    + fsInt(s.ugPercent) + ","
+    "\"ugTankLevelValidity\":"   + fsStr(s.ugValidity) + ","
     "\"lastSeenAt\":{\"timestampValue\":\"" + nowISO() + "\"}";
   if (s.motor == M_RUNNING && s.motorStartedAt)
     b += ",\"motorRunningSince\":{\"timestampValue\":\"" + millisISO(s.motorStartedAt) + "\"}";
@@ -311,6 +316,7 @@ static bool cfgEqual(const HubConfig& a, const HubConfig& b) {
          !memcmp(a.levelPct, b.levelPct, sizeof(a.levelPct)) &&
          a.alertLowLevelPct == b.alertLowLevelPct && a.alertOverloadAmps == b.alertOverloadAmps &&
          a.alertOfflineMin == b.alertOfflineMin && a.motorPhases == b.motorPhases &&
+         a.ugEnabled == b.ugEnabled && !memcmp(a.ugPct, b.ugPct, sizeof(a.ugPct)) &&
          a.configVersion == b.configVersion;
 }
 
@@ -339,6 +345,12 @@ void pollConfig() {
   n.alertOfflineMin   = (int)fsNum(f["alertOfflineMinutes"], n.alertOfflineMin);
   int ph              = (int)fsNum(f["motorPhases"], n.motorPhases);
   n.motorPhases       = (ph == 3) ? 3 : 1;
+  if (f["ugTankEnabled"]["booleanValue"].is<bool>()) n.ugEnabled = f["ugTankEnabled"]["booleanValue"];
+  JsonArrayConst up   = f["ugLevelPercentages"]["arrayValue"]["values"];
+  if (!up.isNull() && up.size() == 3) {             // exactly 3 floats, else keep 20/50/100
+    int a = (int)fsNum(up[0], 20), b = (int)fsNum(up[1], 50), c = (int)fsNum(up[2], 100);
+    if (0 < a && a < b && b < c && c <= 100) { n.ugPct[0] = a; n.ugPct[1] = b; n.ugPct[2] = c; }
+  }
   n.configVersion     = (long)fsNum(f["configVersion"], n.configVersion);
 
   LOCK();
@@ -352,9 +364,10 @@ void pollConfig() {
   UNLOCK();
   if (changed) {
     saveConfigNvs(n);
-    Serial.printf("[Cfg ] Applied v%ld: mode=%s min=%d%% max=%d%% enabled=%d cooldown=%d min phases=%d overload=%.1f A\n",
+    Serial.printf("[Cfg ] Applied v%ld: mode=%s min=%d%% max=%d%% enabled=%d cooldown=%d min phases=%d overload=%.1f A UG=%s %d/%d/%d%%\n",
                   n.configVersion, n.operatingMode, n.minLevelPercent, n.maxLevelPercent,
-                  n.motorEnabled, n.cooldownMinutes, n.motorPhases, n.alertOverloadAmps);
+                  n.motorEnabled, n.cooldownMinutes, n.motorPhases, n.alertOverloadAmps,
+                  n.ugEnabled ? "on" : "off", n.ugPct[0], n.ugPct[1], n.ugPct[2]);
   }
 }
 
