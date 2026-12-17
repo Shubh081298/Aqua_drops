@@ -827,25 +827,28 @@ class _UgSceneInfo extends StatelessWidget {
         ? AppColors.forStage(stage) : AppColors.textDisabled;
     final cap   = config.ugTankCapacityLitres;
     final vol   = valid && cap > 0 ? (cap * level / 100).round() : null;
-    return Column(crossAxisAlignment: CrossAxisAlignment.end,
+    // FittedBox: the label always fits the height of the UG tank beside it.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min, children: [
       const Text('UG TANK', textAlign: TextAlign.right, style: TextStyle(fontSize: 9,
           fontWeight: FontWeight.w600, color: AppColors.textSecondary,
           letterSpacing: 0.5)),
       Text(valid ? '$level%' : '—', textAlign: TextAlign.right,
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900,
-              color: color, height: 1.1, letterSpacing: -1)),
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900,
+              color: color, height: 1.05, letterSpacing: -1)),
       if (stage != null)
         Text(stage.label, textAlign: TextAlign.right,
             style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800,
                 color: color)),
-      if (vol != null) ...[
-        Text('${_fmtVol(vol)} L', style: TextStyle(fontSize: 11,
-            fontWeight: FontWeight.w700, color: color.withValues(alpha: 0.85))),
-        Text('of ${_fmtVol(cap)} L', style: const TextStyle(fontSize: 10,
-            color: AppColors.textSecondary)),
-      ],
-      const SizedBox(height: 4),
+      if (vol != null)
+        Text('${_fmtVol(vol)} / ${_fmtVol(cap)} L',
+            textAlign: TextAlign.right,
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                color: color.withValues(alpha: 0.85))),
+      const SizedBox(height: 3),
       Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 6, height: 6, decoration: BoxDecoration(
             color: valid ? AppColors.success
@@ -857,7 +860,7 @@ class _UgSceneInfo extends StatelessWidget {
                 color: valid ? AppColors.success
                     : fault ? AppColors.critical : AppColors.textDisabled)),
       ]),
-    ]);
+    ]));
   }
 }
 
@@ -1886,7 +1889,9 @@ class _SaasCard extends StatelessWidget {
     decoration: BoxDecoration(color: Colors.white,
         borderRadius: BorderRadius.circular(16), boxShadow: _kShadow),
     padding: padding ?? const EdgeInsets.all(16),
-    child: child,
+    // ListTile / Switch ripples paint on the nearest Material; without one
+    // here they would be hidden under this Container's white fill.
+    child: Material(type: MaterialType.transparency, child: child),
   );
 }
 
