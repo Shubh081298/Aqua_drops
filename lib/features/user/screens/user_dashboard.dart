@@ -598,6 +598,8 @@ class _WaterSystemPanel extends StatelessWidget {
                 confirmedRunning: isRunning,
                 sourceType:       src.id,
                 ugEnabled:        config?.ugTankEnabled == true,
+                ugLevels:         config?.ugLevelPercentages ??
+                    DeviceConfigModel.defaultUgLevels,
                 ugLevel:          status.ugTankLevelPercent,
                 ugValid:          status.ugTankLevelValidity ==
                     AppConstants.levelValid,
@@ -713,7 +715,8 @@ class _UgTankCard extends StatelessWidget {
                     color: isValid ? AppColors.success : AppColors.textDisabled,
                     shape: BoxShape.circle)),
             const SizedBox(width: 4),
-            Text(isValid ? 'Sensor OK' : 'No data',
+            Text(isValid ? 'Floats OK'
+                : status.ugTankLevelValidity == 'fault' ? 'Float fault' : 'No data',
                 style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600,
                     color: isValid ? AppColors.success : AppColors.textDisabled)),
           ]),
@@ -788,6 +791,7 @@ class _UgSceneInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final valid = status.ugTankLevelValidity == AppConstants.levelValid;
+    final fault = status.ugTankLevelValidity == 'fault';
     final level = status.ugTankLevelPercent;
     final color = valid ? AppColors.forLevel(level) : AppColors.textDisabled;
     final cap   = config.ugTankCapacityLitres;
@@ -809,12 +813,14 @@ class _UgSceneInfo extends StatelessWidget {
       const SizedBox(height: 4),
       Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 6, height: 6, decoration: BoxDecoration(
-            color: valid ? AppColors.success : AppColors.textDisabled,
+            color: valid ? AppColors.success
+                : fault ? AppColors.critical : AppColors.textDisabled,
             shape: BoxShape.circle)),
         const SizedBox(width: 4),
-        Text(valid ? 'Sensor OK' : 'No data', style: TextStyle(fontSize: 9,
-            fontWeight: FontWeight.w600,
-            color: valid ? AppColors.success : AppColors.textDisabled)),
+        Text(valid ? 'Floats OK' : fault ? 'Float fault' : 'No data',
+            style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600,
+                color: valid ? AppColors.success
+                    : fault ? AppColors.critical : AppColors.textDisabled)),
       ]),
     ]);
   }
@@ -1973,6 +1979,8 @@ class _DeviceSettingsEditorState
   // Underground tank
   late bool _ugTankEnabled;
   late final TextEditingController _ugCapacityCtrl;
+  late final TextEditingController _ugBotCtrl;   // UG bottom float %
+  late final TextEditingController _ugMidCtrl;   // UG middle float %
 
   // Alert rules
   late int    _alertLowLevel;
@@ -2001,6 +2009,10 @@ class _DeviceSettingsEditorState
   }
   int get _ugCapacityLitres =>
       int.tryParse(_ugCapacityCtrl.text.trim()) ?? 2000;
+  int get _ugBot => int.tryParse(_ugBotCtrl.text.trim()) ?? 0;
+  int get _ugMid => int.tryParse(_ugMidCtrl.text.trim()) ?? 0;
+  /// UG floats: bottom < middle < top (top is always 100%).
+  bool get _ugLevelsValid => _ugBot > 0 && _ugBot < _ugMid && _ugMid < 100;
 
   @override
   void initState() {
@@ -2011,6 +2023,10 @@ class _DeviceSettingsEditorState
         text: widget.config.tankCapacityLitres.toString());
     _ugCapacityCtrl    = TextEditingController(
         text: widget.config.ugTankCapacityLitres.toString());
+    _ugBotCtrl         = TextEditingController(
+        text: widget.config.ugLevelPercentages[0].toString());
+    _ugMidCtrl         = TextEditingController(
+        text: widget.config.ugLevelPercentages[1].toString());
     _alertLowCtrl      = TextEditingController(
         text: widget.config.alertLowLevelPct.toString());
     _alertAmpsCtrl     = TextEditingController(
@@ -2057,6 +2073,8 @@ class _DeviceSettingsEditorState
         _customNameCtrl.text   = widget.config.sourceName;
         _capacityCtrl.text     = widget.config.tankCapacityLitres.toString();
         _ugCapacityCtrl.text   = widget.config.ugTankCapacityLitres.toString();
+        _ugBotCtrl.text        = widget.config.ugLevelPercentages[0].toString();
+        _ugMidCtrl.text        = widget.config.ugLevelPercentages[1].toString();
         _alertLowCtrl.text     = widget.config.alertLowLevelPct.toString();
         _alertAmpsCtrl.text    = widget.config.alertMotorOverloadAmps.toStringAsFixed(1);
         _alertOfflineCtrl.text = widget.config.alertOfflineMinutes.toString();
@@ -2069,6 +2087,8 @@ class _DeviceSettingsEditorState
     _customNameCtrl.dispose();
     _capacityCtrl.dispose();
     _ugCapacityCtrl.dispose();
+    _ugBotCtrl.dispose();
+    _ugMidCtrl.dispose();
     _alertLowCtrl.dispose();
     _alertAmpsCtrl.dispose();
     _alertOfflineCtrl.dispose();
@@ -2099,6 +2119,12 @@ class _DeviceSettingsEditorState
         backgroundColor: AppColors.warning, behavior: SnackBarBehavior.floating));
       return;
     }
+    if (_ugTankEnabled && !_ugLevelsValid) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('UG levels: bottom < middle < 100 (e.g. 20 / 50 / 100)'),
+        backgroundColor: AppColors.warning, behavior: SnackBarBehavior.floating));
+      return;
+    }
     setState(() { _saving = true; _saved = false; });
     try {
       await saveDeviceConfig(
@@ -2114,6 +2140,7 @@ class _DeviceSettingsEditorState
         sourceName:           _customNameCtrl.text.trim(),
         ugTankEnabled:          _ugTankEnabled,
         ugTankCapacityLitres:   _ugCapacityLitres,
+        ugLevelPercentages:     _ugTankEnabled ? [_ugBot, _ugMid, 100] : null,
         alertLowLevelPct:       int.tryParse(_alertLowCtrl.text) ?? _alertLowLevel,
         alertMotorOverloadAmps: double.tryParse(_alertAmpsCtrl.text) ?? _alertOverloadAmps,
         alertOfflineMinutes:    int.tryParse(_alertOfflineCtrl.text) ?? _alertOfflineMin,
@@ -2375,7 +2402,8 @@ class _DeviceSettingsEditorState
           Icon(Icons.info_outline, size: 14, color: AppColors.textSecondary),
           SizedBox(width: 6),
           Expanded(child: Text(
-            'Firmware: install Sensor 2 inside the underground tank.',
+            'UG tank uses 3 float switches wired to the hub (bottom → top). '
+            'Empty UG stops the motor.',
             style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
           )),
         ]),
@@ -2397,8 +2425,46 @@ class _DeviceSettingsEditorState
               horizontal: 12, vertical: 12),
         ),
       ),
+      const SizedBox(height: 14),
+      const Text('UG level steps (3 floats)',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
+              color: AppColors.textSecondary)),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: _ugPctField(_ugBotCtrl, 'Bottom float')),
+        const SizedBox(width: 10),
+        Expanded(child: _ugPctField(_ugMidCtrl, 'Middle float')),
+        const SizedBox(width: 10),
+        Expanded(child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: 'Top float',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+            contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12, vertical: 12),
+          ),
+          child: const Text('100 %',
+              style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+        )),
+      ]),
     ],
   ]));
+
+  Widget _ugPctField(TextEditingController c, String label) => TextField(
+        controller: c,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          labelText: label,
+          suffixText: '%',
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
+          contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12, vertical: 12),
+        ),
+      );
 
   // ── Level configuration ────────────────────────────────────────────────────
   Widget _levelConfigSection() => _SaasCard(child: Column(
