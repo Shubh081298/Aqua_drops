@@ -32,6 +32,17 @@ void handleSerial() {
     gs.simInlet = (v == "OFF") ? -1 : (v.toInt() ? 1 : 0);
     Serial.printf("[SIM ] Inlet %s\n", gs.simInlet < 0 ? "from node" : gs.simInlet ? "WET" : "dry");
 
+  } else if (c.startsWith("SIM UG ")) {
+    String v = c.substring(7);
+    if (v == "OFF") { gs.ugSim = -1; Serial.println(F("[SIM ] UG level from the floats")); }
+    else { gs.ugSim = constrain(v.toInt(), 0, 3);
+           Serial.printf("[SIM ] UG %d/3 → %d%%\n", gs.ugSim, ugLevelToPercent(gs.ugSim)); }
+    if (!gcfg.ugEnabled) Serial.println(F("[SIM ] ⚠ UG monitoring is off in the app (UG ON to test locally)"));
+  } else if (c == "UG ON" || c == "UG OFF") {
+    gcfg.ugEnabled = (c == "UG ON");
+    saveConfigNvs(gcfg);
+    Serial.printf("[Cfg ] UG monitoring %s (the app setting overrides this when online)\n", gcfg.ugEnabled ? "on" : "off");
+
   // ── current ──
   } else if (c.startsWith("SIM AMPS ") || c.startsWith("AMPS ")) {
     String v = c.substring(c.indexOf(' ', c.startsWith("SIM") ? 4 : 0) + 1);
@@ -104,6 +115,10 @@ void printStatus() {
                 g_token.isEmpty() ? "none" : "ok", timeSynced() ? nowISO().c_str() : "not synced");
   Serial.printf("  Tank    : %d%% (%s) raw %d/4%s  inlet %s\n", s.levelPercent, s.validity, s.level,
                 s.simLevel >= 0 ? " [SIM]" : "", (s.inlet1 || s.inlet2) ? "WET" : "dry");
+  Serial.printf("  UG tank : %s  %d%% (%s) %d/3 floats%s%s  pins top-mid-bot %d%d%d\n",
+                k.ugEnabled ? "on" : "OFF", s.ugPercent, s.ugValidity, s.ugLevel,
+                s.ugSim >= 0 ? " [SIM]" : "", s.ugLowLock ? "  AUTO waits for refill" : "",
+                (s.ugBits >> 2) & 1, (s.ugBits >> 1) & 1, s.ugBits & 1);
   Serial.printf("  Node    : %s  last packet %s  RSSI %d\n",
                 s.nodePaired ? nodeHex(s.nodeId).c_str() : "not paired",
                 s.haveNodePkt ? (String((now - s.lastNodeMs) / 1000) + " s ago").c_str() : "never", s.nodeRssi);
@@ -128,6 +143,8 @@ void printHelp() {
   Serial.println(F("\n──────── SERIAL COMMANDS ───────────────────────────────────────────"));
   Serial.println(F("  STATUS                 everything at a glance"));
   Serial.println(F("  SIM LEVEL <0-4>|OFF    fake tank level (0 = empty, 4 = all floats wet)"));
+  Serial.println(F("  SIM UG <0-3>|OFF       fake UG tank (0 = empty, 3 = all 3 floats wet)"));
+  Serial.println(F("  UG ON / UG OFF         UG tank monitoring (app setting wins when online)"));
   Serial.println(F("  SIM INLET 0|1|OFF      fake top Status Sensor (1 = water entering)"));
   Serial.println(F("  SIM AMPS <a> [b c]     fake current (one value = all phases)"));
   Serial.println(F("  SIM AMPS AUTO|OFF      AUTO: 2.4 A after relay on · OFF: real CTs"));

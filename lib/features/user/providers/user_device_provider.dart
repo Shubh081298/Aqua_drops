@@ -86,6 +86,7 @@ Future<void> saveDeviceConfig(String deviceId, {
   String?           sourceName,
   bool?             ugTankEnabled,
   int?              ugTankCapacityLitres,
+  List<int>?        ugLevelPercentages,     // UG tank: 3 values, bottom/middle/top float
   int?              alertLowLevelPct,
   double?           alertMotorOverloadAmps,
   int?              alertOfflineMinutes,
@@ -108,6 +109,9 @@ Future<void> saveDeviceConfig(String deviceId, {
   if (sourceName != null)            data['sourceName']            = sourceName;
   if (ugTankEnabled != null)           data['ugTankEnabled']           = ugTankEnabled;
   if (ugTankCapacityLitres != null)    data['ugTankCapacityLitres']    = ugTankCapacityLitres;
+  if (ugLevelPercentages != null && ugLevelPercentages.length == 3) {
+    data['ugLevelPercentages'] = ugLevelPercentages;
+  }
   if (alertLowLevelPct != null)        data['alertLowLevelPct']        = alertLowLevelPct;
   if (alertMotorOverloadAmps != null)  data['alertMotorOverloadAmps']  = alertMotorOverloadAmps;
   if (alertOfflineMinutes != null)     data['alertOfflineMinutes']     = alertOfflineMinutes;
