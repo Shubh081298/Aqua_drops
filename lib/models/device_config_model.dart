@@ -18,6 +18,7 @@ class DeviceConfigModel {
     this.alertLowLevelPct        = 15,
     this.alertMotorOverloadAmps  = 10.0,
     this.alertOfflineMinutes     = 15,
+    this.motorPhases             = 1,
   });
 
   final String      operatingMode;
@@ -35,6 +36,7 @@ class DeviceConfigModel {
   final int         alertLowLevelPct;       // alert when level drops below this %
   final double      alertMotorOverloadAmps; // alert when motor current exceeds this A
   final int         alertOfflineMinutes;    // alert when hub is silent for this many minutes
+  final int         motorPhases;            // 1 = single-phase (1 CT), 3 = three-phase (3 CTs)
 
   int get levelCount => levelPercentages.length;
 
@@ -93,6 +95,7 @@ class DeviceConfigModel {
       alertLowLevelPct:        (d['alertLowLevelPct']       as num?)?.toInt() ?? 15,
       alertMotorOverloadAmps:  (d['alertMotorOverloadAmps'] as num?)?.toDouble() ?? 10.0,
       alertOfflineMinutes:     (d['alertOfflineMinutes']    as num?)?.toInt() ?? 15,
+      motorPhases:             ((d['motorPhases'] as num?)?.toInt() ?? 1) == 3 ? 3 : 1,
     );
   }
 }
