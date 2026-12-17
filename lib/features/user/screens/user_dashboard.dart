@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/repositories/auth_repository.dart';
 import '../providers/user_device_provider.dart';
-import '../widgets/tank_level_painter.dart';
+import '../widgets/tank_art_view.dart';
 import '../../../models/device_status_model.dart';
 import '../../../models/device_config_model.dart';
 import '../../../app_colors.dart';
@@ -554,27 +554,21 @@ class _WaterSystemPanel extends StatelessWidget {
             animation: Listenable.merge([fillAnim, waveCtrl, flowCtrl]),
             builder: (ctx, _) => Opacity(
               opacity: isOnline ? 1.0 : 0.55,
-              child: SizedBox(
-              width: double.infinity, height: 226,
-              child: CustomPaint(
-                painter: TankLevelPainter(
-                  showInlet:       true,
-                  inletFlowing:    flowing,
-                  flowPhase:       flowCtrl.value,
-                  topReserve:      56,
-                  levelPercent:    level,
-                  isValid:         isValid,
-                  animValue:       fillAnim.value,
-                  wavePhase:       flowing
-                      ? waveCtrl.value * 2 * math.pi : 0.0,
-                  levelMarkers:    markers,
-                  motorOnPercent:  config?.isAuto == true
-                      ? config!.minLevelPercent : null,
-                  motorOffPercent: config?.isAuto == true
-                      ? config!.maxLevelPercent : null,
-                ),
+              child: TankArtView(
+                levelPercent:    level,
+                isValid:         isValid,
+                inletFlowing:    flowing,
+                animValue:       fillAnim.value,
+                wavePhase:       flowing
+                    ? waveCtrl.value * 2 * math.pi : 0.0,
+                flowPhase:       flowCtrl.value,
+                levelMarkers:    markers,
+                motorOnPercent:  config?.isAuto == true
+                    ? config!.minLevelPercent : null,
+                motorOffPercent: config?.isAuto == true
+                    ? config!.maxLevelPercent : null,
               ),
-            )),
+            ),
           ),
           const SizedBox(height: 10),
 
