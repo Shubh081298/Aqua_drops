@@ -133,7 +133,18 @@ service cloud.firestore {
         // Owner and super admin read and acknowledge (update) alerts
         allow read:   if isSuperAdmin() || isDeviceOwner(deviceId);
         allow update: if isSuperAdmin() || isDeviceOwner(deviceId);
+        // Hub resolves its own alerts: may change only status + resolvedAt
+        allow update: if isHub() &&
+                         request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['status', 'resolvedAt']);
         allow delete: if isSuperAdmin();
+      }
+
+      // ── discovery/{nodeIdHex} ─────────────────────────────────────────────
+      // Hub writes LoRa nodes heard during scan_start; owner picks one to pair
+      match /discovery/{nodeId} {
+        allow write: if isHub();
+        allow read, delete: if isSuperAdmin() || isDeviceOwner(deviceId);
       }
 
       // ── history ───────────────────────────────────────────────────────────
