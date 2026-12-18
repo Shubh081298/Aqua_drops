@@ -27,6 +27,8 @@
 #define BUZZER_PIN         27    // active buzzer (HIGH = sound). -1 = none
 #define STATUS_LED_PIN     33    // status LED. -1 = none
 #define RESET_BTN_PIN      0     // BOOT button: hold 10 s = forget Wi-Fi
+#define MOTOR_BTN_PIN      16    // local motor push button to GND (INPUT_PULLUP). Hold 3 s = ON/OFF.
+                                 //   ⚠ GPIO16 is free on ESP32-WROOM-32 only (WROVER uses it for PSRAM).
 
 // Current transformers — ADC1 pins only (ADC2 does not work while Wi-Fi is on)
 #define CT1_PIN            34    // phase L1 (also the only CT for 1-phase)
@@ -85,6 +87,8 @@
 #define LEVEL_INVALID_STOP_MS (2UL * 60UL * 1000UL)  // auto: level not valid 2 min → stop
 #define NODE_STALE_MS         60000UL   // no node packet for 60 s → levelValidity "stale"
 #define UG_DEBOUNCE_MS        3000UL    // UG floats must hold the same pattern 3 s (waves, splashes)
+#define BTN_HOLD_MS           3000UL    // motor button must be held 3 s
+#define BTN_DEBOUNCE_MS       50UL
 #define UG_RESTART_LEVEL      2         // after a "UG empty" stop, AUTO restarts only once the
                                         //   middle float is wet again (stops on/off cycling)
 

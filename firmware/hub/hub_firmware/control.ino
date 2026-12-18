@@ -30,6 +30,7 @@ void controlTask(void*) {
     LOCK(); controlTick(millis()); UNLOCK();
     loraService();                  // pairing retries (locks inside)
     checkFactoryReset();
+    buttonTick(millis());           // local motor button (locks inside)
     uiTick(millis());
     vTaskDelay(pdMS_TO_TICKS(10));
   }
@@ -162,7 +163,7 @@ String startMotor(const char* source) {
   return "";
 }
 
-// endedBy: app | serial | auto | tank_full | level_invalid | motor_disabled | status_only | ug_empty
+// endedBy: app | serial | button | auto | tank_full | level_invalid | motor_disabled | status_only | ug_empty
 String stopMotor(const char* endedBy) {
   if (!motorOn()) return "";
   Serial.printf("[MOT ] Stop (%s)\n", endedBy);
@@ -400,6 +401,8 @@ static const uint16_t BZ_SEQ_FAULT[]   = {600, 300, 600, 300, 600, 0};
 static const uint16_t BZ_SEQ_OFFLINE[] = {800, 0};
 static const uint16_t BZ_SEQ_REFUSED[] = {120, 0};
 static const uint16_t BZ_SEQ_CHIRP2[]  = {120, 120, 120, 0};
+static const uint16_t BZ_SEQ_BEEP1[]   = {300, 0};
+static const uint16_t BZ_SEQ_REF3[]    = {90, 90, 90, 90, 90, 0};
 
 void buzz(uint8_t pattern) { g_buzzPat = pattern; g_buzzNew = true; }
 
@@ -416,6 +419,8 @@ void uiTick(unsigned long now) {
       case BZ_NODE_OFFLINE: seq = BZ_SEQ_OFFLINE; break;
       case BZ_REFUSED:      seq = BZ_SEQ_REFUSED; break;
       case BZ_CHIRP2:       seq = BZ_SEQ_CHIRP2;  break;
+      case BZ_BEEP1:        seq = BZ_SEQ_BEEP1;   break;
+      case BZ_REFUSED3:     seq = BZ_SEQ_REF3;    break;
       default:              seq = nullptr;
     }
     step = 0; stepAt = now;
