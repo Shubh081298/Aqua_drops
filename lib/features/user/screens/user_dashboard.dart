@@ -2360,53 +2360,45 @@ class _DeviceSettingsEditorState
             letterSpacing: -0.4)),
         const SizedBox(height: 16),
 
-        // ── 1. Source ─────────────────────────────────────────────
-        _sourceSection(),
-        const SizedBox(height: 12),
-
-        // ── 2. Tank capacity ──────────────────────────────────────
-        _tankCapacitySection(),
-        const SizedBox(height: 12),
-
-        // ── 3. Underground tank ───────────────────────────────────
-        const AppearanceCard(),
-        const SizedBox(height: 12),
-        _ugTankSection(),
-        const SizedBox(height: 12),
-
-        // ── 3. Level configuration ────────────────────────────────
-        _levelConfigSection(),
-        const SizedBox(height: 12),
-
-        // ── 4. Motor thresholds ───────────────────────────────────
-        if (_mode == AppConstants.modeAuto) ...[
-          _thresholdSection(),
-          const SizedBox(height: 12),
-        ],
-
-        // ── 5. Operating mode ─────────────────────────────────────
-        _operatingModeSection(),
-        const SizedBox(height: 12),
-
-        // ── 6. Motor settings ─────────────────────────────────────
-        if (_mode != AppConstants.modeStatusOnly) ...[
-          _motorSection(),
-          const SizedBox(height: 12),
-        ],
-
-        // ── 6b. Motor type (1 / 3 phase) ──────────────────────────
-        if (_mode != AppConstants.modeStatusOnly) ...[
-          _motorTypeSection(),
-          const SizedBox(height: 12),
-        ],
-
-        // ── 6c. Tank node (scan + pair) ───────────────────────────
-        _NodeCard(deviceId: widget.deviceId),
-        const SizedBox(height: 12),
-
-        // ── 7. Alert rules ────────────────────────────────────────
-        _alertRulesSection(),
-        const SizedBox(height: 12),
+        // Every block sits under its own title; tap a title to open / close it.
+        _group('appearance', Icons.contrast_rounded, 'Appearance',
+            'Light, dark or follow phone', [
+          const AppearanceCard(),
+        ]),
+        _group('source', Icons.water_drop_outlined, 'Water Source',
+            '${_srcDef(_sourceType).label} \u00b7 tank configuration', [
+          _sourceSection(),
+          _tankCapacitySection(),
+        ]),
+        _group('oht', Icons.water_outlined, 'Overhead Tank',
+            'Float levels and motor start / stop logic', [
+          _levelConfigSection(),
+          if (_mode == AppConstants.modeAuto) _thresholdSection(),
+        ]),
+        _group('ug', Icons.storage_rounded, 'Underground Tank',
+            _ugTankEnabled ? 'Monitoring on \u00b7 3 floats' : 'Monitoring off', [
+          _ugTankSection(),
+        ]),
+        _group('mode', Icons.tune_rounded, 'Operating Mode',
+            _mode == AppConstants.modeAuto
+                ? 'Auto'
+                : _mode == AppConstants.modeManual ? 'Manual' : 'Status only', [
+          _operatingModeSection(),
+        ]),
+        if (_mode != AppConstants.modeStatusOnly)
+          _group('motor', Icons.electric_bolt_outlined, 'Motor Settings',
+              'Control, protection and motor type', [
+            _motorSection(),
+            _motorTypeSection(),
+          ]),
+        _group('node', Icons.sensors_rounded, 'Tank Node',
+            'Scan and pair the tank node', [
+          _NodeCard(deviceId: widget.deviceId),
+        ]),
+        _group('alerts', Icons.notifications_active_outlined, 'Alert Rules',
+            'What you get notified about', [
+          _alertRulesSection(),
+        ]),
 
         // ── Save button ───────────────────────────────────────────
         const SizedBox(height: 8),
@@ -2438,6 +2430,69 @@ class _DeviceSettingsEditorState
         )),
         const SizedBox(height: 20),
       ],
+    );
+  }
+
+  // ── Collapsible settings group ─────────────────────────────────────────────
+  final Set<String> _openGroups = {};
+
+  Widget _group(String id, IconData icon, String title, String subtitle,
+      List<Widget> children) {
+    final open = _openGroups.contains(id);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: _SaasCard(
+        padding: EdgeInsets.zero,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => setState(() {
+              open ? _openGroups.remove(id) : _openGroups.add(id);
+            }),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(children: [
+                Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(11)),
+                  child: Icon(icon, size: 19, color: AppColors.primary)),
+                const SizedBox(width: 12),
+                Expanded(child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: TextStyle(fontSize: 15,
+                      fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12,
+                          color: AppColors.textSecondary)),
+                ])),
+                AnimatedRotation(
+                  turns: open ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 180),
+                  child: Icon(Icons.keyboard_arrow_down_rounded,
+                      color: AppColors.textSecondary)),
+              ]),
+            ),
+          ),
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 200),
+            crossFadeState:
+                open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+            firstChild: const SizedBox(width: double.infinity),
+            secondChild: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+              child: Column(children: [
+                for (int i = 0; i < children.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 10),
+                  children[i],
+                ],
+              ]),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 
