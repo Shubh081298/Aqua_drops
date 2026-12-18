@@ -85,6 +85,20 @@ t('g10 hub writes discovery', 'ALLOW', 'hub', 'update', 'devices/dA/discovery/0A
 t('g11 hub creates history', 'ALLOW', 'hub', 'create', 'devices/dA/history/h1', { motorState: 'idle' });
 t('g12 hub creates motorLog', 'ALLOW', 'hub', 'create', 'devices/dA/motorLogs/m1', { durationSeconds: 5 });
 t('g13 hub changes ownerId', 'DENY', 'hub', 'update', 'devices/dA', { ownerId: 'X' }, DEVICES.dA);
+// h. firmware/latest (OTA)
+const fw = { version: '2.2.0', url: 'https://x', sha256: 'a'.repeat(64), size: 1 };
+t('h1 hub reads firmware/latest', 'ALLOW', 'hub', 'get', 'firmware/latest', null, fw);
+t('h2 active owner reads', 'ALLOW', 'A', 'get', 'firmware/latest', null, fw);
+t('h3 legacy owner (no status) reads', 'ALLOW', 'L', 'get', 'firmware/latest', null, fw);
+t('h4 super admin reads', 'ALLOW', 'S', 'get', 'firmware/latest', null, fw);
+t('h5 pending owner reads', 'DENY', 'P', 'get', 'firmware/latest', null, fw);
+t('h6 suspended owner reads', 'DENY', 'I', 'get', 'firmware/latest', null, fw);
+t('h7 signed-out reads', 'DENY', null, 'get', 'firmware/latest', null, fw);
+t('h8 owner writes release', 'DENY', 'A', 'update', 'firmware/latest', { ...fw, url: 'https://evil' }, fw);
+t('h9 hub writes release', 'DENY', 'hub', 'update', 'firmware/latest', { ...fw, url: 'https://evil' }, fw);
+t('h10 super admin writes release', 'ALLOW', 'S', 'update', 'firmware/latest', fw, fw);
+t('h11 owner sends ota_update', 'ALLOW', 'A', 'create', 'devices/dA/commands/c9', { commandType: 'ota_update', status: 'pending' });
+t('h12 pending owner sends ota_update', 'DENY', 'P', 'create', 'devices/dP/commands/c9', { commandType: 'ota_update', status: 'pending' });
 
 (async () => {
   const acct = require(path.join(FT, 'lib/auth')).getGlobalDefaultAccount();
