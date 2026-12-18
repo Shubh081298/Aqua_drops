@@ -287,9 +287,9 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
 
           // Responsive main content
           if (isWide)
-            _wideLayout(status, config)
+            _wideLayout(deviceId, status, config)
           else
-            _narrowLayout(status, config),
+            _narrowLayout(deviceId, status, config),
 
           // Underground tank card (when enabled)
           if (config != null && config.ugTankEnabled &&
@@ -328,12 +328,17 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
   }
 
   // Desktop: tank left, status + sensors right
-  Widget _wideLayout(DeviceStatusModel status, DeviceConfigModel? config) {
+  Widget _wideLayout(String deviceId, DeviceStatusModel status, DeviceConfigModel? config) {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(width: 260,
-          child: _WaterSystemPanel(
-              status: status, config: config,
-              fillAnim: _fillAnim, waveCtrl: _waveCtrl, flowCtrl: _flowCtrl)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _WaterSystemPanel(
+                status: status, config: config,
+                fillAnim: _fillAnim, waveCtrl: _waveCtrl, flowCtrl: _flowCtrl),
+            const SizedBox(height: 10),
+            _MotorQuickBar(deviceId: deviceId, status: status,
+                config: config, onCommand: _sendCmd),
+          ])),
       const SizedBox(width: 14),
       Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -343,10 +348,13 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
   }
 
   // Mobile: stacked
-  Widget _narrowLayout(DeviceStatusModel status, DeviceConfigModel? config) {
+  Widget _narrowLayout(String deviceId, DeviceStatusModel status, DeviceConfigModel? config) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _WaterSystemPanel(status: status, config: config,
           fillAnim: _fillAnim, waveCtrl: _waveCtrl, flowCtrl: _flowCtrl),
+      const SizedBox(height: 10),
+      _MotorQuickBar(deviceId: deviceId, status: status,
+          config: config, onCommand: _sendCmd),
       const SizedBox(height: 14),
       _statusGrid(status),
     ]);
@@ -1922,6 +1930,139 @@ class _OnlineBadge extends StatelessWidget {
   );
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// MOTOR QUICK BAR — one-tap motor button right under the tank scene.
+//   Auto mode   → shows "Auto" with a lock; the button cannot be pressed.
+//   Manual mode → Start / Stop button; every press asks Yes / No first.
+// Uses the same commands as the Motor Control card (nothing new is sent).
+// ═══════════════════════════════════════════════════════════════════════════════
+class _MotorQuickBar extends StatelessWidget {
+  const _MotorQuickBar({
+    required this.deviceId,
+    required this.status,
+    required this.config,
+    required this.onCommand,
+  });
+  final String deviceId;
+  final DeviceStatusModel status;
+  final DeviceConfigModel? config;
+  final Future<void> Function(String, String) onCommand;
+
+  @override
+  Widget build(BuildContext context) {
+    final state     = status.motorState;
+    final confirmed = status.motorConfirmedRunning;
+    final isAuto    = status.motorMode == AppConstants.motorModeAuto;
+    final running   = state == AppConstants.motorRunning ||
+        state == AppConstants.motorRequested;
+    final stateColor = AppColors.forMotorState(state, confirmed);
+    final stateLabel = switch (state) {
+      AppConstants.motorIdle      => 'Motor idle',
+      AppConstants.motorRequested => 'Starting…',
+      AppConstants.motorRunning   => confirmed ? 'Motor running' : 'Starting…',
+      AppConstants.motorStopping  => 'Stopping…',
+      AppConstants.motorCooldown  => 'Cooldown',
+      AppConstants.motorFault     => 'Motor fault',
+      _                           => 'Unknown',
+    };
+
+    // Why the button is locked (null = it can be used).
+    final String? lockReason;
+    if (config != null && !config!.motorEnabled) {
+      lockReason = 'Motor control is turned off in Settings';
+    } else if (status.isStale) {
+      lockReason = 'Hub is offline';
+    } else if (isAuto) {
+      lockReason = 'Auto mode \u2014 level-based control';
+    } else {
+      lockReason = switch (state) {
+        AppConstants.motorStopping => 'Motor is stopping \u2014 please wait',
+        AppConstants.motorCooldown => 'Cooling down \u2014 start available soon',
+        AppConstants.motorFault    => 'Fault \u2014 clear it in Motor Control below',
+        _                          => null,
+      };
+    }
+    final locked = lockReason != null;
+    final btnColor = locked
+        ? AppColors.textDisabled
+        : running ? AppColors.critical : AppColors.success;
+
+    return _SaasCard(
+      padding: const EdgeInsets.all(12),
+      child: Row(children: [
+        Container(
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+              color: stateColor.withValues(alpha: 0.12), shape: BoxShape.circle),
+          child: Icon(Icons.electric_bolt_rounded, size: 18, color: stateColor)),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            Flexible(child: Text(stateLabel,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
+                    color: stateColor))),
+            const SizedBox(width: 8),
+            _ModePill(isAuto: isAuto),
+          ]),
+          const SizedBox(height: 2),
+          Text(lockReason ?? (running
+                  ? 'Tap Stop to switch the motor off'
+                  : 'Manual mode \u2014 tap Start to switch the motor on'),
+              maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+        ])),
+        const SizedBox(width: 10),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: btnColor.withValues(alpha: locked ? 0.14 : 1),
+            foregroundColor: locked ? AppColors.textSecondary : Colors.white,
+            disabledBackgroundColor: AppColors.textDisabled.withValues(alpha: 0.14),
+            disabledForegroundColor: AppColors.textSecondary,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+          onPressed: locked ? null : () => _confirm(context, running),
+          icon: Icon(locked
+              ? Icons.lock_outline_rounded
+              : running ? Icons.stop_rounded : Icons.play_arrow_rounded,
+              size: 18),
+          label: Text(locked ? 'Locked' : running ? 'Stop' : 'Start',
+              style: const TextStyle(fontWeight: FontWeight.w700))),
+      ]),
+    );
+  }
+
+  Future<void> _confirm(BuildContext context, bool running) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(running ? 'Stop the motor?' : 'Start the motor?',
+            style: const TextStyle(fontWeight: FontWeight.w800)),
+        content: Text(running
+            ? 'The motor will be switched off now.'
+            : 'Make sure the source has water. The motor will be switched on now.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('No')),
+          FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor:
+                      running ? AppColors.critical : AppColors.success),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Yes')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await onCommand(deviceId,
+          running ? AppConstants.cmdMotorOff : AppConstants.cmdMotorOn);
+    }
+  }
+}
+
 class _ModePill extends StatelessWidget {
   const _ModePill({required this.isAuto});
   final bool isAuto;
@@ -2797,6 +2938,16 @@ class _DeviceSettingsEditorState
       value: _motorEnabled,
       activeThumbColor: AppColors.success,
       onChanged: (v) => setState(() => _motorEnabled = v),
+    ),
+    Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.touch_app_outlined, size: 14, color: AppColors.textSecondary),
+        const SizedBox(width: 6),
+        Expanded(child: Text(
+            'Hub button: hold for 3 seconds to start / stop the motor (manual mode).',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary))),
+      ]),
     ),
     if (_mode == AppConstants.modeAuto) ...[
       Divider(height: 1, color: AppColors.border),

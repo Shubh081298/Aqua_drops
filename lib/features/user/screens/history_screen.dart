@@ -615,9 +615,16 @@ class _MotorRunRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final timeStr = _fmt(log.startedAt);
-    final trigger = log.startedBy == 'auto' ? 'Auto' : 'Manual';
-    final triggerColor =
-        log.startedBy == 'auto' ? AppColors.primary : AppColors.warning;
+    final trigger = switch (log.startedBy) {
+      'auto'   => 'Auto',
+      'button' => 'Button',
+      _        => 'Manual',
+    };
+    final triggerColor = switch (log.startedBy) {
+      'auto'   => AppColors.primary,
+      'button' => AppColors.secondary,
+      _        => AppColors.warning,
+    };
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
