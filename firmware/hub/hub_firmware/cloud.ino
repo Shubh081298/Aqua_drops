@@ -12,6 +12,7 @@
 //    alerts/{auto}    created on raise; status "resolved" + resolvedAt on resolve
 //    motorLogs/{auto} one per run that reached "running"
 //    discovery/{nodeIdHex}  nodes heard during scan_start
+//    firmware/latest  read on ota_update (see ota.ino)
 // ═══════════════════════════════════════════════════════════════════
 
 static const char* FS_BASE = "https://firestore.googleapis.com/v1/projects/" FB_PROJECT_ID "/databases/(default)/documents/";
@@ -282,6 +283,11 @@ bool pushStatus() {
     "\"faultReason\":"           + fsStr(s.faultReason) + ","
     "\"scanActive\":"            + fsBool(scanning) + ","
     "\"ugTankLevelPercent\":"    + fsInt(s.ugPercent) + ","
+    "\"firmwareVersion\":"       + fsStr(FW_VERSION) + ","
+    "\"otaState\":"              + fsStr(s.otaState) + ","
+    "\"otaProgress\":"           + fsInt(s.otaProgress) + ","
+    "\"otaTargetVersion\":"      + fsStr(s.otaTarget) + ","
+    "\"otaMessage\":"            + fsStr(s.otaMsg) + ","
     "\"ugTankLevelValidity\":"   + fsStr(s.ugValidity) + ","
     "\"lastSeenAt\":{\"timestampValue\":\"" + nowISO() + "\"}";
   if (s.motor == M_RUNNING && s.motorStartedAt)
@@ -450,6 +456,9 @@ void pollCommands() {
     Serial.println(F("[LoRa] Discovery scan 30 s"));
   } else if (cmd == "pair_node") {
     why = runPairNode(fields["nodeId"]["stringValue"] | "");
+  } else if (cmd == "ota_update") {
+    why = runOtaUpdate(docName);                   // marks the command itself once the download starts
+    if (why.isEmpty()) return;
   } else {
     why = "unknown command";
   }
