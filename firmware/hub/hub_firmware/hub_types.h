@@ -71,7 +71,7 @@ struct HubState {
   unsigned long stateSince     = 0;
   unsigned long motorStartedAt = 0; // millis when "running" was confirmed, 0 = not running
   unsigned long relayOnAt      = 0;
-  char     startedBy[8] = "";       // auto | app | serial
+  char     startedBy[8] = "";       // auto | app | serial | button
   int      startLevel   = 0;
   float    peakAmps     = 0;
   char     faultReason[72] = "";
@@ -128,7 +128,8 @@ struct HubEvent {
 
 // ── Buzzer / LED ────────────────────────────────────────────────────
 enum LedMode : uint8_t { LED_OFF, LED_SETUP, LED_CONNECTING, LED_ONLINE };
-enum BuzzPattern : uint8_t { BZ_NONE, BZ_TANK_FULL, BZ_FAULT, BZ_NODE_OFFLINE, BZ_REFUSED, BZ_CHIRP2 };
+enum BuzzPattern : uint8_t { BZ_NONE, BZ_TANK_FULL, BZ_FAULT, BZ_NODE_OFFLINE, BZ_REFUSED, BZ_CHIRP2,
+                           BZ_BEEP1, BZ_REFUSED3 };   // motor button: done / refused
 
 // ── Prototypes with default arguments / used across tabs ────────────
 bool   firestorePatch(const String& docPath, const String& body, const String& fieldMask = "");
