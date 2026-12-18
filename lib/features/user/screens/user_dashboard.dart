@@ -14,6 +14,8 @@ import '../../../models/device_config_model.dart';
 import '../../../models/level_stage.dart';
 import '../../../app_colors.dart';
 import '../../../theme/appearance_card.dart';
+import '../../../models/firmware_release_model.dart';
+import '../widgets/firmware_card.dart';
 import '../../../app_constants.dart';
 import 'history_screen.dart';
 import 'alerts_screen.dart';
@@ -2395,6 +2397,11 @@ class _DeviceSettingsEditorState
             'Scan and pair the tank node', [
           _NodeCard(deviceId: widget.deviceId),
         ]),
+        _group('firmware', Icons.system_update_alt_rounded, 'Hub Firmware',
+            _firmwareSubtitle(), [
+          FirmwareCard(deviceId: widget.deviceId),
+        ], forceOpen: OtaState.isBusy(
+            ref.watch(deviceStatusProvider(widget.deviceId)).valueOrNull?.otaState ?? '')),
         _group('alerts', Icons.notifications_active_outlined, 'Alert Rules',
             'What you get notified about', [
           _alertRulesSection(),
@@ -2433,12 +2440,23 @@ class _DeviceSettingsEditorState
     );
   }
 
+  String _firmwareSubtitle() {
+    final st  = ref.watch(deviceStatusProvider(widget.deviceId)).valueOrNull;
+    final rel = ref.watch(latestFirmwareProvider).valueOrNull;
+    if (st == null || st.firmwareVersion.isEmpty) return 'Version and updates';
+    if (OtaState.isBusy(st.otaState)) return 'Updating\u2026 ${st.otaProgress}%';
+    if (rel != null && rel.isNewerThan(st.firmwareVersion)) {
+      return 'v${st.firmwareVersion} \u00b7 Update available v${rel.version}';
+    }
+    return 'v${st.firmwareVersion} \u00b7 Up to date';
+  }
+
   // ── Collapsible settings group ─────────────────────────────────────────────
-  final Set<String> _openGroups = {};
+  final Set<String> _openGroups = {};   // 'firmware' also opens itself while updating
 
   Widget _group(String id, IconData icon, String title, String subtitle,
-      List<Widget> children) {
-    final open = _openGroups.contains(id);
+      List<Widget> children, {bool forceOpen = false}) {
+    final open = forceOpen || _openGroups.contains(id);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: _SaasCard(
