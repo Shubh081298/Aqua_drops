@@ -2448,7 +2448,9 @@ class _DeviceSettingsEditorState
     if (rel != null && rel.isNewerThan(st.firmwareVersion)) {
       return 'v${st.firmwareVersion} \u00b7 Update available v${rel.version}';
     }
-    return 'v${st.firmwareVersion} \u00b7 Up to date';
+    return rel == null
+        ? 'v${st.firmwareVersion} \u00b7 No updates yet'
+        : 'v${st.firmwareVersion} \u00b7 Up to date';
   }
 
   // ── Collapsible settings group ─────────────────────────────────────────────

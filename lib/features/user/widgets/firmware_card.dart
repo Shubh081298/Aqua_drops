@@ -65,7 +65,7 @@ class _FirmwareCardState extends ConsumerState<FirmwareCard> {
         _result(s),
         if (hasUpdate) ..._available(s, release, motorOn),
         if (!hasUpdate && release == null)
-          _hint('No firmware update has been published yet.'),
+          _hint('No update available right now. When a new hub firmware is released, it will show up here.'),
       ],
       if (_commandId != null && !busy) _commandResult(),
     ]);
