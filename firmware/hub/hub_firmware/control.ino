@@ -19,6 +19,7 @@ void controlTask(void*) {
   unsigned long tCt = 0;
   for (;;) {
     esp_task_wdt_reset();
+    g_ctlBeat = g_ctlBeat + 1;
     unsigned long now = millis();
     if (now - tCt >= CT_SAMPLE_PERIOD_MS) {
       tCt = now;
@@ -145,6 +146,7 @@ String startMotor(const char* source) {
     return "cooldown, " + String(el >= cd ? 0 : (cd - el) / 1000UL) + " s left";
   }
   if (gs.motor == M_FAULT)   return String("motor fault: ") + gs.faultReason;
+  if (gs.otaBusy)            return "firmware update in progress";
   if (levelValid() && (gs.levelPercent >= gcfg.maxLevelPercent || gs.levelPercent >= 100))
     return "tank full";
   String ug = ugStartBlock(source);

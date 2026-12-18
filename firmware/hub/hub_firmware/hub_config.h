@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════
 #pragma once
 
-#define FW_VERSION         "2.1.0"
+#define FW_VERSION         "2.2.0"
 
 // ── Firebase (FB_API_KEY + FB_HUB_PASS live in git-ignored secrets.h) ──
 #define FB_PROJECT_ID      "water-level-moinitoring"   // typo is in the real project name
@@ -110,6 +110,11 @@
 #define PAIR_TRIES            5
 #define PAIR_RETRY_MS         1500UL
 #define WDT_TIMEOUT_S         30
+
+// ── OTA update (ota.ino) ──
+#define OTA_RELEASE_DOC       "firmware/latest"   // written by scripts/publish_firmware.js
+#define OTA_VERIFY_MIN_MS     20000UL   // new image must run at least 20 s ...
+#define OTA_VERIFY_MS         (3UL * 60UL * 1000UL)   // ... and pass the self-test within 3 min, else rollback
 
 // ── Wi-Fi setup hotspot ──
 #define AP_SSID_PREFIX     "AquaDrops-"

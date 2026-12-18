@@ -200,5 +200,14 @@ service cloud.firestore {
     match /{path=**}/alerts/{alertId} {
       allow read: if isSuperAdmin();
     }
+
+    // ── firmware/{docId} — hub OTA releases ──────────────────────────────
+    // firmware/latest (+ archive v<version>) written by scripts/publish_firmware.js
+    // (Admin SDK). Hub reads it on ota_update; approved owners read it to show
+    // "Update available"; only the super admin may change it from the app.
+    match /firmware/{docId} {
+      allow read:  if isHub() || isSuperAdmin() || isActiveOwner();
+      allow write: if isSuperAdmin();
+    }
   }
 }

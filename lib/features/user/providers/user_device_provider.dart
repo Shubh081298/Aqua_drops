@@ -7,9 +7,22 @@ import '../../../models/device_status_model.dart';
 import '../../../models/device_config_model.dart';
 import '../../../models/history_entry_model.dart';
 import '../../../models/motor_log_model.dart';
+import '../../../models/firmware_release_model.dart';
 import '../../../app_constants.dart';
 
 final _db = FirebaseFirestore.instance;
+
+/// Latest hub firmware the super admin published (firmware/latest), null if none.
+/// Compare with status.firmwareVersion: release.isNewerThan(status.firmwareVersion).
+/// To update: send AppConstants.cmdOtaUpdate (motor must be off); follow
+/// status.otaState / otaProgress / otaMessage (OtaState).
+final latestFirmwareProvider = StreamProvider<FirmwareRelease?>((ref) {
+  return _db
+      .collection(AppConstants.colFirmware)
+      .doc(AppConstants.docLatest)
+      .snapshots()
+      .map((s) => s.exists ? FirmwareRelease.fromFirestore(s) : null);
+});
 
 /// Current owner's first active device (used for single-device fallback).
 final userDeviceProvider = StreamProvider<DeviceModel?>((ref) {

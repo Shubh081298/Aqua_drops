@@ -12,7 +12,8 @@ void handleSerial() {
 
   if (c == "?" || c == "HELP") { printHelp(); return; }
   if (c == "STATUS")           { printStatus(); return; }
-  if (c == "BUTTON" || c == "BTN") { buttonAction(); return; }   // same as a 3 s hold (locks inside)
+  if (c == "BUTTON" || c == "BTN") { buttonAction(); return; }
+  if (c == "OTA")              { Serial.println(); otaPrint(); return; }   // same as a 3 s hold (locks inside)
   if (c == "CODE")             { Serial.printf("[Hub ] Device ID %s  code %s\n", g_deviceMac.c_str(), g_claimCode.c_str()); return; }
   if (c == "AUTH")             { fbAuth(); return; }
   if (c == "REG")              { registerDevice(); return; }
@@ -137,6 +138,7 @@ void printStatus() {
   if (!s.activeAlerts) Serial.print(F("none"));
   for (int i = 0; i < A_COUNT; i++) if (s.activeAlerts & (1 << i)) Serial.printf("%s ", ALERT_NAME[i]);
   Serial.printf("\n  Events  : %d waiting for upload\n", ev);
+  otaPrint();
   Serial.println(F("─────────────────────────────────────────────\n"));
 }
 
@@ -151,6 +153,7 @@ void printHelp() {
   Serial.println(F("  SIM AMPS AUTO|OFF      AUTO: 2.4 A after relay on · OFF: real CTs"));
   Serial.println(F("  MOTOR ON / MOTOR OFF   same rules as the app (switches to manual)"));
   Serial.println(F("  BUTTON                 same as holding the motor button 3 s (GPIO 16)"));
+  Serial.println(F("  OTA                    firmware version, OTA partitions, last update result"));
   Serial.println(F("  MODE AUTO / MANUAL     motor mode"));
   Serial.println(F("  COOLDOWN <sec>         shorter cooldown for testing (until reboot)"));
   Serial.println(F("  CLEAR                  clear a motor fault"));
