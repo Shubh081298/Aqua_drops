@@ -21,6 +21,8 @@ abstract final class AppConstants {
   static const String colDiscovery = 'discovery';   // devices/{id}/discovery/{nodeIdHex}
   static const String docCurrent   = 'current';
   static const String docSettings  = 'settings';
+  static const String colFirmware  = 'firmware';    // firmware/latest — hub OTA release
+  static const String docLatest    = 'latest';
 
   // ── Roles — 2 roles only ──────────────────────────────────────
   static const String roleSuperAdmin = 'super_admin';
@@ -61,6 +63,7 @@ abstract final class AppConstants {
   static const String cmdScanStart       = 'scan_start';        // hub enters 30s discovery scan
   static const String cmdPairNode        = 'pair_node';         // hub sends PKT_PAIR_CMD to node
   static const String cmdMotorFaultClear = 'motor_fault_clear'; // reset fault → idle
+  static const String cmdOtaUpdate       = 'ota_update';        // hub installs firmware/latest (motor must be off)
 
   // ── Command status ────────────────────────────────────────────
   static const String cmdPending   = 'pending';

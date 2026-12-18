@@ -23,6 +23,11 @@ class DeviceStatusModel {
     this.ctAmps      = const [],
     this.scanActive  = false,
     this.nodePaired,
+    this.firmwareVersion  = '',
+    this.otaState         = '',
+    this.otaProgress      = 0,
+    this.otaTargetVersion = '',
+    this.otaMessage       = '',
   });
 
   final int     waterLevelPercent;
@@ -48,6 +53,12 @@ class DeviceStatusModel {
   final DateTime? lastSeenAt;
   final int       ugTankLevelPercent;
   final String    ugTankLevelValidity;
+  /// Hub firmware version + OTA progress/result (see FirmwareRelease / OtaState).
+  final String    firmwareVersion;
+  final String    otaState;
+  final int       otaProgress;        // 0..100 while downloading
+  final String    otaTargetVersion;
+  final String    otaMessage;         // failure / rollback reason
 
   /// Online = hub says so AND it wrote a heartbeat in the last 45 s.
   bool get isOnline =>
@@ -100,6 +111,11 @@ class DeviceStatusModel {
           .map((e) => (e as num).toDouble()).toList(),
       scanActive:           d['scanActive']             as bool?   ?? false,
       nodePaired:           d['nodePaired']             as bool?,
+      firmwareVersion:      d['firmwareVersion']        as String? ?? '',
+      otaState:             d['otaState']               as String? ?? '',
+      otaProgress:          (d['otaProgress']           as num?)?.toInt() ?? 0,
+      otaTargetVersion:     d['otaTargetVersion']       as String? ?? '',
+      otaMessage:           d['otaMessage']             as String? ?? '',
     );
   }
 }

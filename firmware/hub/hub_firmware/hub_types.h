@@ -93,6 +93,13 @@ struct HubState {
   // alerts raised by this hub and not yet resolved (bit per AlertType)
   uint16_t activeAlerts = 0;
 
+  // OTA (ota.ino)
+  bool     otaBusy      = false;    // download/install running → motor starts refused
+  char     otaState[12] = "";       // "" | downloading | installing | rebooting | verifying | success | failed | rolled_back
+  int      otaProgress  = 0;
+  char     otaTarget[16] = "";
+  char     otaMsg[72]   = "";
+
   // cloud
   bool     statusDirty  = true;     // push status as soon as possible
   bool     hubOnline    = false;

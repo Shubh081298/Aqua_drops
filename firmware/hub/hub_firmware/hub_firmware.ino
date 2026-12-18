@@ -68,6 +68,7 @@ bool     g_registered = false;
 volatile LedMode g_ledMode = LED_OFF;
 volatile bool    g_portalActive = false;
 volatile bool    g_restartRequested = false;
+volatile uint32_t g_ctlBeat = 0;        // control task heartbeat (OTA self-test)
 TaskHandle_t     g_controlTask = nullptr;
 
 // ═══════════════════════════════════════════════════════════════════
@@ -95,6 +96,7 @@ void setup() {
   // 2) Last known settings from flash → auto mode works with no internet.
   loadConfigNvs();
   loadLocalNvs();               // CT calibration, paired node, active alerts
+  otaBootCheck();               // fresh image on trial? rolled back? last OTA result
   gs.autoMode   = strcmp(gcfg.operatingMode, "manual") != 0;
   gs.stateSince = millis();
 
@@ -150,6 +152,7 @@ void loop() {
   esp_task_wdt_reset();
   if (Serial.available()) handleSerial();
   cloudTick();
+  otaVerifyTick();              // new firmware on trial: mark valid or roll back
   if (g_restartRequested) restartHub("factory reset");
   delay(10);
 }
