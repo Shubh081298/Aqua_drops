@@ -103,6 +103,7 @@ Future<void> saveDeviceConfig(String deviceId, {
   int?              alertLowLevelPct,
   double?           alertMotorOverloadAmps,
   int?              alertOfflineMinutes,
+  int?              inletWaitSeconds,       // 0 = inlet rule off; else 10..1800 s
 }) async {
   final data = <String, dynamic>{
     'operatingMode':   operatingMode,
@@ -128,6 +129,12 @@ Future<void> saveDeviceConfig(String deviceId, {
   if (alertLowLevelPct != null)        data['alertLowLevelPct']        = alertLowLevelPct;
   if (alertMotorOverloadAmps != null)  data['alertMotorOverloadAmps']  = alertMotorOverloadAmps;
   if (alertOfflineMinutes != null)     data['alertOfflineMinutes']     = alertOfflineMinutes;
+  if (inletWaitSeconds != null) {
+    data['inletWaitSeconds'] = inletWaitSeconds <= 0
+        ? 0
+        : inletWaitSeconds.clamp(DeviceConfigModel.inletWaitMinSeconds,
+                                 DeviceConfigModel.inletWaitMaxSeconds);
+  }
 
   await _db
       .collection(AppConstants.colDevices)

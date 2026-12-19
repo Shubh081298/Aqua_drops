@@ -73,6 +73,7 @@ void loadConfigNvs() {
   gcfg.motorPhases       = p.getInt("c_ph", gcfg.motorPhases);
   gcfg.ugEnabled         = p.getBool("c_ug", gcfg.ugEnabled);
   if (p.getBytesLength("c_ugp") == sizeof(gcfg.ugPct)) p.getBytes("c_ugp", gcfg.ugPct, sizeof(gcfg.ugPct));
+  gcfg.inletWaitSec      = p.getInt("c_inw", gcfg.inletWaitSec);
   gcfg.configVersion     = p.getLong("c_ver", 0);
   p.end();
   Serial.printf("[Cfg ] From flash: mode=%s min=%d%% max=%d%% phases=%d cooldown=%d min UG=%s (v%ld)\n",
@@ -89,6 +90,7 @@ void saveConfigNvs(const HubConfig& c) {
   p.putInt("c_low", c.alertLowLevelPct);  p.putFloat("c_ovl", c.alertOverloadAmps);
   p.putInt("c_off", c.alertOfflineMin);   p.putInt("c_ph", c.motorPhases);
   p.putBool("c_ug", c.ugEnabled);         p.putBytes("c_ugp", c.ugPct, sizeof(c.ugPct));
+  p.putInt("c_inw", c.inletWaitSec);
   p.putLong("c_ver", c.configVersion);
   p.end();
 }
@@ -323,6 +325,7 @@ static bool cfgEqual(const HubConfig& a, const HubConfig& b) {
          a.alertLowLevelPct == b.alertLowLevelPct && a.alertOverloadAmps == b.alertOverloadAmps &&
          a.alertOfflineMin == b.alertOfflineMin && a.motorPhases == b.motorPhases &&
          a.ugEnabled == b.ugEnabled && !memcmp(a.ugPct, b.ugPct, sizeof(a.ugPct)) &&
+         a.inletWaitSec == b.inletWaitSec &&
          a.configVersion == b.configVersion;
 }
 
@@ -357,6 +360,8 @@ void pollConfig() {
     int a = (int)fsNum(up[0], 20), b = (int)fsNum(up[1], 50), c = (int)fsNum(up[2], 100);
     if (0 < a && a < b && b < c && c <= 100) { n.ugPct[0] = a; n.ugPct[1] = b; n.ugPct[2] = c; }
   }
+  int iw              = (int)fsNum(f["inletWaitSeconds"], n.inletWaitSec);   // 0 = rule off
+  n.inletWaitSec      = iw <= 0 ? 0 : constrain(iw, INLET_WAIT_MIN_S, INLET_WAIT_MAX_S);
   n.configVersion     = (long)fsNum(f["configVersion"], n.configVersion);
 
   LOCK();
@@ -370,10 +375,10 @@ void pollConfig() {
   UNLOCK();
   if (changed) {
     saveConfigNvs(n);
-    Serial.printf("[Cfg ] Applied v%ld: mode=%s min=%d%% max=%d%% enabled=%d cooldown=%d min phases=%d overload=%.1f A UG=%s %d/%d/%d%%\n",
+    Serial.printf("[Cfg ] Applied v%ld: mode=%s min=%d%% max=%d%% enabled=%d cooldown=%d min phases=%d overload=%.1f A UG=%s %d/%d/%d%% inlet wait=%d s\n",
                   n.configVersion, n.operatingMode, n.minLevelPercent, n.maxLevelPercent,
                   n.motorEnabled, n.cooldownMinutes, n.motorPhases, n.alertOverloadAmps,
-                  n.ugEnabled ? "on" : "off", n.ugPct[0], n.ugPct[1], n.ugPct[2]);
+                  n.ugEnabled ? "on" : "off", n.ugPct[0], n.ugPct[1], n.ugPct[2], n.inletWaitSec);
   }
 }
 

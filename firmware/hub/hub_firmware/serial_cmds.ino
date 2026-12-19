@@ -117,6 +117,11 @@ void printStatus() {
                 g_token.isEmpty() ? "none" : "ok", timeSynced() ? nowISO().c_str() : "not synced");
   Serial.printf("  Tank    : %d%% (%s) raw %d/4%s  inlet %s\n", s.levelPercent, s.validity, s.level,
                 s.simLevel >= 0 ? " [SIM]" : "", (s.inlet1 || s.inlet2) ? "WET" : "dry");
+  if (k.inletWaitSec > 0) {
+    if (s.inletDrySince) Serial.printf("  Inlet   : rule %d s, dry for %lu s\n", k.inletWaitSec, (now - s.inletDrySince) / 1000UL);
+    else                 Serial.printf("  Inlet   : rule %d s\n", k.inletWaitSec);
+  } else
+    Serial.println(F("  Inlet   : rule OFF (set inletWaitSeconds in the app)"));
   Serial.printf("  UG tank : %s  %d%% (%s) %d/3 floats%s%s  pins top-mid-bot %d%d%d\n",
                 k.ugEnabled ? "on" : "OFF", s.ugPercent, s.ugValidity, s.ugLevel,
                 s.ugSim >= 0 ? " [SIM]" : "", s.ugLowLock ? "  AUTO waits for refill" : "",
@@ -148,7 +153,7 @@ void printHelp() {
   Serial.println(F("  SIM LEVEL <0-4>|OFF    fake tank level (0 = empty, 4 = all floats wet)"));
   Serial.println(F("  SIM UG <0-3>|OFF       fake UG tank (0 = empty, 3 = all 3 floats wet)"));
   Serial.println(F("  UG ON / UG OFF         UG tank monitoring (app setting wins when online)"));
-  Serial.println(F("  SIM INLET 0|1|OFF      fake top Status Sensor (1 = water entering)"));
+  Serial.println(F("  SIM INLET 0|1|OFF      fake inlet probe (1 = water entering)"));
   Serial.println(F("  SIM AMPS <a> [b c]     fake current (one value = all phases)"));
   Serial.println(F("  SIM AMPS AUTO|OFF      AUTO: 2.4 A after relay on · OFF: real CTs"));
   Serial.println(F("  MOTOR ON / MOTOR OFF   same rules as the app (switches to manual)"));

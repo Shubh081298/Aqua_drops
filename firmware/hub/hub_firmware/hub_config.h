@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════
 #pragma once
 
-#define FW_VERSION         "2.2.0"
+#define FW_VERSION         "2.3.0"
 
 // ── Firebase (FB_API_KEY + FB_HUB_PASS live in git-ignored secrets.h) ──
 #define FB_PROJECT_ID      "water-level-moinitoring"   // typo is in the real project name
@@ -12,7 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════
 //  PIN MAP  (ESP32 DevKit / ESP32-WROOM-32)
 // ═══════════════════════════════════════════════════════════════════
-// LoRa SX1276 (Ra-02, 866 MHz)
+// LoRa SX1276 (CentIoT RFM95W-868S2, 866 MHz; Ra-02 is pin-compatible)
 #define LORA_SCK           18
 #define LORA_MISO          19
 #define LORA_MOSI          23
@@ -83,6 +83,10 @@
 #define DRYRUN_RATIO          0.60f     // current < 60 % of baseline ...
 #define DRYRUN_MS             5000UL    //   ... for 5 s → fault "dry run"
 #define CURRENT_LOST_MS       5000UL    // running, all phases ~0 for 5 s → fault
+// Inlet no-water rule: config inletWaitSeconds (set per site in the app, 0 = off).
+// Motor running and the inlet probe dry that long → fault "dry run" (owner clears).
+#define INLET_WAIT_MIN_S      10
+#define INLET_WAIT_MAX_S      1800
 #define AUTO_START_DELAY_MS   30000UL   // auto: level must stay low 30 s before start (also after boot)
 #define LEVEL_INVALID_STOP_MS (2UL * 60UL * 1000UL)  // auto: level not valid 2 min → stop
 #define NODE_STALE_MS         60000UL   // no node packet for 60 s → levelValidity "stale"
