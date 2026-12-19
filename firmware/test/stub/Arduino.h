@@ -95,6 +95,8 @@ class Preferences {
   void end() {}
   void putUShort(const char* k, uint16_t v) { g_nvs[k] = std::to_string(v); }
   uint16_t getUShort(const char* k, uint16_t d = 0) { return has(k) ? (uint16_t)std::stoul(g_nvs[k]) : d; }
+  void putUChar(const char* k, uint8_t v) { g_nvs[k] = std::to_string(v); }
+  uint8_t getUChar(const char* k, uint8_t d = 0) { return has(k) ? (uint8_t)std::stoul(g_nvs[k]) : d; }
   void putInt(const char* k, int v) { g_nvs[k] = std::to_string(v); }
   int getInt(const char* k, int d = 0) { return has(k) ? std::stoi(g_nvs[k]) : d; }
   void putUInt(const char* k, uint32_t v) { g_nvs[k] = std::to_string(v); }

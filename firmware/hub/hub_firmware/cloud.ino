@@ -298,6 +298,7 @@ bool pushStatus() {
     "\"otaTargetVersion\":"      + fsStr(s.otaTarget) + ","
     "\"otaMessage\":"            + fsStr(s.otaMsg) + ","
     "\"ugTankLevelValidity\":"   + fsStr(s.ugValidity) + ","
+    "\"highestFloatSeen\":"      + fsInt(s.highestFloat) + ","
     "\"lastSeenAt\":{\"timestampValue\":\"" + nowISO() + "\"}";
   if (s.motor == M_RUNNING && s.motorStartedAt)
     b += ",\"motorRunningSince\":{\"timestampValue\":\"" + millisISO(s.motorStartedAt) + "\"}";

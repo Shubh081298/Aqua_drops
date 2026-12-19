@@ -86,6 +86,7 @@ void loraPoll() {
       gs.haveNodePkt = false;
       gs.pairState   = 2;
       savePairedNode();
+      resetHighestFloat();                         // control.ino: count floats again for this node
       gs.statusDirty = true;
       Serial.printf("[LoRa] ✓ Paired with node %s\n", nodeHex(id).c_str());
     }

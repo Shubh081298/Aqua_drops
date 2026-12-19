@@ -5,7 +5,7 @@ Source of truth for values is `firmware/hub/hub_firmware/hub_config.h`.
 
 | | |
 |---|---|
-| Firmware version | **2.5.0** (node **1.2.0**) — flash both together |
+| Firmware version | **2.5.1** (node **1.2.0**) — flash both together |
 | Branch | `feature/hub-wifi-provisioning` (merged into `ui/owner-approval-ui`) |
 | Last commit | `75e8fae` (safety audit fixes), OTA `c058bf6`, rules `0d95d06` |
 | Board | ESP32 DevKit / ESP32-WROOM-32 (not WROVER: GPIO16 used) |
@@ -81,6 +81,7 @@ Node behaviour:
 - **Battery:** wakes every 20 s, reads (3 reads, majority), sends DATA, deep-sleeps. When the hub's DATA_ACK says the motor is ON, the node **stays awake** and reports like a mains node (instant on change + every 10 s) until the ACK says OFF or 3 reports go unanswered. A sleeping node learns the motor started at its next wake (≤ 20 s), so set the inlet wait ≥ 30 s for battery nodes. After power-on it stays awake 15 min to be found; later unpaired wakes: 30 s awake / 30 s asleep. Reset: hold the button until the LED blinks fast (up to ~30 s). Use a bare module or low-quiescent regulator (NodeMCU USB chip drains a battery).
 - Float pattern with an upper float wet and a lower one dry → fault flag. PCF8574 missing → fault flag.
 - Node 1.2.0 also sends **which floats are wet** (mask). With a stuck lower float the hub still sees the top float and stops at "full". Float decoding lives in `float_logic.h` (shared with the PC tests).
+- **How many floats are fitted cannot be detected:** a float input with nothing connected reads the same as a dry float. Instead the hub (2.5.1) remembers the **highest float it has ever seen wet** since pairing (NVS `hfloat`, survives power cuts, reset on PAIR / UNPAIR) and reports it as `highestFloatSeen`. The app compares it with the levels set in Settings: if the top float the settings need has never been wet after the tank has been full, its wiring should be checked. With node < 1.2.0 (no mask) the level is used instead.
 - Serial 115200: STATUS, SEND, WIPE.
 - Inlet probe check: tap water may be too weak for the PCF8574's internal pull-up; test, add a transistor stage if needed.
 
@@ -146,7 +147,7 @@ Modes: `auto`, `manual`, `status_only`.
 
 `devices/{MAC}` (device ID = hub MAC "AA:BB:…").
 
-**status/current (hub writes):** waterLevelPercent, levelValidity, motorState, motorStateSince, motorMode, motorRunningSince, motorConfirmedRunning, motorCurrentAmps, ctAmps, motorPhases, cooldownSeconds, faultReason, inletFlowDetected, hubOnline, lastSeenAt, nodeRssi, wifiRssi, nodePaired, scanActive, activeAlertCount, ugTankLevelPercent, ugTankLevelValidity, firmwareVersion, otaState, otaProgress, otaTargetVersion, otaMessage.
+**status/current (hub writes):** waterLevelPercent, levelValidity, motorState, motorStateSince, motorMode, motorRunningSince, motorConfirmedRunning, motorCurrentAmps, ctAmps, motorPhases, cooldownSeconds, faultReason, inletFlowDetected, hubOnline, lastSeenAt, nodeRssi, wifiRssi, nodePaired, scanActive, activeAlertCount, ugTankLevelPercent, ugTankLevelValidity, highestFloatSeen (0–4, 2.5.1), firmwareVersion, otaState, otaProgress, otaTargetVersion, otaMessage.
 
 **config/settings (app writes, hub polls every 30 s):** operatingMode, motorEnabled, motorPhases, levelPercentages, minLevelPercent, maxLevelPercent, cooldownMinutes, alertLowLevelPct, alertMotorOverloadAmps, alertOfflineMinutes, ugTankEnabled, ugLevelPercentages [3 ascending, ≤100], inletWaitSeconds (0 = off, 10–1800), maxRunMinutes (10–360, default 120), noRiseMinutes (0 = auto, 5–240), startGraceSeconds (0–20, default 5), configVersion.
 
@@ -189,13 +190,13 @@ Hotspot `AquaDrops-xxxx`, password `Aquadrops@123`. Wi-Fi connect timeout 30 s. 
 
 ## 10. Serial commands (115200)
 
-STATUS, HELP, SCAN, PAIR, UNPAIR, MOTOR ON/OFF, MODE AUTO/MANUAL, CLEAR, FORGET (learned current + fill speed; also after CAL / PHASES), COOLDOWN, PHASES, AMPS, CAL, LEVEL, UG ON/OFF, BUTTON, OTA, PUSH, REG, CODE, AUTH, RESTART, SIM LEVEL / INLET / AMPS / UG.
+STATUS (incl. "Floats: highest seen wet N/4"), HELP, SCAN, PAIR, UNPAIR, MOTOR ON/OFF, MODE AUTO/MANUAL, CLEAR, FORGET (learned current + fill speed; also after CAL / PHASES), COOLDOWN, PHASES, AMPS, CAL, LEVEL, UG ON/OFF, BUTTON, OTA, PUSH, REG, CODE, AUTH, RESTART, SIM LEVEL / INLET / AMPS / UG.
 
 ## 11. PC logic tests (`firmware/test`)
 
-`bash firmware/test/run_tests.sh` builds the **real** `control.ino`, `ug_tank.ino`, `motor_button.ino` and the node's `float_logic.h` on the PC (LLVM MinGW clang++, Arduino stand-ins in `stub/`) and runs them against a plant model (motor current, overhead tank, UG tank, node). 50 hub scenarios (UG on/off, every protection, power cuts, flicker, stuck contactor, bad settings, commands, button, 24 h day) + node decoding of all 256 float patterns. `-v <test>` prints the hub's Serial log. fw 2.5.0 / node 1.2.0: all pass; the same scenarios on 2.4.0 fail 20.
+`bash firmware/test/run_tests.sh` builds the **real** `control.ino`, `ug_tank.ino`, `motor_button.ino` and the node's `float_logic.h` on the PC (LLVM MinGW clang++, Arduino stand-ins in `stub/`) and runs them against a plant model (motor current, overhead tank, UG tank, node). 54 hub scenarios (UG on/off, every protection, power cuts, flicker, stuck contactor, bad settings, commands, button, 24 h day) + node decoding of all 256 float patterns. `-v <test>` prints the hub's Serial log. fw 2.5.1 / node 1.2.0: all pass (96 hub checks, 3076 node checks); the 2.5.0 scenarios on 2.4.0 fail 20.
 The tests prove the decisions, not the hardware.
 
 ## 12. Not yet verified on hardware
 
-Compiled only (hub 2.5.0 for ESP32 min_spiffs, node 1.2.0 for NodeMCU) and PC logic tests. Not yet tested on real hardware: LoRa link hub ⇄ node (incl. the 1 s RX window), pairing, relay + contactor, real CT readings and calibration, start grace with the real starter, UG floats, motor button, inlet probe, battery deep sleep, flash event queue + power-cut recovery, OTA + rollback.
+Compiled only (hub 2.5.1 for ESP32 min_spiffs, node 1.2.0 for NodeMCU) and PC logic tests. Not yet tested on real hardware: LoRa link hub ⇄ node (incl. the 1 s RX window), pairing, relay + contactor, real CT readings and calibration, start grace with the real starter, UG floats, motor button, inlet probe, battery deep sleep, flash event queue + power-cut recovery, OTA + rollback.
