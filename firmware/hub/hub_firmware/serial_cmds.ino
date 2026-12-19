@@ -63,11 +63,12 @@ void handleSerial() {
     int n = 0; float amps = 0;
     if (sscanf(c.c_str() + 4, "%d %f", &n, &amps) == 2) {
       why = ctCalibrate(n, amps);
-      if (why.isEmpty()) Serial.printf("[CT  ] CT%d factor %.4f saved\n", n, gs.cal[n - 1]);
+      if (why.isEmpty()) { Serial.printf("[CT  ] CT%d factor %.4f saved\n", n, gs.cal[n - 1]); forgetLearned(); }
     } else why = "usage: CAL <1-3> <realAmps>";
   } else if (c.startsWith("PHASES ")) {
     gcfg.motorPhases = (c.substring(7).toInt() == 3) ? 3 : 1;
     saveConfigNvs(gcfg);
+    forgetLearned();
     Serial.printf("[Cfg ] motorPhases=%d (the app setting overrides this when online)\n", gcfg.motorPhases);
 
   // ── motor ──
@@ -83,8 +84,10 @@ void handleSerial() {
     gs.cooldownOverrideMs = (unsigned long)max(1L, c.substring(9).toInt()) * 1000UL;
     Serial.printf("[MOT ] Cooldown %lu s (until reboot)\n", gs.cooldownOverrideMs / 1000UL);
   } else if (c == "CLEAR") {
-    if (gs.motor != M_FAULT) why = "no fault to clear";
-    else clearFault();
+    if (gs.motor != M_FAULT) Serial.println(F("[MOT ] No motor fault (fault alerts resolved)"));
+    clearFault();
+  } else if (c == "FORGET") {
+    forgetLearned();
 
   // ── node ──
   } else if (c == "SCAN") {
@@ -122,6 +125,15 @@ void printStatus() {
     else                 Serial.printf("  Inlet   : rule %d s\n", k.inletWaitSec);
   } else
     Serial.println(F("  Inlet   : rule OFF (set inletWaitSeconds in the app)"));
+  Serial.printf("  Protect : max run %d min · no-rise %s · start grace %d s · overload %.1f A · cooldown %d min\n",
+                k.maxRunMinutes, k.noRiseMinutes ? (String(k.noRiseMinutes) + " min").c_str() : "auto",
+                k.startGraceSec, k.alertOverloadAmps, max(k.cooldownMinutes, COOLDOWN_MIN_MIN));
+  Serial.printf("  Learned : normal current %s · fill speed %s · float mask %s\n",
+                s.normalAmps > 0 ? (String(s.normalAmps, 2) + " A").c_str() : "-",
+                s.msPerPct ? (String(s.msPerPct / 1000.0f, 1) + " s/%").c_str() : "-",
+                s.maskValid ? (String((s.floatMask >> 3) & 1) + String((s.floatMask >> 2) & 1) +
+                               String((s.floatMask >> 1) & 1) + String(s.floatMask & 1) + " (top→bottom)").c_str()
+                            : "- (node fw < 1.2.0)");
   Serial.printf("  UG tank : %s  %d%% (%s) %d/3 floats%s%s  pins top-mid-bot %d%d%d\n",
                 k.ugEnabled ? "on" : "OFF", s.ugPercent, s.ugValidity, s.ugLevel,
                 s.ugSim >= 0 ? " [SIM]" : "", s.ugLowLock ? "  AUTO waits for refill" : "",
@@ -162,7 +174,8 @@ void printHelp() {
   Serial.println(F("  OTA                    firmware version, OTA partitions, last update result"));
   Serial.println(F("  MODE AUTO / MANUAL     motor mode"));
   Serial.println(F("  COOLDOWN <sec>         shorter cooldown for testing (until reboot)"));
-  Serial.println(F("  CLEAR                  clear a motor fault"));
+  Serial.println(F("  CLEAR                  clear a motor fault (then cooldown)"));
+  Serial.println(F("  FORGET                 forget the learned normal current + fill speed (new pump)"));
   Serial.println(F("  CAL <1-3> <amps>       calibrate a CT against a clamp meter (motor running)"));
   Serial.println(F("  PHASES 1|3             1- or 3-phase (app setting wins when online)"));
   Serial.println(F("  SCAN / PAIR <hex> / UNPAIR   LoRa node discovery and pairing"));

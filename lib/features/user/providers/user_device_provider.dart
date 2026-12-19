@@ -104,13 +104,36 @@ Future<void> saveDeviceConfig(String deviceId, {
   double?           alertMotorOverloadAmps,
   int?              alertOfflineMinutes,
   int?              inletWaitSeconds,       // 0 = inlet rule off; else 10..1800 s
+  int?              maxRunMinutes,          // 10..360 (hub fw 2.5.0)
+  int?              noRiseMinutes,          // 0 = automatic; else 5..240 (hub fw 2.5.0)
+  int?              startGraceSeconds,      // 0..20 (hub fw 2.5.0)
 }) async {
+  // Same checks as the hub (sanitizeConfig): a bad value is refused here with a
+  // readable message instead of being silently ignored by the hub.
+  if (minLevelPercent < 0 || minLevelPercent >= maxLevelPercent || maxLevelPercent > 100) {
+    throw ArgumentError('Motor ON level must be below the motor OFF level');
+  }
+  if (alertMotorOverloadAmps != null &&
+      (alertMotorOverloadAmps < DeviceConfigModel.overloadMinAmps ||
+       alertMotorOverloadAmps > DeviceConfigModel.overloadMaxAmps)) {
+    throw ArgumentError('Motor overload must be between '
+        '${DeviceConfigModel.overloadMinAmps} and ${DeviceConfigModel.overloadMaxAmps.toStringAsFixed(0)} A');
+  }
+  if (levelPercentages != null) {
+    for (var i = 0; i < levelPercentages.length; i++) {
+      final v = levelPercentages[i];
+      if (v < 1 || v > 100 || (i > 0 && v <= levelPercentages[i - 1])) {
+        throw ArgumentError('Tank level percentages must rise from 1 to 100');
+      }
+    }
+  }
   final data = <String, dynamic>{
     'operatingMode':   operatingMode,
     'minLevelPercent': minLevelPercent,
     'maxLevelPercent': maxLevelPercent,
     'motorEnabled':    motorEnabled,
-    'cooldownMinutes': cooldownMinutes,
+    'cooldownMinutes': cooldownMinutes < DeviceConfigModel.cooldownMinMinutes
+        ? DeviceConfigModel.cooldownMinMinutes : cooldownMinutes,
     'configVersion':   FieldValue.increment(1),
     'updatedAt':       FieldValue.serverTimestamp(),
   };
@@ -134,6 +157,19 @@ Future<void> saveDeviceConfig(String deviceId, {
         ? 0
         : inletWaitSeconds.clamp(DeviceConfigModel.inletWaitMinSeconds,
                                  DeviceConfigModel.inletWaitMaxSeconds);
+  }
+  if (maxRunMinutes != null) {
+    data['maxRunMinutes'] = maxRunMinutes.clamp(DeviceConfigModel.maxRunMinMinutes,
+                                                DeviceConfigModel.maxRunMaxMinutes);
+  }
+  if (noRiseMinutes != null) {
+    data['noRiseMinutes'] = noRiseMinutes <= 0
+        ? 0
+        : noRiseMinutes.clamp(DeviceConfigModel.noRiseMinMinutes,
+                              DeviceConfigModel.noRiseMaxMinutes);
+  }
+  if (startGraceSeconds != null) {
+    data['startGraceSeconds'] = startGraceSeconds.clamp(0, DeviceConfigModel.startGraceMaxSeconds);
   }
 
   await _db

@@ -21,6 +21,9 @@ class DeviceConfigModel {
     this.alertOfflineMinutes     = 15,
     this.motorPhases             = 1,
     this.inletWaitSeconds        = 0,
+    this.maxRunMinutes           = defaultMaxRunMinutes,
+    this.noRiseMinutes           = 0,
+    this.startGraceSeconds       = defaultStartGraceSeconds,
   });
 
   final String      operatingMode;
@@ -46,6 +49,30 @@ class DeviceConfigModel {
   final int         inletWaitSeconds;
   static const int  inletWaitMinSeconds = 10;
   static const int  inletWaitMaxSeconds = 1800;
+
+  /// Hub fw 2.5.0+. Motor stops with a fault after running this long. 10..360.
+  final int         maxRunMinutes;
+  static const int  defaultMaxRunMinutes = 120;
+  static const int  maxRunMinMinutes     = 10;
+  static const int  maxRunMaxMinutes     = 360;
+
+  /// Hub fw 2.5.0+. "Level not rising": a float step taking longer than this → fault.
+  /// 0 = automatic (the hub learns the normal fill speed). Else 5..240.
+  final int         noRiseMinutes;
+  static const int  noRiseMinMinutes     = 5;
+  static const int  noRiseMaxMinutes     = 240;
+
+  /// Hub fw 2.5.0+. First seconds of a run (DOL inrush / star-delta "star" time):
+  /// overload trips only above 3 × the overload setting. 0..20, set by the electrician.
+  final int         startGraceSeconds;
+  static const int  defaultStartGraceSeconds = 5;
+  static const int  startGraceMaxSeconds     = 20;
+
+  /// Hub never uses a cooldown below this (fw 2.5.0+).
+  static const int  cooldownMinMinutes   = 2;
+  /// Overload setting the hub accepts (fw 2.5.0+); other values are ignored by the hub.
+  static const double overloadMinAmps    = 0.5;
+  static const double overloadMaxAmps    = 200.0;
 
   int get levelCount => levelPercentages.length;
 
@@ -110,6 +137,9 @@ class DeviceConfigModel {
       alertOfflineMinutes:     (d['alertOfflineMinutes']    as num?)?.toInt() ?? 15,
       motorPhases:             ((d['motorPhases'] as num?)?.toInt() ?? 1) == 3 ? 3 : 1,
       inletWaitSeconds:        (d['inletWaitSeconds']       as num?)?.toInt() ?? 0,
+      maxRunMinutes:           (d['maxRunMinutes']          as num?)?.toInt() ?? defaultMaxRunMinutes,
+      noRiseMinutes:           (d['noRiseMinutes']          as num?)?.toInt() ?? 0,
+      startGraceSeconds:       (d['startGraceSeconds']      as num?)?.toInt() ?? defaultStartGraceSeconds,
     );
   }
 
