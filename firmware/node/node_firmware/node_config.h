@@ -6,8 +6,8 @@
 // ═══════════════════════════════════════════════════════════════════
 #pragma once
 
-#define NODE_FW_VERSION    "1.0.0"
-#define NODE_FW_BYTE       10          // sent in DISCOVERY: major*10 + minor
+#define NODE_FW_VERSION    "1.1.0"
+#define NODE_FW_BYTE       11          // sent in DISCOVERY: major*10 + minor
 
 // ── ESP8266 pins ─────────────────────────────────────────────────
 //  NodeMCU labels in brackets.
@@ -48,8 +48,9 @@
 #define WIPE_HOLD_MS       10000UL     // hold the button 10 s → forget hub, back to new-node mode
 
 // ── Battery mode (PCF8574 P6 jumper to GND) ─────────────────────
-#define BAT_IDLE_S         20          // motor off: report every 20 s (hub marks data stale at 60 s)
-#define BAT_MOTOR_S        5           // motor running (from hub ACK): report every 5 s for the inlet rule
+#define BAT_IDLE_S         20          // motor off: wake + report every 20 s (hub marks data stale at 60 s)
+                                       // motor ON (hub ACK): stay AWAKE like mains until the hub says OFF
+#define BAT_NOACK_SLEEP    3           // awake for the motor, but 3 reports in a row without ACK → back to sleep
 #define BAT_UNPAIRED_FIRST_MS (15UL * 60UL * 1000UL)  // after power-on: stay awake 15 min to be found
 #define BAT_UNPAIRED_WAKE_MS  30000UL  // later wakes while unpaired: awake 30 s ...
 #define BAT_UNPAIRED_SLEEP_S  30       //   ... then sleep 30 s

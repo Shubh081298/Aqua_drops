@@ -10,7 +10,10 @@
 //                answers PAIR_ACK. From then on it belongs to that hub only:
 //                PAIR_CMD from any other hub is ignored.
 //  Paired      : sends DATA every 10 s and at once on any change (mains), or
-//                wakes, reports and deep-sleeps (battery). Hub answers DATA_ACK.
+//                wakes every 20 s, reports and deep-sleeps (battery). Hub answers
+//                DATA_ACK with a motor-ON bit: while the motor runs a battery
+//                node stays AWAKE and reports like a mains node (instant on any
+//                change), then goes back to sleeping when the hub says OFF.
 //  Reset       : hold the button (PCF8574 P5) 10 s → forgets the hub, restarts
 //                as a new node. Battery mode: keep holding until the LED blinks
 //                fast (up to ~30 s, the node checks the button when it wakes).
@@ -43,7 +46,7 @@ struct Pairing {
 struct RtcState {
   uint32_t magic;
   uint8_t  seq;
-  uint8_t  motorOn;     // from the last DATA_ACK
+  uint8_t  motorOn;     // from the last DATA_ACK (bit0): 1 = stay awake (battery)
   uint8_t  noAck;       // DATA without an ACK in a row
   uint8_t  pad;
 };
@@ -70,6 +73,7 @@ static int      g_lastAckFlags = -1;
 // mains: debounced state actually reported
 static Reading       g_sent;
 static bool          g_haveSent = false;
+static unsigned long g_lastData = 0;
 static uint8_t       g_candLevel = 0xFF; static bool g_candFault = false;
 static unsigned long g_candLevelSince = 0;
 static int           g_candInlet = -1;   static unsigned long g_candInletSince = 0;
@@ -261,6 +265,7 @@ static int sendData(const Reading& r) {
       if (f >= 0) {
         g_rtc.noAck = 0;
         g_lastAckFlags = f;
+        g_rtc.motorOn = (f & ACK_FLAG_MOTOR_ON) ? 1 : 0;
         Serial.printf("[Node] → DATA level %d/4 inlet %s%s  ✓ ACK%s\n", r.level, r.inlet ? "WET" : "dry",
                       r.fault ? " FAULT" : "", (f & ACK_FLAG_MOTOR_ON) ? " (motor ON)" : "");
         return f;
@@ -271,6 +276,7 @@ static int sendData(const Reading& r) {
     delay(random(200, 700));                       // back off before the retry
   }
   if (g_rtc.noAck < 255) g_rtc.noAck++;
+  if (g_rtc.noAck >= BAT_NOACK_SLEEP) g_rtc.motorOn = 0;    // hub silent → don't keep the battery awake
   Serial.printf("[Node] → DATA level %d/4 inlet %s%s  ✗ no ACK (%d in a row)\n", r.level,
                 r.inlet ? "WET" : "dry", r.fault ? " FAULT" : "", g_rtc.noAck);
   return -1;
@@ -311,7 +317,8 @@ static void printStatus() {
   Serial.println();
   Serial.printf("  Tank    : %d/4 floats wet%s   inlet %s   button %s\n", r.level, r.fault ? " FAULT" : "",
                 r.inlet ? "WET" : "dry", r.button ? "pressed" : "-");
-  Serial.printf("  Last ACK: %s\n", g_lastAckFlags < 0 ? "-" : (g_lastAckFlags & ACK_FLAG_MOTOR_ON) ? "motor ON" : "motor off");
+  Serial.printf("  Last ACK: %s%s\n", g_lastAckFlags < 0 ? "-" : (g_lastAckFlags & ACK_FLAG_MOTOR_ON) ? "motor ON" : "motor off",
+                g_battery && g_rtc.motorOn ? "  (battery: awake while motor runs)" : "");
 }
 
 static void handleSerial() {
@@ -346,11 +353,16 @@ static void batteryCycle(bool coldBoot) {
   checkButtonHold();
   if (g_paired) {
     Reading r = decode(pcfStable());
-    int f = sendData(r);
-    if (f >= 0) g_rtc.motorOn = (f & ACK_FLAG_MOTOR_ON) ? 1 : 0;
-    else if (g_rtc.noAck >= 3) g_rtc.motorOn = 0;
-    // a PAIR_CMD can still arrive here only from our own hub; nothing else to do
-    deepSleepFor(g_rtc.motorOn ? BAT_MOTOR_S : BAT_IDLE_S);
+    sendData(r);
+    if (g_rtc.motorOn) {                           // motor running → stay awake, loop() reports instantly
+      Serial.println(F("[Node] Motor ON → staying awake until the hub says OFF"));
+      g_stLevel = r.level; g_stFault = r.fault; g_stInlet = r.inlet;
+      g_candLevel = r.level; g_candFault = r.fault; g_candInlet = r.inlet;
+      g_candLevelSince = g_candInletSince = millis();
+      g_sent = r; g_haveSent = true; g_lastData = millis();
+      return;
+    }
+    deepSleepFor(BAT_IDLE_S);
     return;
   }
   // unpaired: stay awake long enough to be found by "Node search"
@@ -411,7 +423,7 @@ void setup() {
   if (g_battery) batteryCycle(coldBoot);           // ends in deep sleep
 }
 
-void loop() {                                      // MAINS mode
+void loop() {                                      // MAINS mode, or BATTERY while the motor runs
   unsigned long now = millis();
   handleSerial();
   handlePacket(-1);                                // PAIR_CMD, stray ACKs
@@ -437,15 +449,18 @@ void loop() {                                      // MAINS mode
     g_stInlet = g_candInlet; changed = true;
   }
 
-  static unsigned long lastData = 0;
-  if (!g_haveSent || changed || now - lastData >= DATA_INTERVAL_MS) {
+  if (!g_haveSent || changed || now - g_lastData >= DATA_INTERVAL_MS) {
     if (!g_haveSent) {                             // first report after boot/pairing: use the raw reading
       g_stLevel = r.level; g_stFault = r.fault; g_stInlet = r.inlet;
     }
     Reading s = { g_stLevel, g_stInlet, g_stFault, false, false };
     sendData(s);
     g_sent = s; g_haveSent = true;
-    lastData = millis();
+    g_lastData = millis();
+    if (g_battery && !g_rtc.motorOn) {             // hub says motor OFF (or silent) → back to sleeping
+      Serial.println(F("[Node] Motor OFF → back to deep sleep"));
+      deepSleepFor(BAT_IDLE_S);
+    }
   }
   delay(20);
 }
