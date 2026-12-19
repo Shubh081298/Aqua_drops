@@ -9,6 +9,8 @@
 //                adds the node → hub sends PAIR_CMD → node stores that hub and
 //                answers PAIR_ACK. From then on it belongs to that hub only:
 //                PAIR_CMD from any other hub is ignored.
+//  DATA carries the level, the inlet, a float-fault flag and (fw 1.2.0) which floats are
+//  wet, so the hub can stop at "full" even when a lower float is stuck.
 //  Paired      : sends DATA every 10 s and at once on any change (mains), or
 //                wakes every 20 s, reports and deep-sleeps (battery). Hub answers
 //                DATA_ACK with a motor-ON bit: while the motor runs a battery
@@ -32,6 +34,7 @@ extern "C" {
 }
 #include "node_config.h"
 #include "lora_protocol.h"
+#include "float_logic.h"       // Reading, decode(), dataFlags()
 
 // ── Pairing, kept in flash (EEPROM emulation) ─────────────────────
 struct Pairing {
@@ -52,14 +55,6 @@ struct RtcState {
 };
 #define RTC_MAGIC 0xAD0D5EEDUL
 
-struct Reading {
-  uint8_t level;        // 0..4 wet floats, counted from the bottom
-  bool    inlet;        // water at the inlet probe
-  bool    fault;        // impossible float pattern or PCF8574 missing
-  bool    button;
-  bool    battery;      // P6 jumper
-};
-
 static uint32_t g_nodeId  = 0;
 static uint32_t g_hubId   = 0;
 static uint8_t  g_addr    = 0;
@@ -74,10 +69,11 @@ static int      g_lastAckFlags = -1;
 static Reading       g_sent;
 static bool          g_haveSent = false;
 static unsigned long g_lastData = 0;
-static uint8_t       g_candLevel = 0xFF; static bool g_candFault = false;
+static uint8_t       g_candLevel = 0xFF; static bool g_candFault = false; static uint8_t g_candMask = 0xFF;
 static unsigned long g_candLevelSince = 0;
 static int           g_candInlet = -1;   static unsigned long g_candInletSince = 0;
 static uint8_t       g_stLevel = 0;  static bool g_stFault = false;  static bool g_stInlet = false;
+static uint8_t       g_stMask = 0;   static bool g_stMaskValid = false;
 
 // ═══════════════════════════════════════════════════════════════════
 //  LED
@@ -120,25 +116,7 @@ static int pcfStable() {
   return (a & b) | (a & c) | (b & c);
 }
 
-static bool bitLow(int raw, int bit) { return !(raw & (1 << bit)); }
-
-static Reading decode(int raw) {
-  Reading r = { 0, false, true, false, false };
-  if (raw < 0) return r;                           // PCF8574 missing → fault
-  const int fb[4] = { PCF_FLOAT1_BIT, PCF_FLOAT2_BIT, PCF_FLOAT3_BIT, PCF_FLOAT4_BIT };
-  bool wet[4];
-  for (int i = 0; i < 4; i++) wet[i] = bitLow(raw, fb[i]) == FLOAT_WET_LOW;
-  int lvl = 0;
-  while (lvl < 4 && wet[lvl]) lvl++;               // contiguous from the bottom
-  bool impossible = false;
-  for (int i = lvl; i < 4; i++) if (wet[i]) impossible = true;   // upper float wet, lower dry
-  r.level   = lvl;
-  r.fault   = impossible;
-  r.inlet   = bitLow(raw, PCF_INLET_BIT) == INLET_WET_LOW;
-  r.button  = bitLow(raw, PCF_BUTTON_BIT);
-  r.battery = bitLow(raw, PCF_BATTERY_BIT);
-  return r;
-}
+// decode() + dataFlags(): float_logic.h
 
 // ═══════════════════════════════════════════════════════════════════
 //  Pairing storage
@@ -255,7 +233,7 @@ static int sendData(const Reading& r) {
   pktPut32(b + 5, g_hubId);
   b[9]  = g_rtc.seq;
   b[10] = r.level;
-  b[11] = (r.inlet ? DATA_FLAG_INLET1 : 0) | (r.fault ? DATA_FLAG_FAULT : 0);
+  b[11] = dataFlags(r);                            // inlet, fault, wet-float mask
   b[12] = pktXor(b, 12);
   for (int t = 0; t < DATA_TRIES; t++) {
     loraSend(b, sizeof(b));
@@ -356,8 +334,8 @@ static void batteryCycle(bool coldBoot) {
     sendData(r);
     if (g_rtc.motorOn) {                           // motor running → stay awake, loop() reports instantly
       Serial.println(F("[Node] Motor ON → staying awake until the hub says OFF"));
-      g_stLevel = r.level; g_stFault = r.fault; g_stInlet = r.inlet;
-      g_candLevel = r.level; g_candFault = r.fault; g_candInlet = r.inlet;
+      g_stLevel = r.level; g_stFault = r.fault; g_stInlet = r.inlet; g_stMask = r.mask; g_stMaskValid = r.maskValid;
+      g_candLevel = r.level; g_candFault = r.fault; g_candInlet = r.inlet; g_candMask = r.mask;
       g_candLevelSince = g_candInletSince = millis();
       g_sent = r; g_haveSent = true; g_lastData = millis();
       return;
@@ -439,11 +417,15 @@ void loop() {                                      // MAINS mode, or BATTERY whi
 
   // debounce: floats 2 s, inlet 1 s
   Reading r = decode(pcfRaw());
-  if (r.level != g_candLevel || r.fault != g_candFault) { g_candLevel = r.level; g_candFault = r.fault; g_candLevelSince = now; }
+  if (r.level != g_candLevel || r.fault != g_candFault || r.mask != g_candMask) {
+    g_candLevel = r.level; g_candFault = r.fault; g_candMask = r.mask; g_candLevelSince = now;
+  }
   if ((int)r.inlet != g_candInlet) { g_candInlet = r.inlet; g_candInletSince = now; }
   bool changed = false;
-  if (now - g_candLevelSince >= FLOAT_DEBOUNCE_MS && (g_candLevel != g_stLevel || g_candFault != g_stFault)) {
-    g_stLevel = g_candLevel; g_stFault = g_candFault; changed = true;
+  if (now - g_candLevelSince >= FLOAT_DEBOUNCE_MS &&
+      (g_candLevel != g_stLevel || g_candFault != g_stFault || g_candMask != g_stMask)) {
+    g_stLevel = g_candLevel; g_stFault = g_candFault; g_stMask = g_candMask; g_stMaskValid = r.maskValid;
+    changed = true;
   }
   if (now - g_candInletSince >= INLET_DEBOUNCE_MS && (bool)g_candInlet != g_stInlet) {
     g_stInlet = g_candInlet; changed = true;
@@ -451,9 +433,9 @@ void loop() {                                      // MAINS mode, or BATTERY whi
 
   if (!g_haveSent || changed || now - g_lastData >= DATA_INTERVAL_MS) {
     if (!g_haveSent) {                             // first report after boot/pairing: use the raw reading
-      g_stLevel = r.level; g_stFault = r.fault; g_stInlet = r.inlet;
+      g_stLevel = r.level; g_stFault = r.fault; g_stInlet = r.inlet; g_stMask = r.mask; g_stMaskValid = r.maskValid;
     }
-    Reading s = { g_stLevel, g_stInlet, g_stFault, false, false };
+    Reading s = { g_stLevel, g_stInlet, g_stFault, false, false, g_stMask, g_stMaskValid };
     sendData(s);
     g_sent = s; g_haveSent = true;
     g_lastData = millis();

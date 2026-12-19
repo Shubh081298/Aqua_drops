@@ -18,8 +18,30 @@ void loraBegin() {
   LoRa.setSyncWord(LORA_SYNC_WORD);
   LoRa.setTxPower(LORA_TX_POWER_DBM);
   LoRa.enableCrc();
+  loraLongRxWindow();
   g_loraOk = true;
   Serial.println(F("[LoRa] ✓ 866 MHz SF7 BW125k sync 0xA5"));
+}
+
+// The LoRa library listens in "RX single" mode: each window ends after RegSymbTimeout
+// symbols (default 100 ≈ 0.1 s at SF7/125k) and restarts only at the next parsePacket().
+// The control task measures current for ~0.1 s every 0.5 s, so short windows left gaps where
+// node packets were missed. Set the longest window (1023 symbols ≈ 1 s). Not exposed by the
+// library → direct register access (only the control task uses this SPI bus).
+static uint8_t loraReg(uint8_t reg, int val = -1) {
+  SPI.beginTransaction(SPISettings(8000000, MSBFIRST, SPI_MODE0));
+  digitalWrite(LORA_NSS, LOW);
+  SPI.transfer(val < 0 ? (reg & 0x7F) : (reg | 0x80));
+  uint8_t r = SPI.transfer(val < 0 ? 0x00 : (uint8_t)val);
+  digitalWrite(LORA_NSS, HIGH);
+  SPI.endTransaction();
+  return r;
+}
+static void loraLongRxWindow() {
+  uint8_t mc2 = loraReg(0x1E);                     // RegModemConfig2: bits1..0 = SymbTimeout(9:8)
+  loraReg(0x1E, (mc2 & 0xFC) | 0x03);
+  loraReg(0x1F, 0xFF);                             // RegSymbTimeoutLsb
+  Serial.printf("[LoRa] RX window %u symbols\n", (unsigned)(((loraReg(0x1E) & 3) << 8) | loraReg(0x1F)));
 }
 
 void savePairedNode() {
@@ -70,13 +92,8 @@ void loraPoll() {
 
   } else if (type == PKT_DATA && n == PKT_LEN_DATA) {
     if (gs.nodePaired && id == gs.nodeId && pktGet32(b + 5) == g_hubId) {
-      gs.level       = constrain((int)b[10], 0, 4);
-      gs.inlet1      = b[11] & DATA_FLAG_INLET1;
-      gs.inlet2      = b[11] & DATA_FLAG_INLET2;
-      gs.floatFault  = b[11] & DATA_FLAG_FAULT;
+      applyNodeData(b[10], b[11], now);           // control.ino
       if (rssi != gs.nodeRssi) gs.nodeRssi = rssi;
-      gs.lastNodeMs  = now;
-      gs.haveNodePkt = true;
       ack[0] = PKT_DATA_ACK;
       pktPut32(ack + 1, id);
       pktPut32(ack + 5, g_hubId);

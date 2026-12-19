@@ -6,8 +6,8 @@
 // ═══════════════════════════════════════════════════════════════════
 #pragma once
 
-#define NODE_FW_VERSION    "1.1.0"
-#define NODE_FW_BYTE       11          // sent in DISCOVERY: major*10 + minor
+#define NODE_FW_VERSION    "1.2.0"
+#define NODE_FW_BYTE       12          // sent in DISCOVERY: major*10 + minor
 
 // ── ESP8266 pins ─────────────────────────────────────────────────
 //  NodeMCU labels in brackets.

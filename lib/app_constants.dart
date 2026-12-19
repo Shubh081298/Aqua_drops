@@ -80,6 +80,11 @@ abstract final class AppConstants {
   static const String alertDryRun         = 'dry_run_detected';
   static const String alertNodeOffline    = 'node_offline';
   static const String alertMotorOverload  = 'motor_overload';
+  static const String alertMotorFault     = 'motor_fault';
+  static const String alertUgTankEmpty    = 'ug_tank_empty';
+  /// Hub fw 2.5.0: current flows while the hub relay is OFF (contactor stuck,
+  /// or started at the starter by hand). The hub cannot stop the motor.
+  static const String alertMotorRelayOff  = 'motor_running_relay_off';
 
   // ── Alert status ──────────────────────────────────────────────
   static const String alertActive       = 'active';
