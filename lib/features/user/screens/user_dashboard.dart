@@ -2777,6 +2777,7 @@ class _DeviceSettingsEditorState
     const SizedBox(height: 12),
     Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 14),
+    ..._floatHint(),
 
     // 3-level / 4-level toggle
     Row(children: [
@@ -2797,6 +2798,39 @@ class _DeviceSettingsEditorState
     // Mini tank preview
     _MiniTankPreview(levelPercentages: _levelPercentages),
   ]));
+
+  /// Gentle hint when a float the settings need has never been wet.
+  /// Only after the motor has run at least once (right after pairing nothing
+  /// has been wet yet).
+  List<Widget> _floatHint() {
+    final st   = ref.watch(deviceStatusProvider(widget.deviceId)).valueOrNull;
+    final logs = ref.watch(motorLogsProvider(widget.deviceId)).valueOrNull;
+    if (st == null || logs == null || logs.isEmpty) return const [];
+    final n = st.floatNotSeen(_levelCount);
+    if (n == null) return const [];
+    return [
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.tintAmber,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.info_outline_rounded, size: 16,
+              color: AppColors.warning),
+          const SizedBox(width: 8),
+          Expanded(child: Text(
+              'Float $n has never been wet. If the tank has been full since '
+              'pairing, check its wiring.',
+              style: TextStyle(fontSize: 12, height: 1.4,
+                  color: AppColors.textPrimary))),
+        ]),
+      ),
+      const SizedBox(height: 14),
+    ];
+  }
 
   Widget _levelCountChip(String label, int count, bool selected) =>
       GestureDetector(
