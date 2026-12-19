@@ -45,7 +45,7 @@ Source of truth for values is `firmware/hub/hub_firmware/hub_config.h`.
 
 **UG floats (×3):** switch between pin and GND, INPUT_PULLUP, closed = wet (`UG_FLOAT_WET LOW`). Long cable: external 4.7k–10k pull-up to 3.3 V, 1k series, 100 nF to GND. Never 5 V/12 V/230 V on these pins.
 
-Diagrams: `docs/hardware/hub_pinout.png`, `docs/hardware/hub_wiring.png`.
+Diagrams (kept local, not in git): `docs/hardware/hub_pinout.png`, `docs/hardware/hub_wiring.png`, node: `docs/hardware/node_wiring.png`.
 
 ## 2. Tank node — firmware 1.0.0 (`firmware/node/node_firmware`)
 
