@@ -21,6 +21,7 @@ class DeviceConfigModel {
     this.alertMotorOverloadAmps  = 10.0,
     this.alertOfflineMinutes     = 15,
     this.motorPhases             = 1,
+    this.inletWaitSeconds        = 0,
   });
 
   final String      operatingMode;
@@ -40,6 +41,12 @@ class DeviceConfigModel {
   final double      alertMotorOverloadAmps; // alert when motor current exceeds this A
   final int         alertOfflineMinutes;    // alert when hub is silent for this many minutes
   final int         motorPhases;            // 1 = single-phase (1 CT), 3 = three-phase (3 CTs)
+  /// Inlet no-water rule (hub fw 2.3.0+): motor running and no water at the
+  /// inlet probe for this many seconds → motor fault "dry run". 0 = off.
+  /// Set per site (pipe length). Valid: 0, or [inletWaitMinSeconds]..[inletWaitMaxSeconds].
+  final int         inletWaitSeconds;
+  static const int  inletWaitMinSeconds = 10;
+  static const int  inletWaitMaxSeconds = 1800;
 
   int get levelCount => levelPercentages.length;
 
@@ -109,6 +116,7 @@ class DeviceConfigModel {
       alertMotorOverloadAmps:  (d['alertMotorOverloadAmps'] as num?)?.toDouble() ?? 10.0,
       alertOfflineMinutes:     (d['alertOfflineMinutes']    as num?)?.toInt() ?? 15,
       motorPhases:             ((d['motorPhases'] as num?)?.toInt() ?? 1) == 3 ? 3 : 1,
+      inletWaitSeconds:        (d['inletWaitSeconds']       as num?)?.toInt() ?? 0,
     );
   }
 
