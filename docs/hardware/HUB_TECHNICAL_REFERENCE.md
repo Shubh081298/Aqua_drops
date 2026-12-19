@@ -5,13 +5,13 @@ Source of truth for values is `firmware/hub/hub_firmware/hub_config.h`.
 
 | | |
 |---|---|
-| Firmware version | **2.2.0** |
+| Firmware version | **2.3.0** (node **1.0.0**) |
 | Branch | `feature/hub-wifi-provisioning` (merged into `ui/owner-approval-ui`) |
-| Last commit | `c058bf6` (OTA), rules `0d95d06` |
+| Last commit | `908f87f` (inlet rule + node), OTA `c058bf6`, rules `0d95d06` |
 | Board | ESP32 DevKit / ESP32-WROOM-32 (not WROVER: GPIO16 used) |
 | Arduino core | esp32 3.3.8 |
 | Partition scheme | **Minimal SPIFFS (1.9MB APP with OTA)**, required for OTA |
-| Firmware size | 1,211,155 B = 61 % of the 1,966,080 B app slot |
+| Firmware size | 1,211,903 B = 61 % of the 1,966,080 B app slot |
 | Firebase project | `water-level-moinitoring` (typo is real) |
 | Hub account | `hub@aquadrops.com` (password in git-ignored `secrets.h`) |
 
@@ -47,7 +47,7 @@ Source of truth for values is `firmware/hub/hub_firmware/hub_config.h`.
 
 Diagrams: `docs/hardware/hub_pinout.png`, `docs/hardware/hub_wiring.png`.
 
-## 2. Tank node (planned, firmware not written yet)
+## 2. Tank node — firmware 1.0.0 (`firmware/node/node_firmware`)
 
 | | |
 |---|---|
@@ -61,18 +61,26 @@ Diagrams: `docs/hardware/hub_pinout.png`, `docs/hardware/hub_wiring.png`.
 |---|---|
 | PCF8574 SDA / SCL | GPIO 4 / GPIO 5 |
 | PCF8574 P0–P3 | Float 1 (bottom) → Float 4 (top), other wire to GND |
-| PCF8574 P4 | Inlet probe |
-| PCF8574 P5–P7 | spare |
-| RFM95W SCK / MISO / MOSI / NSS / RST | GPIO 14 / 12 / 13 / 15 / 16 |
-| RFM95W DIO0 | not connected (radio polled) |
-| Reset button | GPIO 0 (hold 10–15 s = wipe pairing, back to new-node mode) |
-| Status LED | GPIO 2 |
+| PCF8574 P4 | Inlet probe (2nd probe pin → GND) |
+| PCF8574 P5 | Reset button → GND (hold 10 s = wipe pairing, back to new-node mode) |
+| PCF8574 P6 | Jumper to GND = **battery mode**; open = mains mode |
+| PCF8574 P7 | spare |
+| RFM95W SCK / MISO / MOSI / NSS | GPIO 14 / 12 / 13 / 15 |
+| RFM95W RST, DIO0 | not connected (module pull-up; radio polled) |
+| GPIO 16 → RST | **battery mode only** (deep-sleep wake) |
+| Status LED | GPIO 2 (onboard, active LOW) |
+
+Arduino IDE board: "NodeMCU 1.0 (ESP-12E Module)" or "Generic ESP8266 Module". Node ID = low 4 bytes of the ESP8266 MAC. Pairing stored in flash (EEPROM emulation).
+The reset button is on the PCF8574 (not GPIO 0) because holding GPIO 0 during a deep-sleep wake would put the ESP8266 into flash mode.
 
 Node behaviour:
-- Unpaired: sends DISCOVERY with its ID every ~3 s.
+- Unpaired: sends DISCOVERY with its ID every ~3 s (+ random 0–0.5 s). LED blinks 1 Hz.
 - Owner taps "Node search" in the app → hub scans 30 s → owner adds the node → hub sends PAIR_CMD → node stores hub ID, replies PAIR_ACK, stops discovery.
 - Paired node accepts only its own hub; another hub cannot take it until it is reset.
-- Sends DATA every ~10 s and immediately on any change.
+- **Mains:** DATA every 10 s and at once on any change. Debounce: floats 2 s, inlet 1 s. Waits 0.5 s for the hub's DATA_ACK, up to 3 tries.
+- **Battery:** wakes, reads (3 reads, majority), sends DATA, deep-sleeps 20 s (5 s while the hub's ACK says the motor runs). After power-on it stays awake 15 min to be found; later unpaired wakes: 30 s awake / 30 s asleep. Reset: hold the button until the LED blinks fast (up to ~30 s). Use a bare module or low-quiescent regulator (NodeMCU USB chip drains a battery).
+- Float pattern with an upper float wet and a lower one dry → fault flag. PCF8574 missing → fault flag.
+- Serial 115200: STATUS, SEND, WIPE.
 - Inlet probe check: tap water may be too weak for the PCF8574's internal pull-up; test, add a transistor stage if needed.
 
 ## 3. LoRa link
@@ -85,9 +93,10 @@ Node behaviour:
 | PAIR_CMD 0x02 | hub → node | type, nodeId[4], hubId[4], nodeAddr, xor | 11 |
 | PAIR_ACK 0x03 | node → hub | type, nodeId[4], hubId[4], xor | 10 |
 | DATA 0x04 | node → hub | type, nodeId[4], hubId[4], seq, level 0–4, flags, xor | 13 |
+| DATA_ACK 0x05 | hub → node | type, nodeId[4], hubId[4], seq (echo), flags (bit0 motor on), xor | 12 |
 
 DATA flags: bit0 = inlet wet, bit1 = inlet 2 (unused, always 0), bit2 = float fault.
-Defined in `firmware/hub/hub_firmware/lora_protocol.h`; the node must copy this file.
+Defined in `firmware/hub/hub_firmware/lora_protocol.h`; `firmware/node/node_firmware/lora_protocol.h` is an identical copy — keep them the same. DATA_ACK added in hub 2.3.0.
 
 ## 4. Motor control and protection
 
@@ -108,7 +117,7 @@ Modes: `auto`, `manual`, `status_only`.
 | Level invalid (auto) | 2 min → stop |
 | Node stale | no packet 60 s → `levelValidity` "stale" |
 | Node offline alert | after `alertOfflineMinutes` |
-| **Inlet no-water rule** | **planned:** motor ON and inlet dry for N s (default 2 min, set in app) → stop + alert |
+| **Inlet no-water rule** | motor running, node data valid, inlet dry for `inletWaitSeconds` (app, per site; 0 = off, 10–1800 s) → motor **fault**, alert `dry_run_detected` "No water at inlet … dry run or motor not working". Owner clears. Timer resets when the inlet gets wet or node data is not valid |
 
 **UG tank (hub floats):** debounce 3 s. Bottom dry → start refused / running motor stopped (`ug_empty`), alert `ug_tank_empty`. Auto restarts only once the middle float is wet again. Impossible pattern → validity "fault".
 
@@ -122,7 +131,7 @@ Modes: `auto`, `manual`, `status_only`.
 
 **status/current (hub writes):** waterLevelPercent, levelValidity, motorState, motorStateSince, motorMode, motorRunningSince, motorConfirmedRunning, motorCurrentAmps, ctAmps, motorPhases, cooldownSeconds, faultReason, inletFlowDetected, hubOnline, lastSeenAt, nodeRssi, wifiRssi, nodePaired, scanActive, activeAlertCount, ugTankLevelPercent, ugTankLevelValidity, firmwareVersion, otaState, otaProgress, otaTargetVersion, otaMessage.
 
-**config/settings (app writes, hub polls every 30 s):** operatingMode, motorEnabled, motorPhases, levelPercentages, minLevelPercent, maxLevelPercent, cooldownMinutes, alertLowLevelPct, alertMotorOverloadAmps, alertOfflineMinutes, ugTankEnabled, ugLevelPercentages [3 ascending, ≤100], configVersion.
+**config/settings (app writes, hub polls every 30 s):** operatingMode, motorEnabled, motorPhases, levelPercentages, minLevelPercent, maxLevelPercent, cooldownMinutes, alertLowLevelPct, alertMotorOverloadAmps, alertOfflineMinutes, ugTankEnabled, ugLevelPercentages [3 ascending, ≤100], inletWaitSeconds (0 = off, 10–1800), configVersion.
 
 **commands/{id}** (`commandType`, `status` pending → succeeded/failed/expired, expire after 120 s):
 `motor_on`, `motor_off`, `return_to_auto`, `motor_fault_clear`, `scan_start`, `pair_node` (nodeId), `ota_update`.
@@ -156,4 +165,4 @@ STATUS, HELP, SCAN, PAIR, UNPAIR, MOTOR ON/OFF, MODE AUTO/MANUAL, CLEAR, COOLDOW
 
 ## 10. Not yet verified on hardware
 
-Everything above is compiled only. Not yet tested on a real hub: LoRa, relay, CTs, UG floats, motor button, OTA + rollback.
+Everything above is compiled only (hub 2.3.0 for ESP32 min_spiffs, node 1.0.0 for NodeMCU). Not yet tested on real hardware: LoRa link hub ⇄ node, pairing, relay, CTs, UG floats, motor button, inlet rule, battery deep sleep, OTA + rollback.
