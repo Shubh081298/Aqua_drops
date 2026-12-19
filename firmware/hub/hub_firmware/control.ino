@@ -120,6 +120,7 @@ void setMotor(MotorSt st) {
 void resetProtection() {
   gs.overSince = gs.lossSince = gs.imbSince = gs.lostSince = 0;
   gs.dryBaseline = 0; gs.dryLowSince = 0;
+  gs.inletDrySince = 0;
 }
 
 // Motor log for a run that reached "running". endedBy = why it stopped.
@@ -299,6 +300,19 @@ void motorProtect(unsigned long now) {
         return;
       }
     } else gs.dryLowSince = 0;
+
+    // inlet no-water: running, node data fresh, inlet probe dry for inletWaitSeconds
+    if (gcfg.inletWaitSec > 0 && (levelValid() || gs.simInlet >= 0)) {
+      if (gs.inlet1 || gs.inlet2) gs.inletDrySince = 0;
+      else {
+        if (!gs.inletDrySince) gs.inletDrySince = now;
+        if (now - gs.inletDrySince >= (unsigned long)gcfg.inletWaitSec * 1000UL) {
+          motorFault(A_DRY_RUN, "No water at inlet for " + String(gcfg.inletWaitSec) +
+                                " s — dry run or motor not working");
+          return;
+        }
+      }
+    } else gs.inletDrySince = 0;           // rule off or no fresh node data → don't count
 
   } else if (gs.motor == M_STOPPING) {
     if (!anyOn || inState > MOTOR_STOP_MS) {

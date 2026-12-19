@@ -33,6 +33,7 @@ struct HubConfig {
   int   motorPhases       = 1;         // 1 or 3
   bool  ugEnabled         = false;     // config ugTankEnabled
   int   ugPct[3]          = {20, 50, 100};   // config ugLevelPercentages (bottom, middle, top float)
+  int   inletWaitSec      = 0;         // config inletWaitSeconds: motor on + inlet dry this long → fault. 0 = off
   long  configVersion     = 0;
 };
 
@@ -88,6 +89,7 @@ struct HubState {
   unsigned long overSince = 0, lossSince = 0, imbSince = 0, lostSince = 0;
   float    dryBaseline  = 0;
   unsigned long dryLowSince = 0;
+  unsigned long inletDrySince = 0;  // inlet rule: running and no water at the inlet since
   unsigned long autoLowSince = 0, invalidSince = 0;
 
   // alerts raised by this hub and not yet resolved (bit per AlertType)

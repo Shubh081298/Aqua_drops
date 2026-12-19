@@ -3,7 +3,8 @@
 //
 //  ⚠ The original v2.0 hub/node source was not found on this machine, so this
 //    layout is written down here as the reference. The node firmware MUST use
-//    exactly this layout (copy this file into the node sketch).
+//    exactly this layout: firmware/node/node_firmware/lora_protocol.h is a copy
+//    of this file — keep the two identical.
 //
 //  Radio: 866 MHz, SF7, BW 125 kHz, CR 4/5, sync word 0xA5, CRC on.
 //  All multi-byte values little-endian. Last byte = XOR of all previous bytes.
@@ -20,8 +21,13 @@
 //  PKT_DATA       node → hub  (paired node, every ~10 s and on any change)
 //     [0]=0x04 [1..4]=nodeId [5..8]=hubId [9]=seq
 //     [10]=level 0..4 (number of float switches that are wet, bottom up)
-//     [11]=flags  bit0 = inlet1 wet, bit1 = inlet2 wet, bit2 = float fault
+//     [11]=flags  bit0 = inlet wet, bit1 = inlet2 (unused, 0), bit2 = float fault
 //     [12]=xor                                                     (13 bytes)
+//  PKT_DATA_ACK   hub → node  (reply to every DATA from the paired node)
+//     [0]=0x05 [1..4]=nodeId [5..8]=hubId [9]=seq (echo)
+//     [10]=flags  bit0 = motor running (battery node then reports faster)
+//     [11]=xor                                                     (12 bytes)
+//     Added in hub fw 2.3.0. A node that hears no ACK just retries / carries on.
 // ═══════════════════════════════════════════════════════════════════
 #pragma once
 #include <stdint.h>
@@ -30,15 +36,18 @@
 #define PKT_PAIR_CMD   0x02
 #define PKT_PAIR_ACK   0x03
 #define PKT_DATA       0x04
+#define PKT_DATA_ACK   0x05
 
 #define PKT_LEN_DISCOVERY 7
 #define PKT_LEN_PAIR_CMD  11
 #define PKT_LEN_PAIR_ACK  10
 #define PKT_LEN_DATA      13
+#define PKT_LEN_DATA_ACK  12
 
 #define DATA_FLAG_INLET1  0x01
 #define DATA_FLAG_INLET2  0x02
 #define DATA_FLAG_FAULT   0x04
+#define ACK_FLAG_MOTOR_ON 0x01
 
 static inline uint8_t pktXor(const uint8_t* b, int n) {
   uint8_t x = 0; for (int i = 0; i < n; i++) x ^= b[i]; return x;

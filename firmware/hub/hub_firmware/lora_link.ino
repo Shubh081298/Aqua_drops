@@ -43,6 +43,7 @@ void loraPoll() {
   uint32_t id   = pktGet32(b + 1);
   unsigned long now = millis();
 
+  uint8_t ack[PKT_LEN_DATA_ACK]; bool sendAck = false;
   LOCK();
   if (type == PKT_DISCOVERY && n == PKT_LEN_DISCOVERY) {
     if (now < gs.scanUntil) {
@@ -76,9 +77,19 @@ void loraPoll() {
       if (rssi != gs.nodeRssi) gs.nodeRssi = rssi;
       gs.lastNodeMs  = now;
       gs.haveNodePkt = true;
+      ack[0] = PKT_DATA_ACK;
+      pktPut32(ack + 1, id);
+      pktPut32(ack + 5, g_hubId);
+      ack[9]  = b[9];                                // echo seq
+      ack[10] = motorOn() ? ACK_FLAG_MOTOR_ON : 0;
+      ack[11] = pktXor(ack, 11);
+      sendAck = true;
     }
+  } else if (type == PKT_PAIR_CMD || type == PKT_DATA_ACK) {
+    // another hub talking to its node — ignore
   }
   UNLOCK();
+  if (sendAck) { LoRa.beginPacket(); LoRa.write(ack, sizeof(ack)); LoRa.endPacket(); }   // ~40 ms airtime
 }
 
 // Pairing retries (requested by the pair_node command).
