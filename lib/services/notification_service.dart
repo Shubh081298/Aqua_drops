@@ -13,13 +13,19 @@ class NotificationService {
 
   /// Call once from main() after Firebase.initializeApp().
   static Future<void> init({GlobalKey<ScaffoldMessengerState>? messengerKey}) async {
-    // Request permission (iOS / web — no-op on Android 12 and below)
-    await _fcm.requestPermission(alert: true, badge: true, sound: true);
+    // Notifications are optional: a blocked permission or a token error must
+    // never stop the app from starting (main() awaits this before runApp).
+    try {
+      // Request permission (iOS / web — no-op on Android 12 and below)
+      await _fcm.requestPermission(alert: true, badge: true, sound: true);
 
-    // Store token for the current user (if signed in)
-    _fcm.onTokenRefresh.listen(_saveToken);
-    final token = await _fcm.getToken();
-    if (token != null) await _saveToken(token);
+      // Store token for the current user (if signed in)
+      _fcm.onTokenRefresh.listen(_saveToken);
+      final token = await _fcm.getToken();
+      if (token != null) await _saveToken(token);
+    } catch (e) {
+      debugPrint('Notifications unavailable: $e');
+    }
 
     // Show foreground messages as a SnackBar
     FirebaseMessaging.onMessage.listen((msg) {
