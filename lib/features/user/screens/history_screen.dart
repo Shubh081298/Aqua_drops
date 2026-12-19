@@ -614,7 +614,7 @@ class _MotorRunRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final timeStr = _fmt(log.startedAt);
+    final timeStr = '${log.timeApprox ? '\u2248 ' : ''}${_fmt(log.startedAt)}';
     final trigger = switch (log.startedBy) {
       'auto'   => 'Auto',
       'button' => 'Button',

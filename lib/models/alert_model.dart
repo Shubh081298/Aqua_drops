@@ -13,6 +13,7 @@ class AlertModel {
     this.resolvedAt,
     this.level,
     this.motorAmps,
+    this.timeApprox = false,
   });
 
   final String    id;
@@ -25,6 +26,8 @@ class AlertModel {
   final DateTime? resolvedAt;
   final int?      level;
   final double?   motorAmps;
+  /// Hub had no real clock yet when this was recorded, so the time is a guess.
+  final bool      timeApprox;
 
   bool get isActive       => status == AppConstants.alertActive;
   bool get isAcknowledged => status == AppConstants.alertAcknowledged;
@@ -46,6 +49,7 @@ class AlertModel {
       resolvedAt:      (d['resolvedAt']     as Timestamp?)?.toDate(),
       level:           (d['waterLevelPercent'] as num?)?.toInt(),
       motorAmps:       (d['motorCurrentAmps'] as num?)?.toDouble(),
+      timeApprox:      d['timeApprox'] as bool? ?? false,
     );
   }
 }

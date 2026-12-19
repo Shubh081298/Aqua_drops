@@ -208,7 +208,7 @@ class _AlertCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(meta.title, style: TextStyle(fontSize: 13,
                     fontWeight: FontWeight.w700, color: meta.color)),
-                Text(_fmtTime(alert.createdAt),
+                Text('${alert.timeApprox ? '\u2248 ' : ''}${_fmtTime(alert.createdAt)}',
                     style: TextStyle(fontSize: 11,
                         color: AppColors.textSecondary)),
               ])),
