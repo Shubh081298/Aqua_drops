@@ -141,6 +141,7 @@ void controlBoot() {
   String f      = p.getString("flt", "");
   gs.normalAmps = p.getFloat("namps", 0);
   gs.msPerPct   = p.getUInt("msppct", 0);
+  gs.highestFloat = p.getUChar("hfloat", 0);
   p.end();
   gs.stateSince = millis();
   if (!f.isEmpty()) {
@@ -343,6 +344,29 @@ void applyNodeData(uint8_t level, uint8_t flags, unsigned long now) {
   gs.floatMask  = gs.maskValid ? (flags >> DATA_FLOAT_SHIFT) & 0x0F : 0;
   gs.lastNodeMs = now;
   gs.haveNodePkt = true;
+  noteHighestFloat();
+}
+
+// Highest float ever seen wet since pairing. A float input with nothing connected reads
+// the same as a dry float, so the node cannot report how many floats are fitted; this is
+// what the hub has actually seen. Uses the wet-float mask (node ≥ 1.2.0), else the level.
+// Only "valid" or "fault" readings with a mask count (not a PCF8574 read failure).
+void noteHighestFloat() {
+  int h = 0;
+  if (gs.maskValid) { for (int i = 3; i >= 0; i--) if (gs.floatMask & (1 << i)) { h = i + 1; break; } }
+  else if (!gs.floatFault) h = gs.level;
+  if (h <= gs.highestFloat) return;
+  gs.highestFloat = h;
+  gs.statusDirty  = true;
+  Preferences p; p.begin(NVS_NAMESPACE, false); p.putUChar("hfloat", gs.highestFloat); p.end();
+  Serial.printf("[Node] Highest float seen wet: %d/4\n", h);
+}
+
+// New node paired / node forgotten: start counting again.
+void resetHighestFloat() {
+  gs.highestFloat = 0;
+  gs.statusDirty  = true;
+  Preferences p; p.begin(NVS_NAMESPACE, false); p.remove("hfloat"); p.end();
 }
 
 // ── Settings check: a bad value from the app/console never reaches the motor logic ──

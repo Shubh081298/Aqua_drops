@@ -98,6 +98,7 @@ void handleSerial() {
     if (!id) why = "usage: PAIR <nodeIdHex>";
     else { gs.pairNodeId = id; gs.pairTries = 0; gs.pairNextMs = 0; gs.pairState = 1; }
   } else if (c == "UNPAIR") {
+    resetHighestFloat();
     gs.nodePaired = false; gs.nodeId = 0; gs.haveNodePkt = false;
     savePairedNode();
     Serial.println(F("[LoRa] Node forgotten"));
@@ -128,6 +129,8 @@ void printStatus() {
   Serial.printf("  Protect : max run %d min · no-rise %s · start grace %d s · overload %.1f A · cooldown %d min\n",
                 k.maxRunMinutes, k.noRiseMinutes ? (String(k.noRiseMinutes) + " min").c_str() : "auto",
                 k.startGraceSec, k.alertOverloadAmps, max(k.cooldownMinutes, COOLDOWN_MIN_MIN));
+  Serial.printf("  Floats  : highest seen wet %d/4, settings use %d levels%s\n", s.highestFloat, k.levelCount,
+                s.highestFloat < k.levelCount ? "  (top level not seen yet — check wiring if the tank has been full)" : "");
   Serial.printf("  Learned : normal current %s · fill speed %s · float mask %s\n",
                 s.normalAmps > 0 ? (String(s.normalAmps, 2) + " A").c_str() : "-",
                 s.msPerPct ? (String(s.msPerPct / 1000.0f, 1) + " s/%").c_str() : "-",

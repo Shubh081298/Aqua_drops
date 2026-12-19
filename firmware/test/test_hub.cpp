@@ -53,6 +53,8 @@ void uiTick(unsigned long now);
 void controlTick(unsigned long now);
 bool levelValid();
 void buttonTick(unsigned long now);
+void noteHighestFloat();
+void resetHighestFloat();
 
 #include "../hub/hub_firmware/control.ino"
 #include "../hub/hub_firmware/ug_tank.ino"
@@ -706,6 +708,52 @@ TEST(t49_bad_run_not_remembered) {               // point 8: only tank_full runs
   P.nodeAlive = false;
   runUntil([] { return !relayIsOn(); }, 10 * 60000UL);
   CHECK(gs.normalAmps == 0, "a run stopped for another reason does not set the normal current");
+#endif
+}
+
+TEST(t50_highest_float_seen_tracks_and_persists) {   // floatsFitted → highestFloatSeen
+#ifndef BASELINE
+  fresh(); P.oht = 10; settle();
+  CHECK(gs.highestFloat == 0, "nothing wet yet → highest float seen 0");
+  runUntil([] { return gs.motor == M_RUNNING; }, 60000);
+  runUntil([] { return gs.levelPercent == 50; }, 3 * 3600000UL);
+  CHECK(gs.highestFloat == 2, "level 50 % → highest float seen 2");
+  runUntil([] { return gs.motor == M_COOLDOWN; }, 3 * 3600000UL);
+  CHECK(gs.highestFloat == 4, "tank filled → highest float seen 4");
+  P.oht = 10; run(30000);
+  CHECK(gs.highestFloat == 4, "level falls again → stays 4 (it is a maximum)");
+  boot(true);
+  CHECK(gs.highestFloat == 4, "kept after a power cut");
+  resetHighestFloat();
+  CHECK(gs.highestFloat == 0, "new pairing → counting starts again");
+#endif
+}
+
+TEST(t51_missing_top_float_never_seen) {
+#ifndef BASELINE
+  fresh(); P.oht = 10; P.ohtForce[3] = 0; settle();     // float 4 not connected (reads dry)
+  runUntil([] { return gs.motor == M_RUNNING; }, 60000);
+  runUntil([] { return gs.motor == M_FAULT || gs.motor == M_COOLDOWN; }, 3 * 3600000UL);
+  CHECK(gs.highestFloat == 3, "top float missing → highest float seen stays 3 (< 4 levels set: app warns)");
+#endif
+}
+
+TEST(t52_stuck_lower_float_still_counts_top) {
+#ifndef BASELINE
+  fresh(); setManual(); P.oht = 30; P.ohtForce[2] = 0; settle();   // float 3 stuck dry
+  cmdStart("app");
+  runUntil([] { return !relayIsOn(); }, 3 * 3600000UL);
+  CHECK(gs.highestFloat == 4, "float 3 stuck, top wet → highest float seen 4 (mask, not level)");
+#endif
+}
+
+TEST(t53_old_node_without_mask_uses_level) {
+#ifndef BASELINE
+  fresh(); settle();
+  applyNodeData(3, 0, millis());                     // node 1.1.0: no mask bits
+  CHECK(gs.highestFloat == 3, "old node: level 3 → highest float seen 3");
+  applyNodeData(0, DATA_FLAG_FAULT, millis());       // fault without a mask is not counted
+  CHECK(gs.highestFloat == 3, "old node fault reading does not change it");
 #endif
 }
 

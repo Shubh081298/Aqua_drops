@@ -28,6 +28,7 @@ class DeviceStatusModel {
     this.otaProgress      = 0,
     this.otaTargetVersion = '',
     this.otaMessage       = '',
+    this.highestFloatSeen,
   });
 
   final int     waterLevelPercent;
@@ -59,6 +60,25 @@ class DeviceStatusModel {
   final int       otaProgress;        // 0..100 while downloading
   final String    otaTargetVersion;
   final String    otaMessage;         // failure / rollback reason
+
+  /// Hub fw 2.5.1+: highest tank float (1–4) the hub has ever seen wet since the
+  /// node was paired (0 = none yet). null = older hub firmware (field missing).
+  /// The node cannot report how many floats are fitted (an unconnected float input
+  /// reads the same as a dry float), so this is what has actually been seen.
+  final int?      highestFloatSeen;
+
+  /// Number of the lowest float the level settings need that has never been seen
+  /// wet, or null when all needed floats have been seen (or the hub is too old).
+  /// [levelCount] = DeviceConfigModel.levelCount (the node has at most 4 floats).
+  /// Use it as a soft hint ("float N has not been wet yet — if the tank has been
+  /// full since pairing, check its wiring"), not an error: right after pairing
+  /// nothing has been seen yet.
+  int? floatNotSeen(int levelCount) {
+    final seen = highestFloatSeen;
+    if (seen == null) return null;
+    final needed = levelCount.clamp(1, 4);
+    return seen < needed ? seen + 1 : null;
+  }
 
   /// Online = hub says so AND it wrote a heartbeat in the last 45 s.
   bool get isOnline =>
@@ -116,6 +136,7 @@ class DeviceStatusModel {
       otaProgress:          (d['otaProgress']           as num?)?.toInt() ?? 0,
       otaTargetVersion:     d['otaTargetVersion']       as String? ?? '',
       otaMessage:           d['otaMessage']             as String? ?? '',
+      highestFloatSeen:     (d['highestFloatSeen']      as num?)?.toInt(),
     );
   }
 }

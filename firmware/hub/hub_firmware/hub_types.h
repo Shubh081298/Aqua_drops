@@ -50,6 +50,8 @@ struct HubState {
   bool     maskValid    = false;    // node sends which floats are wet (node fw ≥ 1.2.0)
   uint8_t  floatMask    = 0;        // bit0 = float 1 (bottom) … bit3 = float 4 (top)
   int      lastValidPct = 0;        // last valid level % (near-full check when the node goes quiet)
+  uint8_t  highestFloat = 0;        // highest float ever seen wet since pairing (0..4, NVS "hfloat").
+                                    //   Status highestFloatSeen: app warns when the levels set > this
   int      simLevel     = -1;       // -1 = use node; 0..4 = SIM LEVEL
   int      simInlet     = -1;       // -1 = use node; 0/1 = SIM INLET
   bool     nodePaired   = false;
