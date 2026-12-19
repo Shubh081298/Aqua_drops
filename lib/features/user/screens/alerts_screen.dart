@@ -221,7 +221,14 @@ class _AlertCard extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (alert.message != null && alert.message!.isNotEmpty) ...[
+              if (alert.alertType == AppConstants.alertMotorRelayOff) ...[
+                Text('The hub has switched its relay off, but the motor is '
+                    'still drawing current. Switch the motor off at the '
+                    'starter / main switch now.',
+                    style: const TextStyle(fontSize: 13,
+                        fontWeight: FontWeight.w700, color: AppColors.critical)),
+                const SizedBox(height: 8),
+              ] else if (alert.message != null && alert.message!.isNotEmpty) ...[
                 Text(alert.message!, style: TextStyle(fontSize: 13,
                     color: AppColors.textPrimary)),
                 const SizedBox(height: 8),
@@ -307,6 +314,8 @@ class _AlertCard extends StatelessWidget {
         Icons.wifi_off_rounded,      'Hub Offline',       AppColors.textDisabled),
     AppConstants.alertMotorOverload  => _AlertMetaDef(
         Icons.bolt_outlined,         'Motor Overload',    AppColors.critical),
+    AppConstants.alertMotorRelayOff  => _AlertMetaDef(
+        Icons.power_off_outlined,    'Switch off at the starter', AppColors.critical),
     _                                => _AlertMetaDef(
         Icons.notifications_outlined,'Alert',             AppColors.primary),
   };

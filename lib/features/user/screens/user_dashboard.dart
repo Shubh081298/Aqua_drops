@@ -2157,6 +2157,11 @@ class _DeviceSettingsEditorState
   late bool   _motorEnabled;
   late int    _cooldown;
   late int    _motorPhases;   // 1 or 3
+  late int    _maxRun;        // max motor run, minutes (10..360)
+  late bool   _noRiseAuto;    // level-not-rising: automatic
+  late int    _noRiseMin;     // level-not-rising minutes (5..240) when not auto
+  late int    _startGrace;    // start grace, seconds (0..20) - electrician
+  late int    _inletWait;     // inlet no-water wait, seconds (0 = off)
 
   // Source
   late String _sourceType;
@@ -2227,7 +2232,21 @@ class _DeviceSettingsEditorState
   void _initFromConfig(DeviceConfigModel c) {
     _mode             = c.operatingMode;
     _motorEnabled     = c.motorEnabled;
-    _cooldown         = c.cooldownMinutes;
+    _cooldown         = c.cooldownMinutes
+        .clamp(DeviceConfigModel.cooldownMinMinutes, 30);
+    _maxRun           = c.maxRunMinutes
+        .clamp(DeviceConfigModel.maxRunMinMinutes, DeviceConfigModel.maxRunMaxMinutes);
+    _noRiseAuto       = c.noRiseMinutes == 0;
+    _noRiseMin        = c.noRiseMinutes == 0
+        ? 60
+        : c.noRiseMinutes.clamp(DeviceConfigModel.noRiseMinMinutes,
+            DeviceConfigModel.noRiseMaxMinutes);
+    _startGrace       = c.startGraceSeconds
+        .clamp(0, DeviceConfigModel.startGraceMaxSeconds);
+    _inletWait        = c.inletWaitSeconds == 0
+        ? 0
+        : c.inletWaitSeconds.clamp(DeviceConfigModel.inletWaitMinSeconds,
+            DeviceConfigModel.inletWaitMaxSeconds);
     _motorPhases      = c.motorPhases;
     _sourceType       = c.sourceType;
     _levelPercentages = List<int>.from(c.levelPercentages);
@@ -2314,6 +2333,23 @@ class _DeviceSettingsEditorState
         backgroundColor: AppColors.warning, behavior: SnackBarBehavior.floating));
       return;
     }
+    final amps = double.tryParse(_alertAmpsCtrl.text.trim());
+    if (amps == null ||
+        amps < DeviceConfigModel.overloadMinAmps ||
+        amps > DeviceConfigModel.overloadMaxAmps) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Motor overload must be between '
+            '${DeviceConfigModel.overloadMinAmps} and '
+            '${DeviceConfigModel.overloadMaxAmps.toStringAsFixed(0)} A'),
+        backgroundColor: AppColors.warning, behavior: SnackBarBehavior.floating));
+      return;
+    }
+    if (_minLevel >= _maxLevel) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Motor ON level must be below the motor OFF level'),
+        backgroundColor: AppColors.warning, behavior: SnackBarBehavior.floating));
+      return;
+    }
     setState(() { _saving = true; _saved = false; });
     try {
       await saveDeviceConfig(
@@ -2333,6 +2369,10 @@ class _DeviceSettingsEditorState
         alertLowLevelPct:       int.tryParse(_alertLowCtrl.text) ?? _alertLowLevel,
         alertMotorOverloadAmps: double.tryParse(_alertAmpsCtrl.text) ?? _alertOverloadAmps,
         alertOfflineMinutes:    int.tryParse(_alertOfflineCtrl.text) ?? _alertOfflineMin,
+        inletWaitSeconds:       _inletWait,
+        maxRunMinutes:          _maxRun,
+        noRiseMinutes:          _noRiseAuto ? 0 : _noRiseMin,
+        startGraceSeconds:      _startGrace,
       );
       // Motor type (1 or 3 CTs) — saved next to the other settings.
       await FirebaseFirestore.instance
@@ -2346,7 +2386,7 @@ class _DeviceSettingsEditorState
       if (mounted) {
         setState(() => _saving = false);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Save failed: $e'),
+          content: Text('Save failed: ${e is ArgumentError ? e.message : e}'),
           backgroundColor: AppColors.critical, behavior: SnackBarBehavior.floating));
       }
     }
@@ -3031,12 +3071,104 @@ class _DeviceSettingsEditorState
         icon: Icons.timer_outlined, iconColor: AppColors.info,
         label: 'Cooldown period',
         value: _cooldown.toDouble(),
-        min: 0, max: 30, divisions: 6,
+        min: 2, max: 30, divisions: 14,
         activeColor: AppColors.info, unit: 'min',
         onChanged: (v) => setState(() => _cooldown = v.toInt()),
       ),
+      _note('Minimum 2 minutes between motor runs.'),
     ],
+    Divider(height: 1, color: AppColors.border),
+    const SizedBox(height: 10),
+    _sliderRow(
+      icon: Icons.timelapse_rounded, iconColor: AppColors.warning,
+      label: 'Max run time',
+      value: _maxRun.toDouble(),
+      min: DeviceConfigModel.maxRunMinMinutes.toDouble(),
+      max: DeviceConfigModel.maxRunMaxMinutes.toDouble(),
+      divisions: (DeviceConfigModel.maxRunMaxMinutes -
+          DeviceConfigModel.maxRunMinMinutes) ~/ 10,
+      activeColor: AppColors.warning, unit: 'min',
+      onChanged: (v) => setState(() => _maxRun = (v / 10).round() * 10),
+    ),
+    _note('The motor stops with a fault if it runs longer than this.'),
+    const SizedBox(height: 6),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text('Level not rising: automatic',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary)),
+      subtitle: Text(_noRiseAuto
+              ? 'The hub learns the normal fill speed'
+              : 'Fault if one level step takes longer than the time below',
+          style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+      value: _noRiseAuto,
+      activeThumbColor: AppColors.success,
+      onChanged: (v) => setState(() => _noRiseAuto = v),
+    ),
+    if (!_noRiseAuto)
+      _sliderRow(
+        icon: Icons.trending_flat_rounded, iconColor: AppColors.info,
+        label: 'No-rise time',
+        value: _noRiseMin.toDouble(),
+        min: DeviceConfigModel.noRiseMinMinutes.toDouble(),
+        max: DeviceConfigModel.noRiseMaxMinutes.toDouble(),
+        divisions: (DeviceConfigModel.noRiseMaxMinutes -
+            DeviceConfigModel.noRiseMinMinutes) ~/ 5,
+        activeColor: AppColors.info, unit: 'min',
+        onChanged: (v) => setState(() => _noRiseMin = (v / 5).round() * 5),
+      ),
+    const SizedBox(height: 6),
+    Divider(height: 1, color: AppColors.border),
+    const SizedBox(height: 10),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text('Inlet no-water check',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary)),
+      subtitle: Text('Stop the motor if no water reaches the tank inlet',
+          style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+      value: _inletWait > 0,
+      activeThumbColor: AppColors.success,
+      onChanged: (v) => setState(() => _inletWait =
+          v ? (_inletWait > 0 ? _inletWait : 120) : 0),
+    ),
+    if (_inletWait > 0) ...[
+      _sliderRow(
+        icon: Icons.hourglass_bottom_rounded, iconColor: AppColors.info,
+        label: 'Wait time',
+        value: _inletWait.toDouble(),
+        min: DeviceConfigModel.inletWaitMinSeconds.toDouble(),
+        max: DeviceConfigModel.inletWaitMaxSeconds.toDouble(),
+        divisions: (DeviceConfigModel.inletWaitMaxSeconds -
+            DeviceConfigModel.inletWaitMinSeconds) ~/ 10,
+        activeColor: AppColors.info, unit: 's',
+        onChanged: (v) => setState(() => _inletWait = (v / 10).round() * 10),
+      ),
+      _note('How long water may take to reach the inlet after the motor starts '
+          '(longer pipe = longer wait).'),
+    ],
+    const SizedBox(height: 6),
+    Divider(height: 1, color: AppColors.border),
+    const SizedBox(height: 10),
+    _sliderRow(
+      icon: Icons.flash_on_rounded, iconColor: AppColors.critical,
+      label: 'Start grace',
+      value: _startGrace.toDouble(),
+      min: 0, max: DeviceConfigModel.startGraceMaxSeconds.toDouble(),
+      divisions: DeviceConfigModel.startGraceMaxSeconds,
+      activeColor: AppColors.critical, unit: 's',
+      onChanged: (v) => setState(() => _startGrace = v.round()),
+    ),
+    _note('Electrician setting. During the first seconds of a run the overload '
+        'alarm only trips at 3\u00d7 the overload value (motor start current). '
+        'Leave at 5 s unless your electrician says otherwise.'),
   ]));
+
+  Widget _note(String t) => Padding(
+        padding: const EdgeInsets.only(top: 2, bottom: 2),
+        child: Text(t, style: TextStyle(
+            fontSize: 11, height: 1.35, color: AppColors.textSecondary)),
+      );
 
   // ── Motor type ────────────────────────────────────────────────────────────
   Widget _motorTypeSection() => _SaasCard(child: Column(
@@ -3110,7 +3242,7 @@ class _DeviceSettingsEditorState
         labelText: 'Motor Overload (A)',
         hintText: 'e.g. 10.0',
         prefixIcon: Icon(Icons.bolt_outlined),
-        helperText: 'Send alert when motor current exceeds this value',
+        helperText: 'Alert when motor current exceeds this (0.5\u2013200 A)',
         border: OutlineInputBorder(),
       ),
       onChanged: (v) =>
