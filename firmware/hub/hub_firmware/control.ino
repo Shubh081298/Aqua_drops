@@ -62,7 +62,11 @@ HubEvent newEvent(EvKind k) {
   return e;
 }
 
+static HubEvent      g_lastHist;          // last history snapshot (offline de-duplication)
+static unsigned long g_lastHistMs = 0;
+
 void pushEvent(const HubEvent& e) {
+  if (e.kind == EV_HISTORY) { g_lastHist = e; g_lastHistMs = e.ms ? e.ms : 1; }
   if (g_evCount == EVENT_RING) {                 // full → drop the oldest
     g_evHead = (g_evHead + 1) % EVENT_RING;
     g_evCount--;
@@ -203,6 +207,20 @@ String clearFault() {
   return "";
 }
 
+// ── History snapshots (control task → works with no internet) ───────
+// Every 10 min. Offline, an unchanged snapshot is skipped (keeps the flash
+// queue for real changes) but at least one is kept per hour for the graph.
+// Plus one on every tank-level change (see updateLevel) and motor state change.
+void historyTick(unsigned long now) {
+  static unsigned long tHist = 0;
+  if (tHist && now - tHist < HISTORY_INTERVAL_MS) return;
+  tHist = now;
+  HubEvent e = newEvent(EV_HISTORY);
+  bool same = g_lastHistMs && e.level == g_lastHist.level && e.motorSt == g_lastHist.motorSt &&
+              e.inlet == g_lastHist.inlet && !strcmp(e.validity, g_lastHist.validity);
+  if (gs.hubOnline || !same || now - g_lastHistMs >= OFFLINE_HIST_GAP_MS) pushEvent(e);
+}
+
 // ── Tank level from node (or SIM) ───────────────────────────────────
 int levelToPercent(int lvl) {
   if (lvl <= 0) return 0;
@@ -225,11 +243,13 @@ void updateLevel(unsigned long now) {
   }
   if (gs.simInlet >= 0) { in1 = gs.simInlet; in2 = false; }
   int pct = levelToPercent(lvl);
+  bool lvlChanged = pct != gs.levelPercent && strcmp(v, "valid") == 0;
   if (pct != gs.levelPercent || strcmp(v, gs.validity) != 0 ||
       in1 != gs.inlet1 || in2 != gs.inlet2) gs.statusDirty = true;
   gs.levelPercent = pct;
   gs.validity     = v;
   gs.inlet1 = in1; gs.inlet2 = in2;
+  if (lvlChanged) pushEvent(newEvent(EV_HISTORY));   // every level step is kept (graph + water filled)
 }
 
 // ── Current-based protection ────────────────────────────────────────
@@ -402,6 +422,7 @@ void controlTick(unsigned long now) {
     Serial.println(F("[LoRa] Discovery scan ended"));
   }
   updateLevel(now);
+  historyTick(now);
   ugUpdate(now);
   motorProtect(now);
   ugRules(now);                 // before levelRules: a UG-empty stop is logged as "ug_empty"

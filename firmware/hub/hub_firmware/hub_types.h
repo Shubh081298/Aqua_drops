@@ -133,7 +133,26 @@ struct HubEvent {
   char     text[72];                // alert message / motor log endedBy
   char     text2[8];                // motor log startedBy
 };
-#define EVENT_RING 40
+#define EVENT_RING 64   // short RAM buffer; the loop moves events into flash (evqueue.ino)
+
+// One event as stored in flash (evqueue.ino). Packed, fixed size, CRC-checked.
+struct __attribute__((packed)) EvRec {
+  uint16_t magic;
+  uint8_t  kind, alert;
+  uint32_t seq;            // 1, 2, 3 … never reused
+  uint32_t epoch;          // real UTC time, 0 = clock not set when recorded
+  uint32_t approx;         // best guess when epoch = 0 (last known time + uptime)
+  uint32_t ms, ms2;        // millis() when recorded / motor-log start
+  uint16_t boot;           // boot counter when recorded
+  int16_t  level, level2;
+  float    amps;
+  uint8_t  inlet, motorSt;
+  char     validity[8];
+  char     text[72];
+  char     text2[8];
+  uint16_t crc;
+};
+extern bool g_evqOk;      // evqueue.ino: flash queue in use (used by earlier tabs)
 
 // ── Buzzer / LED ────────────────────────────────────────────────────
 enum LedMode : uint8_t { LED_OFF, LED_SETUP, LED_CONNECTING, LED_ONLINE };

@@ -142,7 +142,8 @@ void printStatus() {
   Serial.print(F("  Alerts  : "));
   if (!s.activeAlerts) Serial.print(F("none"));
   for (int i = 0; i < A_COUNT; i++) if (s.activeAlerts & (1 << i)) Serial.printf("%s ", ALERT_NAME[i]);
-  Serial.printf("\n  Events  : %d waiting for upload\n", ev);
+  Serial.printf("\n  Events  : %d in RAM, %u in flash waiting for upload%s\n", ev, (unsigned)evqPending(),
+                g_evqOk ? "" : "  (NO flash queue — lost on power cut)");
   otaPrint();
   Serial.println(F("─────────────────────────────────────────────\n"));
 }
