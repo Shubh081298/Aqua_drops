@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════
 #pragma once
 
-#define FW_VERSION         "2.3.0"
+#define FW_VERSION         "2.4.0"
 
 // ── Firebase (FB_API_KEY + FB_HUB_PASS live in git-ignored secrets.h) ──
 #define FB_PROJECT_ID      "water-level-moinitoring"   // typo is in the real project name
@@ -103,7 +103,9 @@
 #define STATUS_MIN_GAP_MS     1000UL    // fastest re-push on a change
 #define COMMAND_POLL_MS       3000UL
 #define CONFIG_POLL_MS        30000UL
-#define HISTORY_INTERVAL_MS   (10UL * 60UL * 1000UL)
+#define HISTORY_INTERVAL_MS   (10UL * 60UL * 1000UL)   // level snapshot, online AND offline
+#define OFFLINE_HIST_GAP_MS   (60UL * 60UL * 1000UL)   // offline: skip unchanged snapshots, but keep 1 per hour
+#define EVQ_FS_SHARE          75        // % of the flash data partition used for the offline event queue
 #define TOKEN_REFRESH_MS      (55UL * 60UL * 1000UL)
 #define WRITE_FAIL_RECOVER_MS 30000UL   // no successful write for 30 s → reconnect + new token
 #define CMD_EXPIRY_SEC        120L      // command older than 2 min → expired

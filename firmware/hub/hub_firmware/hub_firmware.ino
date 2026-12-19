@@ -97,6 +97,7 @@ void setup() {
   loadConfigNvs();
   loadLocalNvs();               // CT calibration, paired node, active alerts
   otaBootCheck();               // fresh image on trial? rolled back? last OTA result
+  evqBegin();                   // offline event queue in flash (survives power cuts)
   gs.autoMode   = strcmp(gcfg.operatingMode, "manual") != 0;
   gs.stateSince = millis();
 
@@ -151,6 +152,8 @@ void setup() {
 void loop() {
   esp_task_wdt_reset();
   if (Serial.available()) handleSerial();
+  evqPersist();                 // new events RAM → flash, online or not
+  evqTimeTick();                // remember this boot's real time for offline events
   cloudTick();
   otaVerifyTick();              // new firmware on trial: mark valid or roll back
   if (g_restartRequested) restartHub("factory reset");

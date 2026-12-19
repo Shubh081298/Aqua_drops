@@ -472,12 +472,13 @@ void pollCommands() {
   LOCK(); gs.statusDirty = true; UNLOCK();
 }
 
-// ── Event upload (oldest first; kept in RAM while offline) ──────────
+// ── Event upload (oldest first; kept in flash while offline, see evqueue.ino) ──
+// t = event time; approx = time is a best guess (hub restarted before it had the time).
 // returns true when the event can be removed (done, or permanently refused)
-static bool uploadEvent(const HubEvent& e) {
+static bool uploadEvent(const HubEvent& e, time_t t, bool approx) {
   String p = devPath();
   bool ok = false;
-  time_t t = eventEpoch(e.epoch, e.ms);
+  String ap = approx ? String(",\"timeApprox\":") + fsBool(true) : String("");
 
   if (e.kind == EV_HISTORY) {
     String b = "{\"fields\":{"
@@ -486,7 +487,7 @@ static bool uploadEvent(const HubEvent& e) {
       "\"levelValidity\":"     + fsStr(e.validity) + ","
       "\"motorState\":"        + fsStr(MOTOR_ST_NAME[e.motorSt]) + ","
       "\"motorCurrentAmps\":"  + fsDbl(e.amps) + ","
-      "\"inletFlowDetected\":" + fsBool(e.inlet) + "}}";
+      "\"inletFlowDetected\":" + fsBool(e.inlet) + ap + "}}";
     ok = firestoreCreate(p + "/history", b);
 
   } else if (e.kind == EV_ALERT_RAISE) {
@@ -498,7 +499,7 @@ static bool uploadEvent(const HubEvent& e) {
       "\"waterLevelPercent\":" + fsInt(e.level) + ","      // app AlertModel reads these two
       "\"motorCurrentAmps\":"  + fsDbl(e.amps) + ","
       "\"level\":"             + fsInt(e.level) + ","
-      "\"motorAmps\":"         + fsDbl(e.amps) + "}}";
+      "\"motorAmps\":"         + fsDbl(e.amps) + ap + "}}";
     String id;
     ok = firestoreCreate(p + "/alerts", b, &id);
     if (ok) saveAlertDoc(e.alert, id);
@@ -510,7 +511,7 @@ static bool uploadEvent(const HubEvent& e) {
     if (ok || g_lastHttp == 404) { saveAlertDoc(e.alert, ""); ok = true; }
 
   } else if (e.kind == EV_MOTOR_LOG) {
-    time_t t0 = eventEpoch(e.epoch2, e.ms2);
+    time_t t0 = t - (time_t)((e.ms - e.ms2) / 1000UL);    // a run never spans a reboot
     String b = "{\"fields\":{"
       "\"startedAt\":"       + fsTime(t0) + ","
       "\"endedAt\":"         + fsTime(t) + ","
@@ -519,7 +520,7 @@ static bool uploadEvent(const HubEvent& e) {
       "\"endedBy\":"         + fsStr(e.text) + ","
       "\"startLevel\":"      + fsInt(e.level2) + ","
       "\"endLevel\":"        + fsInt(e.level) + ","
-      "\"peakCurrentAmps\":" + fsDbl(e.amps) + "}}";
+      "\"peakCurrentAmps\":" + fsDbl(e.amps) + ap + "}}";
     ok = firestoreCreate(p + "/motorLogs", b);
   }
 
@@ -533,13 +534,22 @@ static bool uploadEvent(const HubEvent& e) {
 }
 
 void drainEvents() {
-  for (int i = 0; i < 4; i++) {
+  if (g_evqOk) {                                  // normal: events wait in flash
+    for (int i = 0; i < 4; i++) {
+      HubEvent e; time_t t; bool approx;
+      if (!evqPeek(e, t, approx)) return;
+      if (!uploadEvent(e, t, approx)) return;     // network trouble → try later, keep order
+      evqPop();
+    }
+    return;
+  }
+  for (int i = 0; i < 4; i++) {                   // fallback: no flash queue → RAM ring
     LOCK();
     if (g_evCount == 0) { UNLOCK(); return; }
     HubEvent e = g_ev[g_evHead];
     int head = g_evHead;
     UNLOCK();
-    if (!uploadEvent(e)) return;                  // network trouble → try later, keep order
+    if (!uploadEvent(e, eventEpoch(e.epoch, e.ms), false)) return;
     LOCK();
     if (g_evHead == head && g_evCount > 0) { g_evHead = (g_evHead + 1) % EVENT_RING; g_evCount--; }
     UNLOCK();
@@ -575,7 +585,7 @@ void cloudBegin() {
 }
 
 void cloudTick() {
-  static unsigned long tStatus = 0, tCmd = 0, tCfg = 0, tHist = 0, tReg = 0, tAuth = 0, tWifi = 0, tRecover = 0;
+  static unsigned long tStatus = 0, tCmd = 0, tCfg = 0, tReg = 0, tAuth = 0, tWifi = 0, tRecover = 0;
   static bool cfgOnce = false;
   unsigned long now = millis();
 
@@ -594,12 +604,6 @@ void cloudTick() {
     if (g_token.isEmpty()) { setHubOnline(false); return; }
   }
   if (!g_registered && (now - tReg > 30000UL || tReg == 0)) { tReg = now; registerDevice(); }
-
-  // history snapshot every 10 min
-  if (now - tHist >= HISTORY_INTERVAL_MS || tHist == 0) {
-    tHist = now;
-    LOCK(); pushEvent(newEvent(EV_HISTORY)); UNLOCK();
-  }
 
   LOCK(); bool dirty = gs.statusDirty; UNLOCK();
   if (now - tStatus >= STATUS_INTERVAL_MS || (dirty && now - tStatus >= STATUS_MIN_GAP_MS)) {
