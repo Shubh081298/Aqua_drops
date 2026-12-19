@@ -5,7 +5,7 @@ Source of truth for values is `firmware/hub/hub_firmware/hub_config.h`.
 
 | | |
 |---|---|
-| Firmware version | **2.3.0** (node **1.0.0**) |
+| Firmware version | **2.3.0** (node **1.1.0**) |
 | Branch | `feature/hub-wifi-provisioning` (merged into `ui/owner-approval-ui`) |
 | Last commit | `908f87f` (inlet rule + node), OTA `c058bf6`, rules `0d95d06` |
 | Board | ESP32 DevKit / ESP32-WROOM-32 (not WROVER: GPIO16 used) |
@@ -47,7 +47,7 @@ Source of truth for values is `firmware/hub/hub_firmware/hub_config.h`.
 
 Diagrams (kept local, not in git): `docs/hardware/hub_pinout.png`, `docs/hardware/hub_wiring.png`, node: `docs/hardware/node_wiring.png`.
 
-## 2. Tank node — firmware 1.0.0 (`firmware/node/node_firmware`)
+## 2. Tank node — firmware 1.1.0 (`firmware/node/node_firmware`)
 
 | | |
 |---|---|
@@ -78,7 +78,7 @@ Node behaviour:
 - Owner taps "Node search" in the app → hub scans 30 s → owner adds the node → hub sends PAIR_CMD → node stores hub ID, replies PAIR_ACK, stops discovery.
 - Paired node accepts only its own hub; another hub cannot take it until it is reset.
 - **Mains:** DATA every 10 s and at once on any change. Debounce: floats 2 s, inlet 1 s. Waits 0.5 s for the hub's DATA_ACK, up to 3 tries.
-- **Battery:** wakes, reads (3 reads, majority), sends DATA, deep-sleeps 20 s (5 s while the hub's ACK says the motor runs). After power-on it stays awake 15 min to be found; later unpaired wakes: 30 s awake / 30 s asleep. Reset: hold the button until the LED blinks fast (up to ~30 s). Use a bare module or low-quiescent regulator (NodeMCU USB chip drains a battery).
+- **Battery:** wakes every 20 s, reads (3 reads, majority), sends DATA, deep-sleeps. When the hub's DATA_ACK says the motor is ON, the node **stays awake** and reports like a mains node (instant on change + every 10 s) until the ACK says OFF or 3 reports go unanswered. A sleeping node learns the motor started at its next wake (≤ 20 s), so set the inlet wait ≥ 30 s for battery nodes. After power-on it stays awake 15 min to be found; later unpaired wakes: 30 s awake / 30 s asleep. Reset: hold the button until the LED blinks fast (up to ~30 s). Use a bare module or low-quiescent regulator (NodeMCU USB chip drains a battery).
 - Float pattern with an upper float wet and a lower one dry → fault flag. PCF8574 missing → fault flag.
 - Serial 115200: STATUS, SEND, WIPE.
 - Inlet probe check: tap water may be too weak for the PCF8574's internal pull-up; test, add a transistor stage if needed.
