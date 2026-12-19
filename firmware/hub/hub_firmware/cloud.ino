@@ -74,8 +74,13 @@ void loadConfigNvs() {
   gcfg.ugEnabled         = p.getBool("c_ug", gcfg.ugEnabled);
   if (p.getBytesLength("c_ugp") == sizeof(gcfg.ugPct)) p.getBytes("c_ugp", gcfg.ugPct, sizeof(gcfg.ugPct));
   gcfg.inletWaitSec      = p.getInt("c_inw", gcfg.inletWaitSec);
+  gcfg.maxRunMinutes     = p.getInt("c_mrun", gcfg.maxRunMinutes);
+  gcfg.noRiseMinutes     = p.getInt("c_nrise", gcfg.noRiseMinutes);
+  gcfg.startGraceSec     = p.getInt("c_grace", gcfg.startGraceSec);
   gcfg.configVersion     = p.getLong("c_ver", 0);
   p.end();
+  HubConfig def;
+  sanitizeConfig(gcfg, def);                      // an older firmware may have saved e.g. cooldown 0
   Serial.printf("[Cfg ] From flash: mode=%s min=%d%% max=%d%% phases=%d cooldown=%d min UG=%s (v%ld)\n",
                 gcfg.operatingMode, gcfg.minLevelPercent, gcfg.maxLevelPercent,
                 gcfg.motorPhases, gcfg.cooldownMinutes, gcfg.ugEnabled ? "on" : "off", gcfg.configVersion);
@@ -91,6 +96,8 @@ void saveConfigNvs(const HubConfig& c) {
   p.putInt("c_off", c.alertOfflineMin);   p.putInt("c_ph", c.motorPhases);
   p.putBool("c_ug", c.ugEnabled);         p.putBytes("c_ugp", c.ugPct, sizeof(c.ugPct));
   p.putInt("c_inw", c.inletWaitSec);
+  p.putInt("c_mrun", c.maxRunMinutes);   p.putInt("c_nrise", c.noRiseMinutes);
+  p.putInt("c_grace", c.startGraceSec);
   p.putLong("c_ver", c.configVersion);
   p.end();
 }
@@ -325,7 +332,8 @@ static bool cfgEqual(const HubConfig& a, const HubConfig& b) {
          a.alertLowLevelPct == b.alertLowLevelPct && a.alertOverloadAmps == b.alertOverloadAmps &&
          a.alertOfflineMin == b.alertOfflineMin && a.motorPhases == b.motorPhases &&
          a.ugEnabled == b.ugEnabled && !memcmp(a.ugPct, b.ugPct, sizeof(a.ugPct)) &&
-         a.inletWaitSec == b.inletWaitSec &&
+         a.inletWaitSec == b.inletWaitSec && a.maxRunMinutes == b.maxRunMinutes &&
+         a.noRiseMinutes == b.noRiseMinutes && a.startGraceSec == b.startGraceSec &&
          a.configVersion == b.configVersion;
 }
 
@@ -360,16 +368,21 @@ void pollConfig() {
     int a = (int)fsNum(up[0], 20), b = (int)fsNum(up[1], 50), c = (int)fsNum(up[2], 100);
     if (0 < a && a < b && b < c && c <= 100) { n.ugPct[0] = a; n.ugPct[1] = b; n.ugPct[2] = c; }
   }
-  int iw              = (int)fsNum(f["inletWaitSeconds"], n.inletWaitSec);   // 0 = rule off
-  n.inletWaitSec      = iw <= 0 ? 0 : constrain(iw, INLET_WAIT_MIN_S, INLET_WAIT_MAX_S);
+  n.inletWaitSec      = (int)fsNum(f["inletWaitSeconds"], n.inletWaitSec);   // 0 = rule off
+  n.maxRunMinutes     = (int)fsNum(f["maxRunMinutes"], n.maxRunMinutes);
+  n.noRiseMinutes     = (int)fsNum(f["noRiseMinutes"], n.noRiseMinutes);      // 0 = automatic
+  n.startGraceSec     = (int)fsNum(f["startGraceSeconds"], n.startGraceSec);
   n.configVersion     = (long)fsNum(f["configVersion"], n.configVersion);
 
   LOCK();
+  sanitizeConfig(n, gcfg);                         // bad values keep the previous setting
   bool changed = !cfgEqual(n, gcfg);
   bool modeChanged = strcmp(n.operatingMode, gcfg.operatingMode) != 0;
+  bool phasesChanged = n.motorPhases != gcfg.motorPhases;
   if (changed) {
     gcfg = n;
     if (modeChanged) gs.autoMode = strcmp(n.operatingMode, "manual") != 0;
+    if (phasesChanged) forgetLearned();            // other motor wiring → relearn the normal current
     gs.statusDirty = true;
   }
   UNLOCK();
@@ -379,6 +392,8 @@ void pollConfig() {
                   n.configVersion, n.operatingMode, n.minLevelPercent, n.maxLevelPercent,
                   n.motorEnabled, n.cooldownMinutes, n.motorPhases, n.alertOverloadAmps,
                   n.ugEnabled ? "on" : "off", n.ugPct[0], n.ugPct[1], n.ugPct[2], n.inletWaitSec);
+    Serial.printf("[Cfg ]   max run=%d min, no-rise=%s, start grace=%d s\n", n.maxRunMinutes,
+                  n.noRiseMinutes ? (String(n.noRiseMinutes) + " min").c_str() : "auto", n.startGraceSec);
   }
 }
 
@@ -441,7 +456,10 @@ void pollCommands() {
   }
   tm.tm_year -= 1900; tm.tm_mon -= 1;
   long age = (long)(time(nullptr) - mktime(&tm));    // TZ is UTC (configTime(0,0))
-  if (age > CMD_EXPIRY_SEC) { markCommandDone(docName, "expired", "older than 2 min"); return; }
+  String tw;
+  CmdVerdict cv = commandCheck(cmd, timeSynced(), age, tw);   // no clock → only motor_off
+  if (cv == CMD_EXPIRED) { markCommandDone(docName, "expired", tw); return; }
+  if (cv == CMD_FAILED)  { buzz(BZ_REFUSED); markCommandDone(docName, "failed", tw); return; }
 
   Serial.printf("[CMD ] ← %s (age %ld s)\n", cmd.c_str(), age);
   String why;

@@ -10,12 +10,13 @@ static const char* const MOTOR_ST_NAME[] = { "idle", "requested", "running", "st
 // ── Alert types (names written to Firestore alerts.alertType) ───────
 enum AlertType : uint8_t {
   A_LOW_WATER, A_AUTO_START, A_TANK_FULL, A_DRY_RUN, A_NODE_OFFLINE, A_OVERLOAD, A_MOTOR_FAULT,
-  A_UG_EMPTY,
+  A_UG_EMPTY, A_RELAY_OFF_RUN,
   A_COUNT
 };
 static const char* const ALERT_NAME[A_COUNT] = {
   "critical_low_water", "motor_auto_start", "tank_full", "dry_run_detected",
-  "node_offline", "motor_overload", "motor_fault", "ug_tank_empty"
+  "node_offline", "motor_overload", "motor_fault", "ug_tank_empty",
+  "motor_running_relay_off"
 };
 
 // ── Owner settings: devices/{mac}/config/settings (read-only for hub), cached in NVS ──
@@ -34,6 +35,9 @@ struct HubConfig {
   bool  ugEnabled         = false;     // config ugTankEnabled
   int   ugPct[3]          = {20, 50, 100};   // config ugLevelPercentages (bottom, middle, top float)
   int   inletWaitSec      = 0;         // config inletWaitSeconds: motor on + inlet dry this long → fault. 0 = off
+  int   maxRunMinutes     = MAX_RUN_DEFAULT_MIN;    // config maxRunMinutes (10..360)
+  int   noRiseMinutes     = 0;         // config noRiseMinutes: 0 = automatic (learned), else 5..240
+  int   startGraceSec     = START_GRACE_DEFAULT_S;  // config startGraceSeconds (0..20)
   long  configVersion     = 0;
 };
 
@@ -43,6 +47,9 @@ struct HubState {
   int      level        = 0;        // 0..4 wet float switches
   bool     inlet1       = false, inlet2 = false;
   bool     floatFault   = false;
+  bool     maskValid    = false;    // node sends which floats are wet (node fw ≥ 1.2.0)
+  uint8_t  floatMask    = 0;        // bit0 = float 1 (bottom) … bit3 = float 4 (top)
+  int      lastValidPct = 0;        // last valid level % (near-full check when the node goes quiet)
   int      simLevel     = -1;       // -1 = use node; 0..4 = SIM LEVEL
   int      simInlet     = -1;       // -1 = use node; 0/1 = SIM INLET
   bool     nodePaired   = false;
@@ -64,6 +71,7 @@ struct HubState {
   int      ugPercent    = 0;
   const char* ugValidity = "unknown"; // valid | fault | unknown (also unknown when UG monitoring is off)
   bool     ugLowLock    = false;    // UG ran empty → no AUTO start until UG_RESTART_LEVEL
+  bool     ugEmpty      = false;    // UG on and bottom float dry (even if the pattern is "fault")
 
   // motor
   MotorSt  motor        = M_IDLE;
@@ -77,6 +85,7 @@ struct HubState {
   float    peakAmps     = 0;
   char     faultReason[72] = "";
   unsigned long cooldownOverrideMs = 0;   // COOLDOWN <sec> (until reboot); 0 = use config
+  unsigned long bootHoldMs = 0;     // power-on wait: the boot cooldown lasts at least this long
 
   // current sensing
   float    ct[3]        = {0, 0, 0};
@@ -90,6 +99,15 @@ struct HubState {
   float    dryBaseline  = 0;
   unsigned long dryLowSince = 0;
   unsigned long inletDrySince = 0;  // inlet rule: running and no water at the inlet since
+  unsigned long relayOffAmpsSince = 0;   // current seen with the relay OFF since
+  double   baseSum      = 0;        // dry-run baseline: running sum over the learn window
+  uint32_t baseN        = 0;
+  float    runBase      = 0;        // normal current learned in THIS run (0 = not yet)
+  float    normalAmps   = 0;        // remembered normal current of good runs (NVS "namps")
+  uint32_t msPerPct     = 0;        // learned fill speed, ms per level % (NVS "msppct"), 0 = not learned
+  int      stepLevel    = -1;       // level-not-rising: level % at the last rise (-1 = not started)
+  unsigned long stepSince = 0;
+  bool     stepTimed    = false;    // stepSince is the start of a whole step (can be learned)
   unsigned long autoLowSince = 0, invalidSince = 0;
 
   // alerts raised by this hub and not yet resolved (bit per AlertType)
@@ -153,6 +171,9 @@ struct __attribute__((packed)) EvRec {
   uint16_t crc;
 };
 extern bool g_evqOk;      // evqueue.ino: flash queue in use (used by earlier tabs)
+
+// ── App command time check (control.ino commandCheck) ──
+enum CmdVerdict : uint8_t { CMD_RUN, CMD_EXPIRED, CMD_FAILED };
 
 // ── Buzzer / LED ────────────────────────────────────────────────────
 enum LedMode : uint8_t { LED_OFF, LED_SETUP, LED_CONNECTING, LED_ONLINE };

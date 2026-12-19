@@ -9,9 +9,11 @@
 //
 //  Only active when the owner turned on UG tank monitoring (config ugTankEnabled):
 //   • UG empty (bottom float dry)   → motor refused, a running motor stops (every mode),
-//                                     alert "ug_tank_empty"
+//                                     alert "ug_tank_empty". The bottom float alone decides:
+//                                     bottom dry = empty even if the pattern is "fault"
+//                                     (e.g. middle float stuck wet) — never pump dry.
 //   • after that, AUTO waits until the middle float is wet again (UG_RESTART_LEVEL)
-//   • UG reading not valid          → AUTO does not start; manual start still allowed
+//   • UG reading not valid but bottom float wet → AUTO does not start; manual start allowed
 //                                     (the CT dry-run check still protects the pump)
 // ═══════════════════════════════════════════════════════════════════
 
@@ -63,6 +65,9 @@ void ugUpdate(unsigned long now) {
     v = !gs.ugSettled ? "unknown" : consistent ? "valid" : "fault";
   }
   if (!gcfg.ugEnabled) { v = "unknown"; lvl = 0; }
+  // empty = bottom float dry (SIM: level 0), whatever the floats above say
+  bool empty = gs.ugSim >= 0 ? lvl == 0 : (gs.ugSettled && !(gs.ugBits & 1));
+  gs.ugEmpty = gcfg.ugEnabled && empty;
 
   int pct = ugLevelToPercent(lvl);
   bool changed = pct != gs.ugPercent || lvl != gs.ugLevel || strcmp(v, gs.ugValidity) != 0;
@@ -82,7 +87,7 @@ void ugUpdate(unsigned long now) {
 String ugStartBlock(const char* source) {
   if (!gcfg.ugEnabled) return "";
   bool valid = strcmp(gs.ugValidity, "valid") == 0;
-  if (valid && gs.ugLevel == 0) return "UG tank empty";
+  if (gs.ugEmpty) return "UG tank empty";
   if (strcmp(source, "auto") == 0) {
     if (!valid)       return String("UG tank level ") + gs.ugValidity;
     if (gs.ugLowLock) return "UG tank refilling (waits for the middle float)";
@@ -97,9 +102,7 @@ void ugRules(unsigned long now) {
     resolveAlert(A_UG_EMPTY);
     return;
   }
-  if (strcmp(gs.ugValidity, "valid") != 0) return;   // fault / unknown: no stop, AUTO blocked in ugStartBlock
-
-  if (gs.ugLevel == 0) {
+  if (gs.ugEmpty) {                               // bottom float dry (valid or "fault" pattern)
     if (motorOn()) {
       stopMotor("ug_empty");
       raiseAlert(A_UG_EMPTY, "UG tank empty — motor stopped");
@@ -111,9 +114,9 @@ void ugRules(unsigned long now) {
       gs.ugLowLock = true;
       Serial.printf("[UG  ] Empty → AUTO waits until %d floats are wet\n", UG_RESTART_LEVEL);
     }
-  } else {
+  } else if (strcmp(gs.ugValidity, "unknown") != 0) {   // bottom float wet
     resolveAlert(A_UG_EMPTY);
-    if (gs.ugLowLock && gs.ugLevel >= UG_RESTART_LEVEL) {
+    if (gs.ugLowLock && strcmp(gs.ugValidity, "valid") == 0 && gs.ugLevel >= UG_RESTART_LEVEL) {
       gs.ugLowLock = false;
       Serial.println(F("[UG  ] Refilled → AUTO may start the motor again"));
     }

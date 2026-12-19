@@ -1,6 +1,6 @@
 /*
  * ╔═══════════════════════════════════════════════════════════════╗
- * ║   Aqua Drops — Hub Firmware v2.1                              ║
+ * ║   Aqua Drops — Hub Firmware (version: FW_VERSION in hub_config.h) ║
  * ║   ESP32 + Wi-Fi + Firebase REST + LoRa tank node + CT motor   ║
  * ╚═══════════════════════════════════════════════════════════════╝
  *
@@ -99,7 +99,7 @@ void setup() {
   otaBootCheck();               // fresh image on trial? rolled back? last OTA result
   evqBegin();                   // offline event queue in flash (survives power cuts)
   gs.autoMode   = strcmp(gcfg.operatingMode, "manual") != 0;
-  gs.stateSince = millis();
+  controlBoot();                // saved fault → stay in fault; else 3 min power-on wait
 
   // 3) Identity: MAC = device ID; device code printed on every boot.
   WiFi.mode(WIFI_STA);

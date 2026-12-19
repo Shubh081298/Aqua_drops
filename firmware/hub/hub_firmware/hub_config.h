@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════
 #pragma once
 
-#define FW_VERSION         "2.4.0"
+#define FW_VERSION         "2.5.0"
 
 // ── Firebase (FB_API_KEY + FB_HUB_PASS live in git-ignored secrets.h) ──
 #define FB_PROJECT_ID      "water-level-moinitoring"   // typo is in the real project name
@@ -73,22 +73,46 @@
 #define CT_DEADBAND_A         0.15f     // below this the reading is shown as 0
 #define MOTOR_CONFIRM_MS      10000UL   // relay on → current must appear within 10 s
 #define MOTOR_STOP_MS         5000UL    // relay off → current must drop within 5 s
-#define MOTOR_MAX_RUNTIME_MS  (2UL * 60UL * 60UL * 1000UL)   // 2 h
+// Max runtime: config maxRunMinutes (default 120, 10..360) → fault "max runtime".
+#define MAX_RUN_DEFAULT_MIN   120
+#define MAX_RUN_MIN_MIN       10
+#define MAX_RUN_MAX_MIN       360
 #define OVERLOAD_MS           3000UL    // any phase > alertMotorOverloadAmps this long → fault
+// Start grace: config startGraceSeconds (default 5, 0..20). During the first seconds of a run
+// (DOL inrush, star-delta "star" period) overload trips only above START_OVERLOAD_X × the setting.
+#define START_GRACE_DEFAULT_S 5
+#define START_GRACE_MAX_S     20
+#define START_OVERLOAD_X      3.0f
+#define START_PHASE_MS        2000UL    // 3-phase start: a phase without current this long → fault
 #define PHASE_LOSS_RATIO      0.30f     // 3-phase: a phase < 30 % of the highest → fault
 #define PHASE_LOSS_MS         2000UL
 #define IMBALANCE_RATIO       0.30f     // 3-phase: (max-min)/max > 30 % ...
 #define IMBALANCE_MS          5000UL    //   ... for 5 s → fault
-#define DRYRUN_LEARN_MS       20000UL   // learn baseline after 20 s of stable running
+#define DRYRUN_LEARN_MS       20000UL   // learn baseline after 20 s of stable running (later if the start grace is longer)
+#define DRYRUN_LEARN_WIN_MS   5000UL    //   ... averaged over 5 s
+// The normal current of a good run (one that ended "tank full") is remembered in flash. A new
+// run whose current stays under 60 % of it is dry from the start → dry-run fault.
 #define DRYRUN_RATIO          0.60f     // current < 60 % of baseline ...
 #define DRYRUN_MS             5000UL    //   ... for 5 s → fault "dry run"
 #define CURRENT_LOST_MS       5000UL    // running, all phases ~0 for 5 s → fault
+#define RELAY_OFF_CURRENT_MS  5000UL    // current with the relay OFF this long → alert (contactor stuck,
+                                        //   or the motor was started at the starter by hand)
+// Level not rising: config noRiseMinutes (0 = automatic). Automatic: the hub learns how long the
+// level takes to rise (ms per %) on good runs; a float step taking > NO_RISE_FACTOR × that → fault.
+#define NO_RISE_FACTOR        2
+#define NO_RISE_MIN_MS        (5UL * 60UL * 1000UL)   // automatic limit is never below 5 min
+#define NO_RISE_MIN_MIN       5
+#define NO_RISE_MAX_MIN       240
 // Inlet no-water rule: config inletWaitSeconds (set per site in the app, 0 = off).
 // Motor running and the inlet probe dry that long → fault "dry run" (owner clears).
 #define INLET_WAIT_MIN_S      10
 #define INLET_WAIT_MAX_S      1800
-#define AUTO_START_DELAY_MS   30000UL   // auto: level must stay low 30 s before start (also after boot)
-#define LEVEL_INVALID_STOP_MS (2UL * 60UL * 1000UL)  // auto: level not valid 2 min → stop
+#define AUTO_START_DELAY_MS   30000UL   // auto: level must stay low 30 s before start
+#define POWERUP_DELAY_MS      (3UL * 60UL * 1000UL)  // after power-on / reboot: no start for 3 min (or the
+                                        //   cooldown if longer) → a flickering supply can't cycle the motor
+#define COOLDOWN_MIN_MIN      2         // cooldown setting is never below 2 min
+#define LEVEL_INVALID_STOP_MS (2UL * 60UL * 1000UL)  // level not valid 2 min → stop (every mode).
+                                        //   One step below "full" → stop as soon as it is not valid.
 #define NODE_STALE_MS         60000UL   // no node packet for 60 s → levelValidity "stale"
 #define UG_DEBOUNCE_MS        3000UL    // UG floats must hold the same pattern 3 s (waves, splashes)
 #define BTN_HOLD_MS           3000UL    // motor button must be held 3 s
