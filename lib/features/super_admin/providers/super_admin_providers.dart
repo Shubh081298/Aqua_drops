@@ -90,10 +90,18 @@ final allAlertsStreamProvider = StreamProvider<List<Map<String, dynamic>>>((ref)
 
 /// All devices across all owners — for super admin Devices tab.
 final allDevicesStreamProvider = StreamProvider<List<Map<String, dynamic>>>((ref) =>
+    // No server-side orderBy: Firestore would drop docs missing 'createdAt'
+    // (hubs registered by older firmware only have 'registeredAt').
     _db.collection(AppConstants.colDevices)
-        .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((s) => s.docs.map((d) => {'id': d.id, ...d.data()}).toList()));
+        .map((s) {
+          DateTime ts(Map<String, dynamic> m) =>
+              ((m['createdAt'] ?? m['registeredAt']) as Timestamp?)?.toDate() ??
+              DateTime.fromMillisecondsSinceEpoch(0);
+          final list = s.docs.map((d) => {'id': d.id, ...d.data()}).toList();
+          list.sort((a, b) => ts(b).compareTo(ts(a)));
+          return list;
+        }));
 
 /// Toggle a device active / inactive.
 Future<void> toggleDeviceStatus(String deviceId, String current) async {

@@ -7,10 +7,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/repositories/auth_repository.dart';
 import '../providers/user_device_provider.dart';
-import '../widgets/tank_level_painter.dart';
+import '../widgets/tank_art_view.dart';
+import '../widgets/flow_art.dart';
 import '../../../models/device_status_model.dart';
 import '../../../models/device_config_model.dart';
+import '../../../models/level_stage.dart';
 import '../../../app_colors.dart';
+import '../../../theme/appearance_card.dart';
+import '../../../models/firmware_release_model.dart';
+import '../widgets/firmware_card.dart';
 import '../../../app_constants.dart';
 import 'history_screen.dart';
 import 'alerts_screen.dart';
@@ -20,7 +25,7 @@ const _kShadow = [
   BoxShadow(color: Color(0x0A172B4D), blurRadius: 12, offset: Offset(0, 4)),
   BoxShadow(color: Color(0x06172B4D), blurRadius:  4, offset: Offset(0, 1)),
 ];
-const _kBg = Color(0xFFF4F7FA);
+Color get _kBg => AppColors.background;
 
 // ─── Water source types ───────────────────────────────────────────────────────
 class _SrcDef {
@@ -55,10 +60,12 @@ String _fmtVol(int v) {
 // USER DASHBOARD
 // ═══════════════════════════════════════════════════════════════════════════════
 class UserDashboard extends ConsumerStatefulWidget {
-  const UserDashboard({super.key, this.deviceId, this.deviceName});
+  const UserDashboard({super.key, this.deviceId, this.deviceName, this.hubTabs});
   /// When provided, skips the userDeviceProvider lookup.
   final String? deviceId;
   final String? deviceName;
+  /// Optional hub-switcher strip shown under the app bar (multi-hub owners).
+  final PreferredSizeWidget? hubTabs;
   @override
   ConsumerState<UserDashboard> createState() => _UserDashboardState();
 }
@@ -128,14 +135,14 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
           decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.08),
               shape: BoxShape.circle),
-          child: const Icon(Icons.water_drop_outlined, size: 56,
+          child: Icon(Icons.water_drop_outlined, size: 56,
               color: AppColors.primary)),
       const SizedBox(height: 20),
-      const Text('No device assigned',
+      Text('No device assigned',
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700,
               color: AppColors.textPrimary)),
       const SizedBox(height: 8),
-      const Text('Contact your administrator.',
+      Text('Contact your administrator.',
           style: TextStyle(color: AppColors.textSecondary)),
     ])),
   );
@@ -150,7 +157,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
     return statusAsync.when(
       loading: () => Scaffold(backgroundColor: _kBg,
         appBar: _buildAppBar(deviceName, null, false, src.id, config?.sourceName ?? ''),
-        body: const Center(child: CircularProgressIndicator(
+        body: Center(child: CircularProgressIndicator(
             color: AppColors.primary))),
       error: (e, _) => _ErrorScaffold(message: e.toString()),
       data: (status) {
@@ -163,14 +170,14 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
                   decoration: BoxDecoration(
                       color: AppColors.textDisabled.withValues(alpha: 0.1),
                       shape: BoxShape.circle),
-                  child: const Icon(Icons.wifi_off_rounded, size: 48,
+                  child: Icon(Icons.wifi_off_rounded, size: 48,
                       color: AppColors.textDisabled)),
               const SizedBox(height: 16),
-              const Text('Waiting for first reading…',
+              Text('Waiting for first reading…',
                   style: TextStyle(fontSize: 16, color: AppColors.textSecondary,
                       fontWeight: FontWeight.w500)),
               const SizedBox(height: 6),
-              const Text('Hub will connect once powered on.',
+              Text('Hub will connect once powered on.',
                   style: TextStyle(fontSize: 13, color: AppColors.textDisabled)),
             ])));
         }
@@ -195,14 +202,15 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
       String sourceType, String sourceName) {
     final src = _srcDef(sourceType);
     return AppBar(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.card,
       foregroundColor: AppColors.primary,
       systemOverlayStyle: SystemUiOverlayStyle.dark,
       elevation: 0,
       scrolledUnderElevation: 0,
-      shape: const Border(bottom: BorderSide(color: AppColors.border)),
+      shape: Border(bottom: BorderSide(color: AppColors.border)),
       automaticallyImplyLeading: false,
       titleSpacing: 14,
+      bottom: widget.hubTabs,
       title: Row(children: [
         // Source-based icon
         Container(
@@ -215,9 +223,14 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
           child: sourceType == 'custom' && sourceName.isNotEmpty
               ? Center(child: Text(
                   sourceName.substring(0, 1).toUpperCase(),
-                  style: const TextStyle(color: AppColors.primary,
+                  style: TextStyle(color: AppColors.primary,
                       fontWeight: FontWeight.w900, fontSize: 15)))
-              : Icon(src.icon, size: 17, color: AppColors.primary),
+              : Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: Image.asset(sourceAsset(src.id),
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => Icon(src.icon,
+                          size: 17, color: AppColors.primary))),
         ),
         const SizedBox(width: 10),
         Expanded(child: Column(
@@ -229,7 +242,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
                   letterSpacing: -0.2, height: 1.1)),
           Text(sourceType == 'custom' && sourceName.isNotEmpty
                   ? sourceName : src.label,
-              style: const TextStyle(fontSize: 10, color: AppColors.textSecondary,
+              style: TextStyle(fontSize: 10, color: AppColors.textSecondary,
                   fontWeight: FontWeight.w500, height: 1.1)),
         ])),
         const SizedBox(width: 8),
@@ -276,12 +289,13 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
 
           // Responsive main content
           if (isWide)
-            _wideLayout(status, config)
+            _wideLayout(deviceId, status, config)
           else
-            _narrowLayout(status, config),
+            _narrowLayout(deviceId, status, config),
 
           // Underground tank card (when enabled)
-          if (config != null && config.ugTankEnabled) ...[
+          if (config != null && config.ugTankEnabled &&
+              config.sourceType != 'ug_tank') ...[
             const SizedBox(height: 14),
             _UgTankCard(status: status, config: config),
           ],
@@ -316,12 +330,17 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
   }
 
   // Desktop: tank left, status + sensors right
-  Widget _wideLayout(DeviceStatusModel status, DeviceConfigModel? config) {
+  Widget _wideLayout(String deviceId, DeviceStatusModel status, DeviceConfigModel? config) {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(width: 260,
-          child: _WaterSystemPanel(
-              status: status, config: config,
-              fillAnim: _fillAnim, waveCtrl: _waveCtrl, flowCtrl: _flowCtrl)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _WaterSystemPanel(
+                status: status, config: config,
+                fillAnim: _fillAnim, waveCtrl: _waveCtrl, flowCtrl: _flowCtrl),
+            const SizedBox(height: 10),
+            _MotorQuickBar(deviceId: deviceId, status: status,
+                config: config, onCommand: _sendCmd),
+          ])),
       const SizedBox(width: 14),
       Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -331,10 +350,13 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
   }
 
   // Mobile: stacked
-  Widget _narrowLayout(DeviceStatusModel status, DeviceConfigModel? config) {
+  Widget _narrowLayout(String deviceId, DeviceStatusModel status, DeviceConfigModel? config) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _WaterSystemPanel(status: status, config: config,
           fillAnim: _fillAnim, waveCtrl: _waveCtrl, flowCtrl: _flowCtrl),
+      const SizedBox(height: 10),
+      _MotorQuickBar(deviceId: deviceId, status: status,
+          config: config, onCommand: _sendCmd),
       const SizedBox(height: 14),
       _statusGrid(status),
     ]);
@@ -399,7 +421,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
   Widget _settingsTab(String deviceId) {
     final configAsync = ref.watch(deviceConfigProvider(deviceId));
     return configAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator(
+      loading: () => Center(child: CircularProgressIndicator(
           color: AppColors.primary)),
       error: (e, _) => Center(child: Text('$e',
           style: const TextStyle(color: AppColors.critical))),
@@ -418,7 +440,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
   Widget _bottomNav(int alertCount) => NavigationBar(
     selectedIndex: _currentTab,
     onDestinationSelected: (i) => setState(() => _currentTab = i),
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.card,
     indicatorColor: AppColors.primary.withValues(alpha: 0.1),
     shadowColor: Colors.black12,
     elevation: 8,
@@ -489,10 +511,15 @@ class _WaterSystemPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final level      = status.waterLevelPercent;
     final isValid    = status.levelValidity == AppConstants.levelValid;
-    final levelColor = AppColors.forLevel(level);
-    final markers    = config != null
-        ? config!.levelPercentages.where((p) => p < 100).toList()
-        : const [25, 50, 75];
+    // Stage (Empty/Low/Half/High/Full) is decided by which float is wet.
+    final stage      = isValid ? config?.ohtStage(level) : null;
+    final levelColor = !isValid
+        ? AppColors.textDisabled
+        : stage != null ? AppColors.forStage(stage) : AppColors.forLevel(level);
+    final ugValid    = status.ugTankLevelValidity == AppConstants.levelValid;
+    final ugStage    = ugValid
+        ? config?.ugStage(status.ugTankLevelPercent) : null;
+    final ugColor    = ugStage != null ? AppColors.forStage(ugStage) : null;
     final volume     = config != null && isValid ? config!.volumeAtPercent(level) : null;
     final capacity   = config?.tankCapacityLitres;
     final src        = _srcDef(config?.sourceType ?? 'open_well');
@@ -536,7 +563,7 @@ class _WaterSystemPanel extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
         child: Column(children: [
           // ── OVERHEAD TANK label ───────────────────────────────
-          Row(mainAxisAlignment: MainAxisAlignment.start, children: const [
+          Row(mainAxisAlignment: MainAxisAlignment.start, children: [
             Icon(Icons.water_damage_outlined, size: 11,
                 color: AppColors.textSecondary),
             SizedBox(width: 4),
@@ -545,35 +572,6 @@ class _WaterSystemPanel extends StatelessWidget {
                 letterSpacing: 0.8)),
           ]),
           const SizedBox(height: 8),
-
-          // ── Tank visual ───────────────────────────────────────
-          AnimatedBuilder(
-            animation: Listenable.merge([fillAnim, waveCtrl, flowCtrl]),
-            builder: (ctx, _) => Opacity(
-              opacity: isOnline ? 1.0 : 0.55,
-              child: SizedBox(
-              width: double.infinity, height: 226,
-              child: CustomPaint(
-                painter: TankLevelPainter(
-                  showInlet:       true,
-                  inletFlowing:    flowing,
-                  flowPhase:       flowCtrl.value,
-                  topReserve:      56,
-                  levelPercent:    level,
-                  isValid:         isValid,
-                  animValue:       fillAnim.value,
-                  wavePhase:       flowing
-                      ? waveCtrl.value * 2 * math.pi : 0.0,
-                  levelMarkers:    markers,
-                  motorOnPercent:  config?.isAuto == true
-                      ? config!.minLevelPercent : null,
-                  motorOffPercent: config?.isAuto == true
-                      ? config!.maxLevelPercent : null,
-                ),
-              ),
-            )),
-          ),
-          const SizedBox(height: 10),
 
           // ── Level % + volume ──────────────────────────────────
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -587,109 +585,99 @@ class _WaterSystemPanel extends StatelessWidget {
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
                         color: levelColor.withValues(alpha: 0.8))),
                 Text('/ ${_fmtVol(capacity)} L',
-                    style: const TextStyle(fontSize: 11,
+                    style: TextStyle(fontSize: 11,
                         color: AppColors.textSecondary)),
               ]),
+            ],
+            if (stage != null) ...[
+              const SizedBox(width: 12),
+              _StagePill(label: stage.label, color: levelColor),
             ],
           ]),
 
           if (!isOnline) ...[
             const SizedBox(height: 4),
-            const Text('Last known level · hub offline',
+            Text('Last known level · hub offline',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
                     color: AppColors.textSecondary)),
           ],
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
+
+          // ── Water system: source → pipe → motor → pipe → tank ─────
+          // One continuous pipe; the level ruler sits beside the tank.
+          AnimatedBuilder(
+            animation: Listenable.merge([fillAnim, waveCtrl, flowCtrl]),
+            builder: (ctx, _) => Opacity(
+              opacity: isOnline ? 1.0 : 0.55,
+              child: WaterSystemScene(
+                levelPercent:     level,
+                isValid:          isValid,
+                inletFlowing:     flowing,
+                animValue:        fillAnim.value,
+                wavePhase:        flowing
+                    ? waveCtrl.value * 2 * math.pi : 0.0,
+                flowPhase:        flowCtrl.value,
+                levels:           config?.levelPercentages ?? const [25, 50, 75, 100],
+                motorState:       status.motorState,
+                confirmedRunning: isRunning,
+                sourceType:       src.id,
+                ugEnabled:        config?.ugTankEnabled == true,
+                levelColor:       isValid ? levelColor : null,
+                ugColor:          ugColor,
+                ugLevels:         config?.ugLevelPercentages ??
+                    DeviceConfigModel.defaultUgLevels,
+                ugLevel:          status.ugTankLevelPercent,
+                ugValid:          status.ugTankLevelValidity ==
+                    AppConstants.levelValid,
+                motorOnPercent:   config?.isAuto == true
+                    ? config!.minLevelPercent : null,
+                motorOffPercent:  config?.isAuto == true
+                    ? config!.maxLevelPercent : null,
+                motorInfo: Column(crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min, children: [
+                  Text(src.id == 'borewell' ? 'SUBMERSIBLE PUMP' : 'MOTOR / PUMP',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                          fontSize: 9, fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary, letterSpacing: 0.5)),
+                  const SizedBox(height: 2),
+                  Text(
+                    isRunning ? 'Running' : _motorStaticLabel(status.motorState),
+                    textAlign: TextAlign.right,
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
+                        color: motorColor)),
+                ]),
+                sourceInfo: (src.id == 'ug_tank' && config?.ugTankEnabled == true)
+                    ? _UgSceneInfo(status: status, config: config!)
+                    : Column(crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min, children: [
+                  Text(srcName, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
+                          color: src.color)),
+                  Text('Water Source', style: TextStyle(fontSize: 10,
+                      color: AppColors.textSecondary)),
+                  if (src.id == 'ug_tank') ...[
+                    const SizedBox(height: 3),
+                    Text('Level monitoring off',
+                        style: TextStyle(fontSize: 9,
+                            color: AppColors.textDisabled)),
+                  ],
+                  // UG level chip when UG monitoring is on for another source
+                  if (config?.ugTankEnabled == true &&
+                      src.id != 'ug_tank') ...[
+                    const SizedBox(height: 5),
+                    _UgLevelChip(status: status, stage: ugStage),
+                  ],
+                ]),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
           _ConfiguredLevelBar(
             currentLevel: level,
             isValid: isValid,
             levels: config?.levelPercentages ?? [25, 50, 75, 100],
           ),
-
-          // ── Flow diagram: pipe → motor → pipe → source ────────
-          const SizedBox(height: 10),
-
-          // Pipe from tank outlet downward
-          AnimatedBuilder(
-            animation: flowCtrl,
-            builder: (ctx, _) => SizedBox(
-              width: 20, height: 26,
-              child: CustomPaint(
-                painter: _PipeFlowPainter(
-                    flowValue: flowCtrl.value, isFlowing: flowing),
-              ),
-            ),
-          ),
-
-          // Motor node
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 400),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            decoration: BoxDecoration(
-              color: motorColor.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: motorColor.withValues(alpha: 0.3)),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                    color: motorColor.withValues(alpha: 0.14),
-                    shape: BoxShape.circle),
-                child: Icon(
-                  isRunning
-                      ? Icons.settings_outlined
-                      : Icons.power_settings_new_outlined,
-                  size: 16, color: motorColor),
-              ),
-              const SizedBox(width: 10),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('MOTOR / PUMP', style: TextStyle(
-                    fontSize: 9, fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary, letterSpacing: 0.5)),
-                Text(
-                  isRunning ? 'Running' : _motorStaticLabel(status.motorState),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
-                      color: motorColor)),
-              ]),
-            ]),
-          ),
-
-          // Pipe from source up to motor
-          AnimatedBuilder(
-            animation: flowCtrl,
-            builder: (ctx, _) => SizedBox(
-              width: 20, height: 26,
-              child: CustomPaint(
-                painter: _PipeFlowPainter(
-                    flowValue: flowCtrl.value, isFlowing: flowing),
-              ),
-            ),
-          ),
-
-          // Water source node
-          Column(children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: src.color.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-                border: Border.all(
-                    color: src.color.withValues(alpha: 0.35), width: 1.5),
-              ),
-              child: Icon(src.icon, size: 24, color: src.color),
-            ),
-            const SizedBox(height: 4),
-            Text(srcName, style: TextStyle(fontSize: 11,
-                fontWeight: FontWeight.w700, color: src.color)),
-            const Text('Water Source', style: TextStyle(fontSize: 10,
-                color: AppColors.textSecondary)),
-            // Show UG tank level in source node when monitoring is enabled
-            if (config?.ugTankEnabled == true) ...[
-              const SizedBox(height: 5),
-              _UgLevelChip(status: status),
-            ],
-          ]),
         ]),
       ),
     ]));
@@ -714,51 +702,6 @@ class _WaterSystemPanel extends StatelessWidget {
   };
 }
 
-// ── Pipe flow painter (animated dots moving upward when motor running) ─────────
-class _PipeFlowPainter extends CustomPainter {
-  const _PipeFlowPainter({required this.flowValue, required this.isFlowing});
-  final double flowValue;
-  final bool   isFlowing;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final h  = size.height;
-
-    // Pipe background
-    canvas.drawLine(
-      Offset(cx, 0), Offset(cx, h),
-      Paint()
-        ..color = AppColors.border
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round,
-    );
-
-    if (!isFlowing) return;
-
-    // Three animated segments moving upward
-    final dotPaint = Paint()
-      ..color = AppColors.secondary.withValues(alpha: 0.85)
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-
-    for (int i = 0; i < 3; i++) {
-      final phase  = (flowValue + i / 3.0) % 1.0;
-      final dotY   = h * (1.0 - phase);
-      final dotLen = h * 0.18;
-      canvas.drawLine(
-        Offset(cx, dotY.clamp(0.0, h)),
-        Offset(cx, (dotY - dotLen).clamp(0.0, h)),
-        dotPaint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PipeFlowPainter old) =>
-      old.flowValue != flowValue || old.isFlowing != isFlowing;
-}
-
 // ═══════════════════════════════════════════════════════════════════════════════
 // UNDERGROUND TANK CARD
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -771,17 +714,19 @@ class _UgTankCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final level    = status.ugTankLevelPercent;
     final isValid  = status.ugTankLevelValidity == AppConstants.levelValid;
-    final levelColor = AppColors.forLevel(level);
+    final stage    = isValid ? config.ugStage(level) : null;
+    final levelColor = stage != null
+        ? AppColors.forStage(stage) : AppColors.textDisabled;
     final volume   = isValid && config.ugTankCapacityLitres > 0
         ? (config.ugTankCapacityLitres * level / 100).round() : null;
 
     return _SaasCard(child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        const Icon(Icons.storage_outlined, size: 14,
+        Icon(Icons.storage_outlined, size: 14,
             color: AppColors.textSecondary),
         const SizedBox(width: 6),
-        const Text('UNDERGROUND TANK',
+        Text('UNDERGROUND TANK',
             style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                 color: AppColors.textSecondary, letterSpacing: 1.0)),
         const Spacer(),
@@ -798,14 +743,15 @@ class _UgTankCard extends StatelessWidget {
                     color: isValid ? AppColors.success : AppColors.textDisabled,
                     shape: BoxShape.circle)),
             const SizedBox(width: 4),
-            Text(isValid ? 'Sensor OK' : 'No data',
+            Text(isValid ? 'Floats OK'
+                : status.ugTankLevelValidity == 'fault' ? 'Float fault' : 'No data',
                 style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600,
                     color: isValid ? AppColors.success : AppColors.textDisabled)),
           ]),
         ),
       ]),
       const SizedBox(height: 10),
-      const Divider(height: 1, color: AppColors.border),
+      Divider(height: 1, color: AppColors.border),
       const SizedBox(height: 10),
 
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -821,7 +767,7 @@ class _UgTankCard extends StatelessWidget {
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
                       color: levelColor.withValues(alpha: 0.8))),
               Text('/ ${_fmtVol(config.ugTankCapacityLitres)} L',
-                  style: const TextStyle(fontSize: 11,
+                  style: TextStyle(fontSize: 11,
                       color: AppColors.textSecondary)),
             ]),
           ),
@@ -832,7 +778,7 @@ class _UgTankCard extends StatelessWidget {
           decoration: BoxDecoration(
               color: levelColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8)),
-          child: Text(_levelLabel(level),
+          child: Text(stage?.label ?? '—',
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                   color: levelColor)),
         ),
@@ -850,30 +796,98 @@ class _UgTankCard extends StatelessWidget {
       ),
       const SizedBox(height: 6),
       Text('UG Storage — ${_fmtVol(config.ugTankCapacityLitres)} L capacity',
-          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
     ]));
   }
 
-  String _levelLabel(int pct) => switch (pct) {
-    0        => 'Empty',
-    <= 25    => 'Low',
-    <= 50    => 'Half',
-    <= 75    => 'Good',
-    <= 99    => 'High',
-    _        => 'Full',
-  };
+}
+
+/// Small coloured pill with the tank's stage label (Empty, Low, Half, …).
+class _StagePill extends StatelessWidget {
+  const _StagePill({required this.label, required this.color});
+  final String label;
+  final Color  color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
+        ),
+        child: Text(label,
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
+                color: color)),
+      );
+}
+
+// ── UG tank info beside the UG tank in the scene ─────────────────────────────
+class _UgSceneInfo extends StatelessWidget {
+  const _UgSceneInfo({required this.status, required this.config});
+  final DeviceStatusModel status;
+  final DeviceConfigModel config;
+
+  @override
+  Widget build(BuildContext context) {
+    final valid = status.ugTankLevelValidity == AppConstants.levelValid;
+    final fault = status.ugTankLevelValidity == 'fault';
+    final level = status.ugTankLevelPercent;
+    final stage = valid ? config.ugStage(level) : null;
+    final color = stage != null
+        ? AppColors.forStage(stage) : AppColors.textDisabled;
+    final cap   = config.ugTankCapacityLitres;
+    final vol   = valid && cap > 0 ? (cap * level / 100).round() : null;
+    // FittedBox: the label always fits the height of the UG tank beside it.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min, children: [
+      Text('UG TANK', textAlign: TextAlign.right, style: TextStyle(fontSize: 9,
+          fontWeight: FontWeight.w600, color: AppColors.textSecondary,
+          letterSpacing: 0.5)),
+      Text(valid ? '$level%' : '—', textAlign: TextAlign.right,
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900,
+              color: color, height: 1.05, letterSpacing: -1)),
+      if (stage != null)
+        Text(stage.label, textAlign: TextAlign.right,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800,
+                color: color)),
+      if (vol != null)
+        Text('${_fmtVol(vol)} / ${_fmtVol(cap)} L',
+            textAlign: TextAlign.right,
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                color: color.withValues(alpha: 0.85))),
+      const SizedBox(height: 3),
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 6, height: 6, decoration: BoxDecoration(
+            color: valid ? AppColors.success
+                : fault ? AppColors.critical : AppColors.textDisabled,
+            shape: BoxShape.circle)),
+        const SizedBox(width: 4),
+        Text(valid ? 'Floats OK' : fault ? 'Float fault' : 'No data',
+            style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600,
+                color: valid ? AppColors.success
+                    : fault ? AppColors.critical : AppColors.textDisabled)),
+      ]),
+    ]));
+  }
 }
 
 // ── UG level chip shown in source node ───────────────────────────────────────
 class _UgLevelChip extends StatelessWidget {
-  const _UgLevelChip({required this.status});
+  const _UgLevelChip({required this.status, this.stage});
   final DeviceStatusModel status;
+  final LevelStage?       stage;
 
   @override
   Widget build(BuildContext context) {
     final ugValid = status.ugTankLevelValidity == AppConstants.levelValid;
     final ugLevel = status.ugTankLevelPercent;
-    final color = ugValid ? AppColors.forLevel(ugLevel) : AppColors.textDisabled;
+    final color = !ugValid
+        ? AppColors.textDisabled
+        : stage != null ? AppColors.forStage(stage!) : AppColors.forLevel(ugLevel);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -884,7 +898,8 @@ class _UgLevelChip extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.storage, size: 10, color: color),
         const SizedBox(width: 3),
-        Text(ugValid ? '$ugLevel%' : '—',
+        Text(!ugValid ? '—'
+                : stage != null ? '${stage!.label} · $ugLevel%' : '$ugLevel%',
             style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                 color: color)),
       ]),
@@ -1056,25 +1071,25 @@ class _TodayStatsCard extends ConsumerWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // Header
         Row(children: [
-          const Icon(Icons.bar_chart_rounded, size: 14,
+          Icon(Icons.bar_chart_rounded, size: 14,
               color: AppColors.textSecondary),
           const SizedBox(width: 6),
-          const Text('TODAY\'S ACTIVITY',
+          Text('TODAY\'S ACTIVITY',
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                   color: AppColors.textSecondary, letterSpacing: 1.0)),
           const Spacer(),
-          const Text('Last 24 h',
+          Text('Last 24 h',
               style: TextStyle(fontSize: 10, color: AppColors.textDisabled)),
         ]),
         const SizedBox(height: 10),
-        const Divider(height: 1, color: AppColors.border),
+        Divider(height: 1, color: AppColors.border),
         const SizedBox(height: 12),
 
         statsAsync.when(
-          loading: () => const SizedBox(height: 56,
+          loading: () => SizedBox(height: 56,
               child: Center(child: CircularProgressIndicator(
                   color: AppColors.primary, strokeWidth: 2))),
-          error: (_, _) => const Text('Could not load stats',
+          error: (_, _) => Text('Could not load stats',
               style: TextStyle(color: AppColors.textDisabled, fontSize: 12)),
           data: (stats) => _StatsRow(stats: stats, config: config),
         ),
@@ -1172,17 +1187,17 @@ class _StatTile extends StatelessWidget {
         child: Icon(icon, size: 15, color: iconColor),
       ),
       const SizedBox(height: 6),
-      Text(value, style: const TextStyle(
+      Text(value, style: TextStyle(
           fontSize: 15, fontWeight: FontWeight.w900,
           color: AppColors.textPrimary, letterSpacing: -0.5)),
       const SizedBox(height: 2),
-      Text(label, style: const TextStyle(
+      Text(label, style: TextStyle(
           fontSize: 9, fontWeight: FontWeight.w600,
           color: AppColors.textSecondary, letterSpacing: 0.3),
           textAlign: TextAlign.center),
       if (sub != null) ...[
         const SizedBox(height: 1),
-        Text(sub!, style: const TextStyle(
+        Text(sub!, style: TextStyle(
             fontSize: 9, color: AppColors.textDisabled),
             textAlign: TextAlign.center),
       ],
@@ -1222,7 +1237,7 @@ class _ConfiguredLevelBar extends StatelessWidget {
       const SizedBox(height: 4),
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: levels.map((s) =>
-              Text('$s%', style: const TextStyle(
+              Text('$s%', style: TextStyle(
                   fontSize: 9, color: AppColors.textDisabled))).toList()),
     ]);
   }
@@ -1251,7 +1266,7 @@ class _CompactStatusCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(14),
         boxShadow: _kShadow),
     child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -1264,14 +1279,14 @@ class _CompactStatusCard extends StatelessWidget {
       const SizedBox(width: 10),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-        Text(label, style: const TextStyle(fontSize: 10,
+        Text(label, style: TextStyle(fontSize: 10,
             fontWeight: FontWeight.w600, color: AppColors.textSecondary,
             letterSpacing: 0.4)),
         const SizedBox(height: 2),
         Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
             color: valueColor), overflow: TextOverflow.ellipsis),
         if (subtitle != null)
-          Text(subtitle!, style: const TextStyle(fontSize: 10,
+          Text(subtitle!, style: TextStyle(fontSize: 10,
               color: AppColors.textSecondary), overflow: TextOverflow.ellipsis),
       ])),
     ]),
@@ -1305,17 +1320,17 @@ class _MotorCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       // Header
       Row(children: [
-        const Icon(Icons.electric_bolt_outlined, size: 14,
+        Icon(Icons.electric_bolt_outlined, size: 14,
             color: AppColors.textSecondary),
         const SizedBox(width: 6),
-        const Text('MOTOR CONTROL',
+        Text('MOTOR CONTROL',
             style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                 color: AppColors.textSecondary, letterSpacing: 1.0)),
         const Spacer(),
         _ModePill(isAuto: isAuto),
       ]),
       const SizedBox(height: 12),
-      const Divider(height: 1, color: AppColors.border),
+      Divider(height: 1, color: AppColors.border),
       const SizedBox(height: 12),
 
       // State pill
@@ -1336,10 +1351,10 @@ class _MotorCard extends StatelessWidget {
             Text(stateLabel, style: TextStyle(fontWeight: FontWeight.w700,
                 color: stateColor, fontSize: 14)),
             if (state == AppConstants.motorRequested)
-              const Text('Waiting for CT sensor…',
+              Text('Waiting for CT sensor…',
                   style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
             if (state == AppConstants.motorStopping)
-              const Text('Motor is stopping — start available after cooldown',
+              Text('Motor is stopping — start available after cooldown',
                   style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
             if (state == AppConstants.motorCooldown)
               _CooldownText(since: status.motorStateSince,
@@ -1377,16 +1392,16 @@ class _MotorCard extends StatelessWidget {
               state == AppConstants.motorRequested)) ...[
         const SizedBox(height: 8),
         Row(children: [
-          const Icon(Icons.timer_outlined, size: 13, color: AppColors.textSecondary),
+          Icon(Icons.timer_outlined, size: 13, color: AppColors.textSecondary),
           const SizedBox(width: 5),
           Text('Running: ${_dur(DateTime.now().difference(status.motorRunningSince!))}',
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary,
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary,
                   fontWeight: FontWeight.w500)),
         ]),
       ],
 
       const SizedBox(height: 12),
-      const Divider(height: 1, color: AppColors.border),
+      Divider(height: 1, color: AppColors.border),
       const SizedBox(height: 12),
 
       // Clear Fault — shown in any mode while the motor is in fault
@@ -1402,7 +1417,7 @@ class _MotorCard extends StatelessWidget {
           label: const Text('Clear Fault',
               style: TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 4),
-        const Text('Check the motor and wiring first, then clear the fault.',
+        Text('Check the motor and wiring first, then clear the fault.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
         const SizedBox(height: 12),
@@ -1411,7 +1426,7 @@ class _MotorCard extends StatelessWidget {
       if (!isAuto)
         _ManualButtons(deviceId: deviceId, motorState: state, onCommand: onCommand)
       else
-        Row(children: const [
+        Row(children: [
           Icon(Icons.info_outline_rounded, size: 14, color: AppColors.textSecondary),
           SizedBox(width: 6),
           Expanded(child: Text('Auto mode — motor controlled by level thresholds.',
@@ -1457,7 +1472,7 @@ class _CtPhaseGauges extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Row(children: const [
+        Row(children: [
           Icon(Icons.bolt, size: 13, color: AppColors.textSecondary),
           SizedBox(width: 4),
           Text('Motor Current · 3-phase',
@@ -1480,7 +1495,7 @@ class _CtPhaseGauges extends StatelessWidget {
     final pct   = (a / AppConstants.ctDisplayMaxAmps).clamp(0.0, 1.0);
     return Row(children: [
       SizedBox(width: 24, child: Text(label,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
               color: AppColors.primary))),
       Expanded(child: ClipRRect(
         borderRadius: BorderRadius.circular(5),
@@ -1507,7 +1522,7 @@ class _CtGauge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (amps == null) {
-      return Row(children: const [
+      return Row(children: [
         Icon(Icons.bolt_outlined, size: 13, color: AppColors.textDisabled),
         SizedBox(width: 5),
         Text('CT sensor: awaiting reading',
@@ -1523,7 +1538,7 @@ class _CtGauge extends StatelessWidget {
         Row(children: [
           Icon(Icons.bolt, size: 13, color: color),
           const SizedBox(width: 4),
-          const Text('Motor Current',
+          Text('Motor Current',
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
         ]),
         Row(children: [
@@ -1548,12 +1563,12 @@ class _CtGauge extends StatelessWidget {
       ),
       const SizedBox(height: 4),
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        const Text('0 A', style: TextStyle(fontSize: 9, color: AppColors.textDisabled)),
+        Text('0 A', style: TextStyle(fontSize: 9, color: AppColors.textDisabled)),
         Text(confirmed ? '✓ Confirmed running' : 'Below threshold',
             style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600,
                 color: confirmed ? AppColors.success : AppColors.textDisabled)),
         Text('${AppConstants.ctDisplayMaxAmps.toInt()} A',
-            style: const TextStyle(fontSize: 9, color: AppColors.textDisabled)),
+            style: TextStyle(fontSize: 9, color: AppColors.textDisabled)),
       ]),
     ]);
   }
@@ -1588,7 +1603,7 @@ class _ManualButtons extends StatelessWidget {
               color: AppColors.warning),
           const SizedBox(width: 6),
           Expanded(child: Text(blockedReason,
-              style: const TextStyle(fontSize: 12,
+              style: TextStyle(fontSize: 12,
                   color: AppColors.textSecondary))),
         ]),
         const SizedBox(height: 10),
@@ -1682,7 +1697,7 @@ class _CooldownTextState extends State<_CooldownText> {
         text = 'Start available in ${left ~/ 60}m ${(left % 60).toString().padLeft(2, '0')}s';
       }
     }
-    return Text(text, style: const TextStyle(
+    return Text(text, style: TextStyle(
         fontSize: 11, color: AppColors.textSecondary));
   }
 }
@@ -1753,7 +1768,7 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
 
     return _SaasCard(child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: const [
+      Row(children: [
         Icon(Icons.sensors_outlined, size: 14, color: AppColors.textSecondary),
         SizedBox(width: 6),
         Text('TANK NODE', style: TextStyle(fontSize: 11,
@@ -1761,7 +1776,7 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
             letterSpacing: 1.0)),
       ]),
       const SizedBox(height: 10),
-      const Divider(height: 1, color: AppColors.border),
+      Divider(height: 1, color: AppColors.border),
       const SizedBox(height: 12),
       Row(children: [
         Icon(paired == true ? Icons.check_circle : Icons.radio_button_unchecked,
@@ -1774,14 +1789,14 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
                   '${status?.rssi != null ? ' · ${status!.rssi} dBm' : ''}'
                 : paired == false ? 'No tank node paired yet'
                 : 'Node status unknown',
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary))),
       ]),
       const SizedBox(height: 12),
       OutlinedButton.icon(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: AppColors.border),
           padding: const EdgeInsets.symmetric(vertical: 13),
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10))),
@@ -1793,15 +1808,15 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
       ),
       if (!online) ...[
         const SizedBox(height: 6),
-        const Text('The hub must be online to scan.',
+        Text('The hub must be online to scan.',
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
       ],
       if (scanning) ...[
         const SizedBox(height: 10),
-        const LinearProgressIndicator(minHeight: 4,
+        LinearProgressIndicator(minHeight: 4,
             color: AppColors.secondary, backgroundColor: AppColors.border),
         const SizedBox(height: 6),
-        const Text('Scanning (about 30 s). Power on the tank node now.',
+        Text('Scanning (about 30 s). Power on the tank node now.',
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
       ],
       StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -1820,7 +1835,7 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
             const SizedBox(height: 14),
-            const Text('Nodes found',
+            Text('Nodes found',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
                     color: AppColors.primary)),
             const SizedBox(height: 8),
@@ -1839,19 +1854,19 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.border)),
       child: Row(children: [
-        const Icon(Icons.memory_outlined, size: 20, color: AppColors.primary),
+        Icon(Icons.memory_outlined, size: 20, color: AppColors.primary),
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-          Text('Node $id', style: const TextStyle(fontSize: 14,
+          Text('Node $id', style: TextStyle(fontSize: 14,
               fontWeight: FontWeight.w800, color: AppColors.textPrimary,
               fontFamily: 'monospace')),
           Text(rssi == null ? 'Signal unknown' : 'Signal $rssi dBm',
-              style: const TextStyle(fontSize: 12,
+              style: TextStyle(fontSize: 12,
                   color: AppColors.textSecondary)),
         ])),
         FilledButton(
@@ -1882,10 +1897,13 @@ class _SaasCard extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   @override
   Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(color: Colors.white,
-        borderRadius: BorderRadius.circular(16), boxShadow: _kShadow),
+    decoration: BoxDecoration(color: AppColors.card,
+        borderRadius: BorderRadius.circular(16), boxShadow: _kShadow,
+        border: AppColors.dark ? Border.all(color: AppColors.border) : null),
     padding: padding ?? const EdgeInsets.all(16),
-    child: child,
+    // ListTile / Switch ripples paint on the nearest Material; without one
+    // here they would be hidden under this Container's white fill.
+    child: Material(type: MaterialType.transparency, child: child),
   );
 }
 
@@ -1914,6 +1932,139 @@ class _OnlineBadge extends StatelessWidget {
   );
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// MOTOR QUICK BAR — one-tap motor button right under the tank scene.
+//   Auto mode   → shows "Auto" with a lock; the button cannot be pressed.
+//   Manual mode → Start / Stop button; every press asks Yes / No first.
+// Uses the same commands as the Motor Control card (nothing new is sent).
+// ═══════════════════════════════════════════════════════════════════════════════
+class _MotorQuickBar extends StatelessWidget {
+  const _MotorQuickBar({
+    required this.deviceId,
+    required this.status,
+    required this.config,
+    required this.onCommand,
+  });
+  final String deviceId;
+  final DeviceStatusModel status;
+  final DeviceConfigModel? config;
+  final Future<void> Function(String, String) onCommand;
+
+  @override
+  Widget build(BuildContext context) {
+    final state     = status.motorState;
+    final confirmed = status.motorConfirmedRunning;
+    final isAuto    = status.motorMode == AppConstants.motorModeAuto;
+    final running   = state == AppConstants.motorRunning ||
+        state == AppConstants.motorRequested;
+    final stateColor = AppColors.forMotorState(state, confirmed);
+    final stateLabel = switch (state) {
+      AppConstants.motorIdle      => 'Motor idle',
+      AppConstants.motorRequested => 'Starting…',
+      AppConstants.motorRunning   => confirmed ? 'Motor running' : 'Starting…',
+      AppConstants.motorStopping  => 'Stopping…',
+      AppConstants.motorCooldown  => 'Cooldown',
+      AppConstants.motorFault     => 'Motor fault',
+      _                           => 'Unknown',
+    };
+
+    // Why the button is locked (null = it can be used).
+    final String? lockReason;
+    if (config != null && !config!.motorEnabled) {
+      lockReason = 'Motor control is turned off in Settings';
+    } else if (status.isStale) {
+      lockReason = 'Hub is offline';
+    } else if (isAuto) {
+      lockReason = 'Auto mode \u2014 level-based control';
+    } else {
+      lockReason = switch (state) {
+        AppConstants.motorStopping => 'Motor is stopping \u2014 please wait',
+        AppConstants.motorCooldown => 'Cooling down \u2014 start available soon',
+        AppConstants.motorFault    => 'Fault \u2014 clear it in Motor Control below',
+        _                          => null,
+      };
+    }
+    final locked = lockReason != null;
+    final btnColor = locked
+        ? AppColors.textDisabled
+        : running ? AppColors.critical : AppColors.success;
+
+    return _SaasCard(
+      padding: const EdgeInsets.all(12),
+      child: Row(children: [
+        Container(
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+              color: stateColor.withValues(alpha: 0.12), shape: BoxShape.circle),
+          child: Icon(Icons.electric_bolt_rounded, size: 18, color: stateColor)),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            Flexible(child: Text(stateLabel,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
+                    color: stateColor))),
+            const SizedBox(width: 8),
+            _ModePill(isAuto: isAuto),
+          ]),
+          const SizedBox(height: 2),
+          Text(lockReason ?? (running
+                  ? 'Tap Stop to switch the motor off'
+                  : 'Manual mode \u2014 tap Start to switch the motor on'),
+              maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+        ])),
+        const SizedBox(width: 10),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: btnColor.withValues(alpha: locked ? 0.14 : 1),
+            foregroundColor: locked ? AppColors.textSecondary : Colors.white,
+            disabledBackgroundColor: AppColors.textDisabled.withValues(alpha: 0.14),
+            disabledForegroundColor: AppColors.textSecondary,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+          onPressed: locked ? null : () => _confirm(context, running),
+          icon: Icon(locked
+              ? Icons.lock_outline_rounded
+              : running ? Icons.stop_rounded : Icons.play_arrow_rounded,
+              size: 18),
+          label: Text(locked ? 'Locked' : running ? 'Stop' : 'Start',
+              style: const TextStyle(fontWeight: FontWeight.w700))),
+      ]),
+    );
+  }
+
+  Future<void> _confirm(BuildContext context, bool running) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(running ? 'Stop the motor?' : 'Start the motor?',
+            style: const TextStyle(fontWeight: FontWeight.w800)),
+        content: Text(running
+            ? 'The motor will be switched off now.'
+            : 'Make sure the source has water. The motor will be switched on now.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('No')),
+          FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor:
+                      running ? AppColors.critical : AppColors.success),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Yes')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await onCommand(deviceId,
+          running ? AppConstants.cmdMotorOff : AppConstants.cmdMotorOn);
+    }
+  }
+}
+
 class _ModePill extends StatelessWidget {
   const _ModePill({required this.isAuto});
   final bool isAuto;
@@ -1940,7 +2091,7 @@ class _StaleBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
     decoration: BoxDecoration(
-        color: const Color(0xFFFFF8E1),
+        color: AppColors.tintAmber,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.warning.withValues(alpha: 0.5))),
     child: Row(children: [
@@ -1957,7 +2108,7 @@ class _StaleBanner extends StatelessWidget {
 class _LoadingScaffold extends StatelessWidget {
   const _LoadingScaffold();
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     backgroundColor: _kBg,
     body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
   );
@@ -2006,6 +2157,11 @@ class _DeviceSettingsEditorState
   late bool   _motorEnabled;
   late int    _cooldown;
   late int    _motorPhases;   // 1 or 3
+  late int    _maxRun;        // max motor run, minutes (10..360)
+  late bool   _noRiseAuto;    // level-not-rising: automatic
+  late int    _noRiseMin;     // level-not-rising minutes (5..240) when not auto
+  late int    _startGrace;    // start grace, seconds (0..20) - electrician
+  late int    _inletWait;     // inlet no-water wait, seconds (0 = off)
 
   // Source
   late String _sourceType;
@@ -2017,6 +2173,8 @@ class _DeviceSettingsEditorState
   // Underground tank
   late bool _ugTankEnabled;
   late final TextEditingController _ugCapacityCtrl;
+  late final TextEditingController _ugBotCtrl;   // UG bottom float %
+  late final TextEditingController _ugMidCtrl;   // UG middle float %
 
   // Alert rules
   late int    _alertLowLevel;
@@ -2045,6 +2203,10 @@ class _DeviceSettingsEditorState
   }
   int get _ugCapacityLitres =>
       int.tryParse(_ugCapacityCtrl.text.trim()) ?? 2000;
+  int get _ugBot => int.tryParse(_ugBotCtrl.text.trim()) ?? 0;
+  int get _ugMid => int.tryParse(_ugMidCtrl.text.trim()) ?? 0;
+  /// UG floats: bottom < middle < top (top is always 100%).
+  bool get _ugLevelsValid => _ugBot > 0 && _ugBot < _ugMid && _ugMid < 100;
 
   @override
   void initState() {
@@ -2055,6 +2217,10 @@ class _DeviceSettingsEditorState
         text: widget.config.tankCapacityLitres.toString());
     _ugCapacityCtrl    = TextEditingController(
         text: widget.config.ugTankCapacityLitres.toString());
+    _ugBotCtrl         = TextEditingController(
+        text: widget.config.ugLevelPercentages[0].toString());
+    _ugMidCtrl         = TextEditingController(
+        text: widget.config.ugLevelPercentages[1].toString());
     _alertLowCtrl      = TextEditingController(
         text: widget.config.alertLowLevelPct.toString());
     _alertAmpsCtrl     = TextEditingController(
@@ -2066,7 +2232,21 @@ class _DeviceSettingsEditorState
   void _initFromConfig(DeviceConfigModel c) {
     _mode             = c.operatingMode;
     _motorEnabled     = c.motorEnabled;
-    _cooldown         = c.cooldownMinutes;
+    _cooldown         = c.cooldownMinutes
+        .clamp(DeviceConfigModel.cooldownMinMinutes, 30);
+    _maxRun           = c.maxRunMinutes
+        .clamp(DeviceConfigModel.maxRunMinMinutes, DeviceConfigModel.maxRunMaxMinutes);
+    _noRiseAuto       = c.noRiseMinutes == 0;
+    _noRiseMin        = c.noRiseMinutes == 0
+        ? 60
+        : c.noRiseMinutes.clamp(DeviceConfigModel.noRiseMinMinutes,
+            DeviceConfigModel.noRiseMaxMinutes);
+    _startGrace       = c.startGraceSeconds
+        .clamp(0, DeviceConfigModel.startGraceMaxSeconds);
+    _inletWait        = c.inletWaitSeconds == 0
+        ? 0
+        : c.inletWaitSeconds.clamp(DeviceConfigModel.inletWaitMinSeconds,
+            DeviceConfigModel.inletWaitMaxSeconds);
     _motorPhases      = c.motorPhases;
     _sourceType       = c.sourceType;
     _levelPercentages = List<int>.from(c.levelPercentages);
@@ -2101,6 +2281,8 @@ class _DeviceSettingsEditorState
         _customNameCtrl.text   = widget.config.sourceName;
         _capacityCtrl.text     = widget.config.tankCapacityLitres.toString();
         _ugCapacityCtrl.text   = widget.config.ugTankCapacityLitres.toString();
+        _ugBotCtrl.text        = widget.config.ugLevelPercentages[0].toString();
+        _ugMidCtrl.text        = widget.config.ugLevelPercentages[1].toString();
         _alertLowCtrl.text     = widget.config.alertLowLevelPct.toString();
         _alertAmpsCtrl.text    = widget.config.alertMotorOverloadAmps.toStringAsFixed(1);
         _alertOfflineCtrl.text = widget.config.alertOfflineMinutes.toString();
@@ -2113,6 +2295,8 @@ class _DeviceSettingsEditorState
     _customNameCtrl.dispose();
     _capacityCtrl.dispose();
     _ugCapacityCtrl.dispose();
+    _ugBotCtrl.dispose();
+    _ugMidCtrl.dispose();
     _alertLowCtrl.dispose();
     _alertAmpsCtrl.dispose();
     _alertOfflineCtrl.dispose();
@@ -2143,6 +2327,29 @@ class _DeviceSettingsEditorState
         backgroundColor: AppColors.warning, behavior: SnackBarBehavior.floating));
       return;
     }
+    if (_ugTankEnabled && !_ugLevelsValid) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('UG levels: bottom < middle < 100 (e.g. 20 / 50 / 100)'),
+        backgroundColor: AppColors.warning, behavior: SnackBarBehavior.floating));
+      return;
+    }
+    final amps = double.tryParse(_alertAmpsCtrl.text.trim());
+    if (amps == null ||
+        amps < DeviceConfigModel.overloadMinAmps ||
+        amps > DeviceConfigModel.overloadMaxAmps) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Motor overload must be between '
+            '${DeviceConfigModel.overloadMinAmps} and '
+            '${DeviceConfigModel.overloadMaxAmps.toStringAsFixed(0)} A'),
+        backgroundColor: AppColors.warning, behavior: SnackBarBehavior.floating));
+      return;
+    }
+    if (_minLevel >= _maxLevel) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Motor ON level must be below the motor OFF level'),
+        backgroundColor: AppColors.warning, behavior: SnackBarBehavior.floating));
+      return;
+    }
     setState(() { _saving = true; _saved = false; });
     try {
       await saveDeviceConfig(
@@ -2158,9 +2365,14 @@ class _DeviceSettingsEditorState
         sourceName:           _customNameCtrl.text.trim(),
         ugTankEnabled:          _ugTankEnabled,
         ugTankCapacityLitres:   _ugCapacityLitres,
+        ugLevelPercentages:     _ugTankEnabled ? [_ugBot, _ugMid, 100] : null,
         alertLowLevelPct:       int.tryParse(_alertLowCtrl.text) ?? _alertLowLevel,
         alertMotorOverloadAmps: double.tryParse(_alertAmpsCtrl.text) ?? _alertOverloadAmps,
         alertOfflineMinutes:    int.tryParse(_alertOfflineCtrl.text) ?? _alertOfflineMin,
+        inletWaitSeconds:       _inletWait,
+        maxRunMinutes:          _maxRun,
+        noRiseMinutes:          _noRiseAuto ? 0 : _noRiseMin,
+        startGraceSeconds:      _startGrace,
       );
       // Motor type (1 or 3 CTs) — saved next to the other settings.
       await FirebaseFirestore.instance
@@ -2174,7 +2386,7 @@ class _DeviceSettingsEditorState
       if (mounted) {
         setState(() => _saving = false);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Save failed: $e'),
+          content: Text('Save failed: ${e is ArgumentError ? e.message : e}'),
           backgroundColor: AppColors.critical, behavior: SnackBarBehavior.floating));
       }
     }
@@ -2185,56 +2397,55 @@ class _DeviceSettingsEditorState
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('Settings', style: TextStyle(fontSize: 20,
+        Text('Settings', style: TextStyle(fontSize: 20,
             fontWeight: FontWeight.w800, color: AppColors.textPrimary,
             letterSpacing: -0.4)),
         const SizedBox(height: 16),
 
-        // ── 1. Source ─────────────────────────────────────────────
-        _sourceSection(),
-        const SizedBox(height: 12),
-
-        // ── 2. Tank capacity ──────────────────────────────────────
-        _tankCapacitySection(),
-        const SizedBox(height: 12),
-
-        // ── 3. Underground tank ───────────────────────────────────
-        _ugTankSection(),
-        const SizedBox(height: 12),
-
-        // ── 3. Level configuration ────────────────────────────────
-        _levelConfigSection(),
-        const SizedBox(height: 12),
-
-        // ── 4. Motor thresholds ───────────────────────────────────
-        if (_mode == AppConstants.modeAuto) ...[
-          _thresholdSection(),
-          const SizedBox(height: 12),
-        ],
-
-        // ── 5. Operating mode ─────────────────────────────────────
-        _operatingModeSection(),
-        const SizedBox(height: 12),
-
-        // ── 6. Motor settings ─────────────────────────────────────
-        if (_mode != AppConstants.modeStatusOnly) ...[
-          _motorSection(),
-          const SizedBox(height: 12),
-        ],
-
-        // ── 6b. Motor type (1 / 3 phase) ──────────────────────────
-        if (_mode != AppConstants.modeStatusOnly) ...[
-          _motorTypeSection(),
-          const SizedBox(height: 12),
-        ],
-
-        // ── 6c. Tank node (scan + pair) ───────────────────────────
-        _NodeCard(deviceId: widget.deviceId),
-        const SizedBox(height: 12),
-
-        // ── 7. Alert rules ────────────────────────────────────────
-        _alertRulesSection(),
-        const SizedBox(height: 12),
+        // Every block sits under its own title; tap a title to open / close it.
+        _group('appearance', Icons.contrast_rounded, 'Appearance',
+            'Light, dark or follow phone', [
+          const AppearanceCard(),
+        ]),
+        _group('source', Icons.water_drop_outlined, 'Water Source',
+            '${_srcDef(_sourceType).label} \u00b7 tank configuration', [
+          _sourceSection(),
+          _tankCapacitySection(),
+        ]),
+        _group('oht', Icons.water_outlined, 'Overhead Tank',
+            'Float levels and motor start / stop logic', [
+          _levelConfigSection(),
+          if (_mode == AppConstants.modeAuto) _thresholdSection(),
+        ]),
+        _group('ug', Icons.storage_rounded, 'Underground Tank',
+            _ugTankEnabled ? 'Monitoring on \u00b7 3 floats' : 'Monitoring off', [
+          _ugTankSection(),
+        ]),
+        _group('mode', Icons.tune_rounded, 'Operating Mode',
+            _mode == AppConstants.modeAuto
+                ? 'Auto'
+                : _mode == AppConstants.modeManual ? 'Manual' : 'Status only', [
+          _operatingModeSection(),
+        ]),
+        if (_mode != AppConstants.modeStatusOnly)
+          _group('motor', Icons.electric_bolt_outlined, 'Motor Settings',
+              'Control, protection and motor type', [
+            _motorSection(),
+            _motorTypeSection(),
+          ]),
+        _group('node', Icons.sensors_rounded, 'Tank Node',
+            'Scan and pair the tank node', [
+          _NodeCard(deviceId: widget.deviceId),
+        ]),
+        _group('firmware', Icons.system_update_alt_rounded, 'Hub Firmware',
+            _firmwareSubtitle(), [
+          FirmwareCard(deviceId: widget.deviceId),
+        ], forceOpen: OtaState.isBusy(
+            ref.watch(deviceStatusProvider(widget.deviceId)).valueOrNull?.otaState ?? '')),
+        _group('alerts', Icons.notifications_active_outlined, 'Alert Rules',
+            'What you get notified about', [
+          _alertRulesSection(),
+        ]),
 
         // ── Save button ───────────────────────────────────────────
         const SizedBox(height: 8),
@@ -2269,12 +2480,88 @@ class _DeviceSettingsEditorState
     );
   }
 
+  String _firmwareSubtitle() {
+    final st  = ref.watch(deviceStatusProvider(widget.deviceId)).valueOrNull;
+    final rel = ref.watch(latestFirmwareProvider).valueOrNull;
+    if (st == null || st.firmwareVersion.isEmpty) return 'Version and updates';
+    if (OtaState.isBusy(st.otaState)) return 'Updating\u2026 ${st.otaProgress}%';
+    if (rel != null && rel.isNewerThan(st.firmwareVersion)) {
+      return 'v${st.firmwareVersion} \u00b7 Update available v${rel.version}';
+    }
+    return rel == null
+        ? 'v${st.firmwareVersion} \u00b7 No updates yet'
+        : 'v${st.firmwareVersion} \u00b7 Up to date';
+  }
+
+  // ── Collapsible settings group ─────────────────────────────────────────────
+  final Set<String> _openGroups = {};   // 'firmware' also opens itself while updating
+
+  Widget _group(String id, IconData icon, String title, String subtitle,
+      List<Widget> children, {bool forceOpen = false}) {
+    final open = forceOpen || _openGroups.contains(id);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: _SaasCard(
+        padding: EdgeInsets.zero,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => setState(() {
+              open ? _openGroups.remove(id) : _openGroups.add(id);
+            }),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(children: [
+                Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(11)),
+                  child: Icon(icon, size: 19, color: AppColors.primary)),
+                const SizedBox(width: 12),
+                Expanded(child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: TextStyle(fontSize: 15,
+                      fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12,
+                          color: AppColors.textSecondary)),
+                ])),
+                AnimatedRotation(
+                  turns: open ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 180),
+                  child: Icon(Icons.keyboard_arrow_down_rounded,
+                      color: AppColors.textSecondary)),
+              ]),
+            ),
+          ),
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 200),
+            crossFadeState:
+                open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+            firstChild: const SizedBox(width: double.infinity),
+            secondChild: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+              child: Column(children: [
+                for (int i = 0; i < children.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 10),
+                  children[i],
+                ],
+              ]),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
   // ── Source configuration ───────────────────────────────────────────────────
   Widget _sourceSection() => _SaasCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
     _secHeader(Icons.water_drop_outlined, 'WATER SOURCE'),
     const SizedBox(height: 12),
-    const Divider(height: 1, color: AppColors.border),
+    Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 14),
     DropdownButtonFormField<String>(
       // ignore: deprecated_member_use
@@ -2286,10 +2573,10 @@ class _DeviceSettingsEditorState
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
+            borderSide: BorderSide(color: AppColors.primary, width: 1.5)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         filled: true,
-        fillColor: const Color(0xFFF7FAFF),
+        fillColor: AppColors.cardSubtle,
       ),
       borderRadius: BorderRadius.circular(12),
       items: _kSrcDefs.map((src) => DropdownMenuItem(
@@ -2297,7 +2584,7 @@ class _DeviceSettingsEditorState
         child: Row(children: [
           Icon(src.icon, size: 16, color: src.color),
           const SizedBox(width: 10),
-          Text(src.label, style: const TextStyle(
+          Text(src.label, style: TextStyle(
               fontSize: 14, color: AppColors.textPrimary)),
         ]),
       )).toList(),
@@ -2316,7 +2603,7 @@ class _DeviceSettingsEditorState
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
           focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
+              borderSide: BorderSide(color: AppColors.primary, width: 1.5)),
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           counterText: '',
         ),
@@ -2329,7 +2616,7 @@ class _DeviceSettingsEditorState
       crossAxisAlignment: CrossAxisAlignment.start, children: [
     _secHeader(Icons.water_damage_outlined, 'TANK CONFIGURATION'),
     const SizedBox(height: 12),
-    const Divider(height: 1, color: AppColors.border),
+    Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 14),
     Row(children: [
       Expanded(child: TextField(
@@ -2342,7 +2629,7 @@ class _DeviceSettingsEditorState
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
           focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
+              borderSide: BorderSide(color: AppColors.primary, width: 1.5)),
           contentPadding: const EdgeInsets.symmetric(
               horizontal: 12, vertical: 12),
         ),
@@ -2355,11 +2642,11 @@ class _DeviceSettingsEditorState
       Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-            color: const Color(0xFFF0F5FB),
+            color: AppColors.cardSubtle,
             borderRadius: BorderRadius.circular(8)),
         child: Column(children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Text('Full tank (100%)',
+            Text('Full tank (100%)',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             Text('${_fmtVol(_capacityLitres)} L',
                 style: const TextStyle(fontSize: 12,
@@ -2367,7 +2654,7 @@ class _DeviceSettingsEditorState
           ]),
           const SizedBox(height: 4),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Text('Motor ON threshold',
+            Text('Motor ON threshold',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             Text('${_fmtVol((_capacityLitres * _minLevel / 100).round())} L (${"$_minLevel"}%)',
                 style: const TextStyle(fontSize: 12,
@@ -2375,7 +2662,7 @@ class _DeviceSettingsEditorState
           ]),
           const SizedBox(height: 4),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Text('Motor OFF threshold',
+            Text('Motor OFF threshold',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             Text('${_fmtVol((_capacityLitres * _maxLevel / 100).round())} L (${"$_maxLevel"}%)',
                 style: const TextStyle(fontSize: 12,
@@ -2390,14 +2677,14 @@ class _DeviceSettingsEditorState
       crossAxisAlignment: CrossAxisAlignment.start, children: [
     _secHeader(Icons.storage_outlined, 'UNDERGROUND TANK'),
     const SizedBox(height: 12),
-    const Divider(height: 1, color: AppColors.border),
+    Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 14),
 
     // Enable / disable toggle
     Row(children: [
-      const Icon(Icons.storage_outlined, size: 16, color: AppColors.textSecondary),
+      Icon(Icons.storage_outlined, size: 16, color: AppColors.textSecondary),
       const SizedBox(width: 8),
-      const Expanded(child: Text('Enable UG tank monitoring',
+      Expanded(child: Text('Enable UG tank monitoring',
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
               color: AppColors.textPrimary))),
       Switch.adaptive(
@@ -2413,13 +2700,14 @@ class _DeviceSettingsEditorState
       Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-            color: const Color(0xFFF0F5FB),
+            color: AppColors.cardSubtle,
             borderRadius: BorderRadius.circular(8)),
-        child: Row(children: const [
+        child: Row(children: [
           Icon(Icons.info_outline, size: 14, color: AppColors.textSecondary),
           SizedBox(width: 6),
           Expanded(child: Text(
-            'Firmware: install Sensor 2 inside the underground tank.',
+            'UG tank uses 3 float switches wired to the hub (bottom → top). '
+            'Empty UG stops the motor.',
             style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
           )),
         ]),
@@ -2436,20 +2724,58 @@ class _DeviceSettingsEditorState
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
           focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
+              borderSide: BorderSide(color: AppColors.primary, width: 1.5)),
           contentPadding: const EdgeInsets.symmetric(
               horizontal: 12, vertical: 12),
         ),
       ),
+      const SizedBox(height: 14),
+      Text('UG level steps (3 floats)',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
+              color: AppColors.textSecondary)),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: _ugPctField(_ugBotCtrl, 'Bottom float')),
+        const SizedBox(width: 10),
+        Expanded(child: _ugPctField(_ugMidCtrl, 'Middle float')),
+        const SizedBox(width: 10),
+        Expanded(child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: 'Top float',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+            contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12, vertical: 12),
+          ),
+          child: Text('100 %',
+              style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+        )),
+      ]),
     ],
   ]));
+
+  Widget _ugPctField(TextEditingController c, String label) => TextField(
+        controller: c,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          labelText: label,
+          suffixText: '%',
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: AppColors.primary, width: 1.5)),
+          contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12, vertical: 12),
+        ),
+      );
 
   // ── Level configuration ────────────────────────────────────────────────────
   Widget _levelConfigSection() => _SaasCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
     _secHeader(Icons.show_chart, 'LEVEL CONFIGURATION'),
     const SizedBox(height: 12),
-    const Divider(height: 1, color: AppColors.border),
+    Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 14),
 
     // 3-level / 4-level toggle
@@ -2480,7 +2806,7 @@ class _DeviceSettingsEditorState
           padding: const EdgeInsets.symmetric(vertical: 11),
           decoration: BoxDecoration(
             color: selected ? AppColors.primary.withValues(alpha: 0.08)
-                : const Color(0xFFF7FAFF),
+                : AppColors.cardSubtle,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
                 color: selected ? AppColors.primary : AppColors.border,
@@ -2524,7 +2850,7 @@ class _DeviceSettingsEditorState
                     onChanged: null))),
               SizedBox(width: 46,
                   child: Text('100%', textAlign: TextAlign.right,
-                      style: const TextStyle(fontSize: 12,
+                      style: TextStyle(fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textDisabled))),
             ])
@@ -2560,7 +2886,7 @@ class _DeviceSettingsEditorState
       crossAxisAlignment: CrossAxisAlignment.start, children: [
     _secHeader(Icons.power_settings_new_outlined, 'MOTOR THRESHOLDS'),
     const SizedBox(height: 12),
-    const Divider(height: 1, color: AppColors.border),
+    Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 14),
 
     // Motor ON (level where motor starts — low level)
@@ -2569,7 +2895,7 @@ class _DeviceSettingsEditorState
           decoration: const BoxDecoration(
               color: AppColors.critical, shape: BoxShape.circle)),
       const SizedBox(width: 8),
-      const Text('Motor starts when level falls to:',
+      Text('Motor starts when level falls to:',
           style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
     ]),
     const SizedBox(height: 8),
@@ -2586,8 +2912,8 @@ class _DeviceSettingsEditorState
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
               color: sel ? AppColors.critical.withValues(alpha: 0.1)
-                  : valid ? const Color(0xFFF7FAFF)
-                  : const Color(0xFFF0F0F0),
+                  : valid ? AppColors.cardSubtle
+                  : AppColors.divider,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                   color: sel ? AppColors.critical : AppColors.border,
@@ -2614,7 +2940,7 @@ class _DeviceSettingsEditorState
           decoration: const BoxDecoration(
               color: AppColors.success, shape: BoxShape.circle)),
       const SizedBox(width: 8),
-      const Text('Motor stops when level reaches:',
+      Text('Motor stops when level reaches:',
           style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
     ]),
     const SizedBox(height: 8),
@@ -2631,8 +2957,8 @@ class _DeviceSettingsEditorState
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
               color: sel ? AppColors.success.withValues(alpha: 0.1)
-                  : valid ? const Color(0xFFF7FAFF)
-                  : const Color(0xFFF0F0F0),
+                  : valid ? AppColors.cardSubtle
+                  : AppColors.divider,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                   color: sel ? AppColors.success : AppColors.border,
@@ -2662,7 +2988,7 @@ class _DeviceSettingsEditorState
       crossAxisAlignment: CrossAxisAlignment.start, children: [
     _secHeader(Icons.tune_outlined, 'OPERATING MODE'),
     const SizedBox(height: 10),
-    const Divider(height: 1, color: AppColors.border),
+    Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 12),
     ...[
       (AppConstants.modeAuto,       '⚡  Auto',
@@ -2682,7 +3008,7 @@ class _DeviceSettingsEditorState
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: sel ? AppColors.primary.withValues(alpha: 0.07)
-                : const Color(0xFFF7FAFF),
+                : AppColors.cardSubtle,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
                 color: sel ? AppColors.primary : AppColors.border,
@@ -2690,7 +3016,7 @@ class _DeviceSettingsEditorState
           child: Row(children: [
             Container(width: 18, height: 18,
                 decoration: BoxDecoration(shape: BoxShape.circle,
-                    color: Colors.white,
+                    color: AppColors.card,
                     border: Border.all(
                         color: sel ? AppColors.primary : AppColors.textDisabled,
                         width: sel ? 5 : 1.5))),
@@ -2701,7 +3027,7 @@ class _DeviceSettingsEditorState
                   fontWeight: FontWeight.w700,
                   color: sel ? AppColors.primary : AppColors.textPrimary)),
               const SizedBox(height: 2),
-              Text(desc, style: const TextStyle(fontSize: 11,
+              Text(desc, style: TextStyle(fontSize: 11,
                   color: AppColors.textSecondary)),
             ])),
           ]),
@@ -2715,39 +3041,141 @@ class _DeviceSettingsEditorState
       crossAxisAlignment: CrossAxisAlignment.start, children: [
     _secHeader(Icons.electric_bolt_outlined, 'MOTOR SETTINGS'),
     const SizedBox(height: 10),
-    const Divider(height: 1, color: AppColors.border),
+    Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 4),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      title: const Text('Motor control enabled',
+      title: Text('Motor control enabled',
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
               color: AppColors.textPrimary)),
-      subtitle: const Text('Disable to lock out all motor commands',
+      subtitle: Text('Disable to lock out all motor commands',
           style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
       value: _motorEnabled,
       activeThumbColor: AppColors.success,
       onChanged: (v) => setState(() => _motorEnabled = v),
     ),
+    Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.touch_app_outlined, size: 14, color: AppColors.textSecondary),
+        const SizedBox(width: 6),
+        Expanded(child: Text(
+            'Hub button: hold for 3 seconds to start / stop the motor (manual mode).',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary))),
+      ]),
+    ),
     if (_mode == AppConstants.modeAuto) ...[
-      const Divider(height: 1, color: AppColors.border),
+      Divider(height: 1, color: AppColors.border),
       const SizedBox(height: 10),
       _sliderRow(
         icon: Icons.timer_outlined, iconColor: AppColors.info,
         label: 'Cooldown period',
         value: _cooldown.toDouble(),
-        min: 0, max: 30, divisions: 6,
+        min: 2, max: 30, divisions: 14,
         activeColor: AppColors.info, unit: 'min',
         onChanged: (v) => setState(() => _cooldown = v.toInt()),
       ),
+      _note('Minimum 2 minutes between motor runs.'),
     ],
+    Divider(height: 1, color: AppColors.border),
+    const SizedBox(height: 10),
+    _sliderRow(
+      icon: Icons.timelapse_rounded, iconColor: AppColors.warning,
+      label: 'Max run time',
+      value: _maxRun.toDouble(),
+      min: DeviceConfigModel.maxRunMinMinutes.toDouble(),
+      max: DeviceConfigModel.maxRunMaxMinutes.toDouble(),
+      divisions: (DeviceConfigModel.maxRunMaxMinutes -
+          DeviceConfigModel.maxRunMinMinutes) ~/ 10,
+      activeColor: AppColors.warning, unit: 'min',
+      onChanged: (v) => setState(() => _maxRun = (v / 10).round() * 10),
+    ),
+    _note('The motor stops with a fault if it runs longer than this.'),
+    const SizedBox(height: 6),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text('Level not rising: automatic',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary)),
+      subtitle: Text(_noRiseAuto
+              ? 'The hub learns the normal fill speed'
+              : 'Fault if one level step takes longer than the time below',
+          style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+      value: _noRiseAuto,
+      activeThumbColor: AppColors.success,
+      onChanged: (v) => setState(() => _noRiseAuto = v),
+    ),
+    if (!_noRiseAuto)
+      _sliderRow(
+        icon: Icons.trending_flat_rounded, iconColor: AppColors.info,
+        label: 'No-rise time',
+        value: _noRiseMin.toDouble(),
+        min: DeviceConfigModel.noRiseMinMinutes.toDouble(),
+        max: DeviceConfigModel.noRiseMaxMinutes.toDouble(),
+        divisions: (DeviceConfigModel.noRiseMaxMinutes -
+            DeviceConfigModel.noRiseMinMinutes) ~/ 5,
+        activeColor: AppColors.info, unit: 'min',
+        onChanged: (v) => setState(() => _noRiseMin = (v / 5).round() * 5),
+      ),
+    const SizedBox(height: 6),
+    Divider(height: 1, color: AppColors.border),
+    const SizedBox(height: 10),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text('Inlet no-water check',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary)),
+      subtitle: Text('Stop the motor if no water reaches the tank inlet',
+          style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+      value: _inletWait > 0,
+      activeThumbColor: AppColors.success,
+      onChanged: (v) => setState(() => _inletWait =
+          v ? (_inletWait > 0 ? _inletWait : 120) : 0),
+    ),
+    if (_inletWait > 0) ...[
+      _sliderRow(
+        icon: Icons.hourglass_bottom_rounded, iconColor: AppColors.info,
+        label: 'Wait time',
+        value: _inletWait.toDouble(),
+        min: DeviceConfigModel.inletWaitMinSeconds.toDouble(),
+        max: DeviceConfigModel.inletWaitMaxSeconds.toDouble(),
+        divisions: (DeviceConfigModel.inletWaitMaxSeconds -
+            DeviceConfigModel.inletWaitMinSeconds) ~/ 10,
+        activeColor: AppColors.info, unit: 's',
+        onChanged: (v) => setState(() => _inletWait = (v / 10).round() * 10),
+      ),
+      _note('How long water may take to reach the inlet after the motor starts '
+          '(longer pipe = longer wait).'),
+    ],
+    const SizedBox(height: 6),
+    Divider(height: 1, color: AppColors.border),
+    const SizedBox(height: 10),
+    _sliderRow(
+      icon: Icons.flash_on_rounded, iconColor: AppColors.critical,
+      label: 'Start grace',
+      value: _startGrace.toDouble(),
+      min: 0, max: DeviceConfigModel.startGraceMaxSeconds.toDouble(),
+      divisions: DeviceConfigModel.startGraceMaxSeconds,
+      activeColor: AppColors.critical, unit: 's',
+      onChanged: (v) => setState(() => _startGrace = v.round()),
+    ),
+    _note('Electrician setting. During the first seconds of a run the overload '
+        'alarm only trips at 3\u00d7 the overload value (motor start current). '
+        'Leave at 5 s unless your electrician says otherwise.'),
   ]));
+
+  Widget _note(String t) => Padding(
+        padding: const EdgeInsets.only(top: 2, bottom: 2),
+        child: Text(t, style: TextStyle(
+            fontSize: 11, height: 1.35, color: AppColors.textSecondary)),
+      );
 
   // ── Motor type ────────────────────────────────────────────────────────────
   Widget _motorTypeSection() => _SaasCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
     _secHeader(Icons.settings_input_component_outlined, 'MOTOR TYPE'),
     const SizedBox(height: 10),
-    const Divider(height: 1, color: AppColors.border),
+    Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 12),
     Row(children: [
       for (final p in const [1, 3]) ...[
@@ -2757,7 +3185,7 @@ class _DeviceSettingsEditorState
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
             decoration: BoxDecoration(
-              color: _motorPhases == p ? AppColors.primary : Colors.white,
+              color: _motorPhases == p ? AppColors.primary : AppColors.card,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: _motorPhases == p
                   ? AppColors.primary : AppColors.border)),
@@ -2782,7 +3210,7 @@ class _DeviceSettingsEditorState
         ? 'Motor current is read from CT 1 only.'
         : 'Clamp one CT on each phase (L1, L2, L3). The app shows all three '
           'currents and the motor stops on phase loss or imbalance.',
-        style: const TextStyle(fontSize: 12, height: 1.4,
+        style: TextStyle(fontSize: 12, height: 1.4,
             color: AppColors.textSecondary)),
     const SizedBox(height: 4),
   ]));
@@ -2792,7 +3220,7 @@ class _DeviceSettingsEditorState
       crossAxisAlignment: CrossAxisAlignment.start, children: [
     _secHeader(Icons.notifications_outlined, 'ALERT RULES'),
     const SizedBox(height: 12),
-    const Divider(height: 1, color: AppColors.border),
+    Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 14),
     TextFormField(
       controller: _alertLowCtrl,
@@ -2814,7 +3242,7 @@ class _DeviceSettingsEditorState
         labelText: 'Motor Overload (A)',
         hintText: 'e.g. 10.0',
         prefixIcon: Icon(Icons.bolt_outlined),
-        helperText: 'Send alert when motor current exceeds this value',
+        helperText: 'Alert when motor current exceeds this (0.5\u2013200 A)',
         border: OutlineInputBorder(),
       ),
       onChanged: (v) =>
@@ -2841,7 +3269,7 @@ class _DeviceSettingsEditorState
   Widget _secHeader(IconData icon, String label) => Row(children: [
     Icon(icon, size: 14, color: AppColors.textSecondary),
     const SizedBox(width: 6),
-    Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+    Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
         color: AppColors.textSecondary, letterSpacing: 1.0)),
   ]);
 
@@ -2860,7 +3288,7 @@ class _DeviceSettingsEditorState
     Icon(icon, size: 17, color: iconColor),
     const SizedBox(width: 10),
     Expanded(child: Text(label,
-        style: const TextStyle(fontSize: 13, color: AppColors.textSecondary))),
+        style: TextStyle(fontSize: 13, color: AppColors.textSecondary))),
     Expanded(child: Slider(
         value: value, min: min, max: max, divisions: divisions,
         activeColor: activeColor, onChanged: onChanged)),
@@ -2881,10 +3309,10 @@ class _MiniTankPreview extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-          color: const Color(0xFFF0F5FB),
+          color: AppColors.cardSubtle,
           borderRadius: BorderRadius.circular(10)),
       child: Column(children: [
-        const Row(children: [
+        Row(children: [
           Icon(Icons.water_outlined, size: 12, color: AppColors.textSecondary),
           SizedBox(width: 5),
           Text('Level markers preview',
@@ -2957,7 +3385,7 @@ class _LevelRangePreview extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-        color: const Color(0xFFF0F5FB),
+        color: AppColors.cardSubtle,
         borderRadius: BorderRadius.circular(10)),
     child: Column(children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -2991,12 +3419,12 @@ class _LevelRangePreview extends StatelessWidget {
       ),
       const SizedBox(height: 4),
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        const Text('0%', style: TextStyle(fontSize: 9,
+        Text('0%', style: TextStyle(fontSize: 9,
             color: AppColors.textDisabled)),
         Text('Motor runs between $minLevel%–$maxLevel%',
-            style: const TextStyle(fontSize: 10,
+            style: TextStyle(fontSize: 10,
                 color: AppColors.textSecondary)),
-        const Text('100%', style: TextStyle(fontSize: 9,
+        Text('100%', style: TextStyle(fontSize: 9,
             color: AppColors.textDisabled)),
       ]),
     ]),

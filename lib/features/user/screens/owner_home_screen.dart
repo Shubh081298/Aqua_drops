@@ -3,22 +3,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/user_device_provider.dart';
 import '../../../models/device_model.dart';
 import '../../../models/device_status_model.dart';
+import '../../../models/level_stage.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import '../../auth/repositories/auth_repository.dart';
 import '../../../widgets/page_header.dart';
 import 'search_hub_sheet.dart';
 import 'user_dashboard.dart';
+import '../widgets/hub_tab_bar.dart';
 
-const _kBg     = Color(0xFFF4F7FA);
+Color get _kBg => AppColors.background;
 const _kShadow = [
   BoxShadow(color: Color(0x0A172B4D), blurRadius: 12, offset: Offset(0, 4)),
   BoxShadow(color: Color(0x06172B4D), blurRadius:  4, offset: Offset(0, 1)),
 ];
 
 /// Entry point for the owner role.
-/// • 1 device  → opens UserDashboard directly (embedded, no extra chrome)
-/// • 2+ devices → shows device selection grid with live status per card
+/// • 0 hubs  → empty state with "Add Hub"
+/// • 1+ hubs → dashboard with one tab per hub (custom name, live online dot)
+///             and a trailing "+ Add Hub" tab. Each hub is fully independent.
 class OwnerHomeScreen extends ConsumerWidget {
   const OwnerHomeScreen({super.key});
 
@@ -30,16 +33,42 @@ class OwnerHomeScreen extends ConsumerWidget {
       loading: () => const _LoadingPage(),
       error:   (e, _) => _ErrorPage(message: e.toString()),
       data:    (devices) {
-        // Single device → open dashboard directly, no overhead
-        if (devices.length == 1) {
-          return UserDashboard(
-            deviceId:   devices.first.deviceId,
-            deviceName: devices.first.deviceName,
-          );
+        if (devices.isEmpty) {
+          return _DeviceSelectionPage(devices: devices, ref: ref);
         }
-        // No devices or multiple devices
-        return _DeviceSelectionPage(devices: devices, ref: ref);
+        return _OwnerHubsView(devices: devices);
       },
+    );
+  }
+}
+
+/// Holds which hub tab is selected; rebuilds the dashboard per hub.
+class _OwnerHubsView extends StatefulWidget {
+  const _OwnerHubsView({required this.devices});
+  final List<DeviceModel> devices;
+  @override
+  State<_OwnerHubsView> createState() => _OwnerHubsViewState();
+}
+
+class _OwnerHubsViewState extends State<_OwnerHubsView> {
+  String? _selectedId;
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep the selection if that hub still exists, otherwise fall back to first.
+    final current = widget.devices.firstWhere(
+      (d) => d.deviceId == _selectedId,
+      orElse: () => widget.devices.first,
+    );
+    return UserDashboard(
+      key: ValueKey(current.deviceId),
+      deviceId:   current.deviceId,
+      deviceName: current.deviceName,
+      hubTabs: HubTabBar(
+        devices:    widget.devices,
+        selectedId: current.deviceId,
+        onSelect:   (d) => setState(() => _selectedId = d.deviceId),
+      ),
     );
   }
 }
@@ -71,27 +100,27 @@ class _DeviceSelectionPage extends StatelessWidget {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) => AppBar(
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.card,
     foregroundColor: AppColors.primary,
     elevation: 0,
     scrolledUnderElevation: 0,
-    shape: const Border(bottom: BorderSide(color: AppColors.border)),
+    shape: Border(bottom: BorderSide(color: AppColors.border)),
     automaticallyImplyLeading: false,
     title: Row(children: [
       Container(
         width: 34, height: 34,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.card,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: AppColors.border),
         ),
         padding: const EdgeInsets.all(3),
         child: Image.asset(AppConstants.logoIcon, fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const Icon(
+            errorBuilder: (_, __, ___) => Icon(
                 Icons.water_drop_outlined, size: 17, color: AppColors.primary)),
       ),
       const SizedBox(width: 10),
-      const Column(
+      Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -123,14 +152,14 @@ class _DeviceSelectionPage extends StatelessWidget {
           decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.08),
               shape: BoxShape.circle),
-          child: const Icon(Icons.devices_outlined, size: 56,
+          child: Icon(Icons.devices_outlined, size: 56,
               color: AppColors.primary)),
       const SizedBox(height: 20),
-      const Text('No devices yet',
+      Text('No devices yet',
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700,
               color: AppColors.textPrimary)),
       const SizedBox(height: 8),
-      const Text(
+      Text(
         'If your hub is already powered on and connected to Wi-Fi, '
         'tap Search to find and claim it.',
         textAlign: TextAlign.center,
@@ -210,7 +239,7 @@ class _SummaryBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
+      gradient: LinearGradient(
         colors: [AppColors.primary, Color(0xFF0369A1)],
         begin: Alignment.topLeft, end: Alignment.bottomRight,
       ),
@@ -254,7 +283,7 @@ class _DeviceCard extends ConsumerWidget {
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.card,
           borderRadius: BorderRadius.circular(16),
           boxShadow: _kShadow,
         ),
@@ -266,24 +295,24 @@ class _DeviceCard extends ConsumerWidget {
             Expanded(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(device.deviceName,
-                  style: const TextStyle(fontSize: 15,
+                  style: TextStyle(fontSize: 15,
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary, letterSpacing: -0.3),
                   overflow: TextOverflow.ellipsis),
               if (device.location != null && device.location!.isNotEmpty)
                 Row(children: [
-                  const Icon(Icons.location_on_outlined, size: 11,
+                  Icon(Icons.location_on_outlined, size: 11,
                       color: AppColors.textSecondary),
                   const SizedBox(width: 3),
                   Expanded(child: Text(device.location!,
-                      style: const TextStyle(fontSize: 11,
+                      style: TextStyle(fontSize: 11,
                           color: AppColors.textSecondary),
                       overflow: TextOverflow.ellipsis)),
                 ]),
             ])),
             const SizedBox(width: 8),
             statusAsync.when(
-              loading: () => const SizedBox(width: 60, height: 22,
+              loading: () => SizedBox(width: 60, height: 22,
                   child: LinearProgressIndicator(
                       color: AppColors.primary, minHeight: 2)),
               error: (_, _) => const SizedBox.shrink(),
@@ -301,7 +330,12 @@ class _DeviceCard extends ConsumerWidget {
               if (status == null) return const _WaitingChip();
               final pct   = status.waterLevelPercent;
               final valid = status.levelValidity == AppConstants.levelValid;
-              final color = AppColors.forLevel(pct);
+              // Stage (Empty/Low/Half/High/Full) comes from which float is wet.
+              final stage = valid ? config?.ohtStage(pct) : null;
+              final color = !valid
+                  ? AppColors.textDisabled
+                  : stage != null
+                      ? AppColors.forStage(stage) : AppColors.forLevel(pct);
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -309,10 +343,28 @@ class _DeviceCard extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start, children: [
                     _LiveStatusRow(status: status, config: config),
                     const SizedBox(height: 8),
-                    Text(valid ? '$pct%' : '—',
-                        style: TextStyle(fontSize: 22,
-                            fontWeight: FontWeight.w900, color: color,
-                            letterSpacing: -1)),
+                    Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                      Text(valid ? '$pct%' : '—',
+                          style: TextStyle(fontSize: 22,
+                              fontWeight: FontWeight.w900, color: color,
+                              letterSpacing: -1)),
+                      if (stage != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                                color: color.withValues(alpha: 0.35)),
+                          ),
+                          child: Text(stage.label,
+                              style: TextStyle(fontSize: 10,
+                                  fontWeight: FontWeight.w800, color: color)),
+                        ),
+                      ],
+                    ]),
                     if (valid && config != null && config.tankCapacityLitres > 0)
                       Text('${_fmtVol(config.volumeAtPercent(pct))} L',
                           style: TextStyle(fontSize: 11,
@@ -330,11 +382,11 @@ class _DeviceCard extends ConsumerWidget {
 
           // Tap hint
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            const Text('Open dashboard',
+            Text('Open dashboard',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
                     color: AppColors.primary)),
             const SizedBox(width: 3),
-            const Icon(Icons.arrow_forward_rounded, size: 13,
+            Icon(Icons.arrow_forward_rounded, size: 13,
                 color: AppColors.primary),
           ]),
         ]),
@@ -441,7 +493,7 @@ class _OnlinePill extends StatelessWidget {
 class _WaitingChip extends StatelessWidget {
   const _WaitingChip();
   @override
-  Widget build(BuildContext context) => Row(children: const [
+  Widget build(BuildContext context) => Row(children: [
     Icon(Icons.wifi_off_rounded, size: 13, color: AppColors.textDisabled),
     SizedBox(width: 5),
     Text('Waiting for first reading',
@@ -491,7 +543,7 @@ class _MiniTank extends StatelessWidget {
 class _LoadingPage extends StatelessWidget {
   const _LoadingPage();
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     backgroundColor: _kBg,
     body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
   );

@@ -8,7 +8,7 @@ import '../../../models/motor_log_model.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 
-const _kBg      = Color(0xFFF0F4F8);
+Color get _kBg => AppColors.background;
 const _kShadow  = [
   BoxShadow(color: Color(0x0A172B4D), blurRadius: 12, offset: Offset(0, 4)),
   BoxShadow(color: Color(0x06172B4D), blurRadius:  4, offset: Offset(0, 1)),
@@ -31,7 +31,7 @@ class HistoryScreen extends ConsumerWidget {
         children: [
           // Header + range picker
           Row(children: [
-            const Text('History', style: TextStyle(fontSize: 20,
+            Text('History', style: TextStyle(fontSize: 20,
                 fontWeight: FontWeight.w800, color: AppColors.textPrimary,
                 letterSpacing: -0.4)),
             const Spacer(),
@@ -46,7 +46,7 @@ class HistoryScreen extends ConsumerWidget {
           const SizedBox(height: 14),
 
           histAsync.when(
-            loading: () => const SizedBox(height: 300,
+            loading: () => SizedBox(height: 300,
                 child: Center(child: CircularProgressIndicator(
                     color: AppColors.primary))),
             error: (e, _) => _ErrorCard(message: e.toString()),
@@ -70,7 +70,7 @@ class _RangePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(10),
         boxShadow: _kShadow),
     child: Row(mainAxisSize: MainAxisSize.min, children:
@@ -196,15 +196,15 @@ class _LevelChartCard extends StatelessWidget {
     }).toList();
 
     return Container(
-      decoration: BoxDecoration(color: Colors.white,
+      decoration: BoxDecoration(color: AppColors.card,
           borderRadius: BorderRadius.circular(16), boxShadow: _kShadow),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.show_chart_rounded, size: 14,
+          Icon(Icons.show_chart_rounded, size: 14,
               color: AppColors.textSecondary),
           const SizedBox(width: 6),
-          const Text('WATER LEVEL TREND',
+          Text('WATER LEVEL TREND',
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                   color: AppColors.textSecondary, letterSpacing: 1.0)),
         ]),
@@ -219,14 +219,14 @@ class _LevelChartCard extends StatelessWidget {
               drawVerticalLine: false,
               horizontalInterval: 25,
               getDrawingHorizontalLine: (_) =>
-                  const FlLine(color: Color(0xFFE2E8F0), strokeWidth: 1),
+                  FlLine(color: AppColors.border, strokeWidth: 1),
             ),
             borderData: FlBorderData(show: false),
             titlesData: FlTitlesData(
               leftTitles: AxisTitles(sideTitles: SideTitles(
                 showTitles: true, reservedSize: 32, interval: 25,
                 getTitlesWidget: (v, _) => Text('${v.toInt()}%',
-                    style: const TextStyle(fontSize: 9,
+                    style: TextStyle(fontSize: 9,
                         color: AppColors.textSecondary)),
               )),
               bottomTitles: AxisTitles(sideTitles: SideTitles(
@@ -234,7 +234,7 @@ class _LevelChartCard extends StatelessWidget {
                 getTitlesWidget: (v, _) {
                   final dt = first.add(Duration(minutes: v.toInt()));
                   return Text(_fmtAxis(dt, range),
-                      style: const TextStyle(fontSize: 8,
+                      style: TextStyle(fontSize: 8,
                           color: AppColors.textSecondary));
                 },
                 interval: _axisInterval(range),
@@ -327,20 +327,20 @@ class _MotorActivityCard extends StatelessWidget {
     }).toList();
 
     return Container(
-      decoration: BoxDecoration(color: Colors.white,
+      decoration: BoxDecoration(color: AppColors.card,
           borderRadius: BorderRadius.circular(16), boxShadow: _kShadow),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.electric_bolt_outlined, size: 14,
+          Icon(Icons.electric_bolt_outlined, size: 14,
               color: AppColors.textSecondary),
           const SizedBox(width: 6),
-          const Text('MOTOR ACTIVITY BY HOUR',
+          Text('MOTOR ACTIVITY BY HOUR',
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                   color: AppColors.textSecondary, letterSpacing: 1.0)),
         ]),
         const SizedBox(height: 4),
-        const Text('% of readings with motor running',
+        Text('% of readings with motor running',
             style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
         const SizedBox(height: 14),
         SizedBox(
@@ -357,7 +357,7 @@ class _MotorActivityCard extends StatelessWidget {
                   final h = v.toInt();
                   if (h % 6 != 0) return const SizedBox.shrink();
                   return Text('${h.toString().padLeft(2,"0")}h',
-                      style: const TextStyle(fontSize: 8,
+                      style: TextStyle(fontSize: 8,
                           color: AppColors.textSecondary));
                 },
               )),
@@ -392,31 +392,31 @@ class _ReadingsTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(color: Colors.white,
+      decoration: BoxDecoration(color: AppColors.card,
           borderRadius: BorderRadius.circular(16), boxShadow: _kShadow),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
           child: Row(children: [
-            const Icon(Icons.format_list_bulleted, size: 14,
+            Icon(Icons.format_list_bulleted, size: 14,
                 color: AppColors.textSecondary),
             const SizedBox(width: 6),
-            const Text('RECENT READINGS',
+            Text('RECENT READINGS',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary, letterSpacing: 1.0)),
             const Spacer(),
             Text('${entries.length} records',
-                style: const TextStyle(fontSize: 11,
+                style: TextStyle(fontSize: 11,
                     color: AppColors.textSecondary)),
           ]),
         ),
-        const Divider(height: 1, color: Color(0xFFE2E8F0)),
+        Divider(height: 1, color: AppColors.border),
 
         // Header row
         Container(
-          color: const Color(0xFFF7FAFF),
+          color: AppColors.cardSubtle,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(children: const [
+          child: Row(children: [
             Expanded(flex: 3, child: Text('Time',
                 style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary))),
@@ -431,17 +431,17 @@ class _ReadingsTable extends StatelessWidget {
                     color: AppColors.textSecondary))),
           ]),
         ),
-        const Divider(height: 1, color: Color(0xFFE2E8F0)),
+        Divider(height: 1, color: AppColors.border),
 
         ...entries.take(30).map((e) => _ReadingRow(entry: e)),
 
         if (entries.length > 30) ...[
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          Divider(height: 1, color: AppColors.border),
           Padding(
             padding: const EdgeInsets.all(12),
             child: Text('+${entries.length - 30} more readings',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 11,
+                style: TextStyle(fontSize: 11,
                     color: AppColors.textSecondary)),
           ),
         ],
@@ -463,11 +463,11 @@ class _ReadingRow extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-      decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: Color(0xFFF0F4F8)))),
+      decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.cardSubtle))),
       child: Row(children: [
         Expanded(flex: 3, child: Text(_fmtTime(entry.timestamp),
-            style: const TextStyle(fontSize: 11,
+            style: TextStyle(fontSize: 11,
                 color: AppColors.textSecondary))),
         Expanded(flex: 2, child: Text(
             entry.isValid ? '${entry.waterLevelPercent}%' : '—',
@@ -486,7 +486,7 @@ class _ReadingRow extends StatelessWidget {
             entry.motorCurrentAmps != null
                 ? entry.motorCurrentAmps!.toStringAsFixed(1)
                 : '—',
-            style: const TextStyle(fontSize: 11,
+            style: TextStyle(fontSize: 11,
                 color: AppColors.textSecondary))),
       ]),
     );
@@ -529,10 +529,10 @@ class _StatChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    decoration: BoxDecoration(color: Colors.white,
+    decoration: BoxDecoration(color: AppColors.card,
         borderRadius: BorderRadius.circular(12), boxShadow: _kShadow),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: const TextStyle(fontSize: 10,
+      Text(label, style: TextStyle(fontSize: 10,
           fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
       const SizedBox(height: 2),
       Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900,
@@ -547,22 +547,22 @@ class _EmptyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(32),
-    decoration: BoxDecoration(color: Colors.white,
+    decoration: BoxDecoration(color: AppColors.card,
         borderRadius: BorderRadius.circular(16), boxShadow: _kShadow),
     child: Column(children: [
       Container(padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.07),
               shape: BoxShape.circle),
-          child: const Icon(Icons.show_chart_rounded, size: 36,
+          child: Icon(Icons.show_chart_rounded, size: 36,
               color: AppColors.primary)),
       const SizedBox(height: 14),
-      const Text('No history yet', style: TextStyle(fontSize: 16,
+      Text('No history yet', style: TextStyle(fontSize: 16,
           fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
       const SizedBox(height: 6),
       Text('Readings for the last ${range.label} will appear here once your hub starts logging.',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+          style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
     ]),
   );
 }
@@ -576,27 +576,27 @@ class _MotorRunsCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final logsAsync = ref.watch(motorLogsProvider(deviceId));
     return Container(
-      decoration: BoxDecoration(color: Colors.white,
+      decoration: BoxDecoration(color: AppColors.card,
           borderRadius: BorderRadius.circular(16), boxShadow: _kShadow),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.history_outlined, size: 14,
+          Icon(Icons.history_outlined, size: 14,
               color: AppColors.textSecondary),
           const SizedBox(width: 6),
-          const Text('MOTOR RUNS', style: TextStyle(fontSize: 11,
+          Text('MOTOR RUNS', style: TextStyle(fontSize: 11,
               fontWeight: FontWeight.w700, color: AppColors.textSecondary,
               letterSpacing: 1.0)),
         ]),
         const SizedBox(height: 10),
         logsAsync.when(
-          loading: () => const SizedBox(height: 60,
+          loading: () => SizedBox(height: 60,
               child: Center(child: CircularProgressIndicator(
                   color: AppColors.primary, strokeWidth: 2))),
           error: (e, _) => Text('Failed to load: $e',
               style: const TextStyle(color: AppColors.critical, fontSize: 12)),
           data: (logs) => logs.isEmpty
-              ? const Padding(
+              ? Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
                   child: Center(child: Text('No motor run records yet',
                       style: TextStyle(fontSize: 13,
@@ -614,13 +614,20 @@ class _MotorRunRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final timeStr = _fmt(log.startedAt);
-    final trigger = log.startedBy == 'auto' ? 'Auto' : 'Manual';
-    final triggerColor =
-        log.startedBy == 'auto' ? AppColors.primary : AppColors.warning;
+    final timeStr = '${log.timeApprox ? '\u2248 ' : ''}${_fmt(log.startedAt)}';
+    final trigger = switch (log.startedBy) {
+      'auto'   => 'Auto',
+      'button' => 'Button',
+      _        => 'Manual',
+    };
+    final triggerColor = switch (log.startedBy) {
+      'auto'   => AppColors.primary,
+      'button' => AppColors.secondary,
+      _        => AppColors.warning,
+    };
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: AppColors.border))),
       child: Row(children: [
         Container(
@@ -631,7 +638,7 @@ class _MotorRunRow extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(child: Column(
             crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(timeStr, style: const TextStyle(fontSize: 13,
+          Text(timeStr, style: TextStyle(fontSize: 13,
               fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
           const SizedBox(height: 2),
           Row(children: [
@@ -646,11 +653,11 @@ class _MotorRunRow extends StatelessWidget {
             const SizedBox(width: 6),
             if (log.startLevel > 0 || log.endLevel > 0)
               Text('${log.startLevel}% → ${log.endLevel}%',
-                  style: const TextStyle(fontSize: 11,
+                  style: TextStyle(fontSize: 11,
                       color: AppColors.textSecondary)),
           ]),
         ])),
-        Text(log.durationFormatted, style: const TextStyle(
+        Text(log.durationFormatted, style: TextStyle(
             fontSize: 13, fontWeight: FontWeight.w700,
             color: AppColors.textPrimary)),
       ]),
@@ -678,7 +685,7 @@ class _ErrorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(color: Colors.white,
+    decoration: BoxDecoration(color: AppColors.card,
         borderRadius: BorderRadius.circular(16), boxShadow: _kShadow),
     child: Row(children: [
       const Icon(Icons.error_outline_rounded, color: AppColors.critical),

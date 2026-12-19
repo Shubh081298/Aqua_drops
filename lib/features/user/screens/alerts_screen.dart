@@ -5,7 +5,7 @@ import '../../../models/alert_model.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 
-const _kBg     = Color(0xFFF0F4F8);
+Color get _kBg => AppColors.background;
 const _kShadow = [
   BoxShadow(color: Color(0x0A172B4D), blurRadius: 12, offset: Offset(0, 4)),
   BoxShadow(color: Color(0x06172B4D), blurRadius:  4, offset: Offset(0, 1)),
@@ -28,7 +28,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
     return Container(
       color: _kBg,
       child: alertsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator(
+        loading: () => Center(child: CircularProgressIndicator(
             color: AppColors.primary)),
         error: (e, _) => Center(child: Text('$e',
             style: const TextStyle(color: AppColors.critical))),
@@ -39,12 +39,12 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
           return Column(children: [
             // Header bar
             Container(
-              color: Colors.white,
+              color: AppColors.card,
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                 Row(children: [
-                  const Text('Alerts', style: TextStyle(fontSize: 20,
+                  Text('Alerts', style: TextStyle(fontSize: 20,
                       fontWeight: FontWeight.w800, color: AppColors.textPrimary,
                       letterSpacing: -0.4)),
                   if (activeCount > 0) ...[
@@ -67,7 +67,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                     onChanged: (f) => setState(() => _filter = f)),
               ]),
             ),
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            Divider(height: 1, color: AppColors.border),
 
             Expanded(
               child: filtered.isEmpty
@@ -179,7 +179,7 @@ class _AlertCard extends StatelessWidget {
       opacity: dimmed ? 0.65 : 1.0,
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.card,
           borderRadius: BorderRadius.circular(14),
           boxShadow: _kShadow,
           border: alert.isActive
@@ -208,8 +208,8 @@ class _AlertCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(meta.title, style: TextStyle(fontSize: 13,
                     fontWeight: FontWeight.w700, color: meta.color)),
-                Text(_fmtTime(alert.createdAt),
-                    style: const TextStyle(fontSize: 11,
+                Text('${alert.timeApprox ? '\u2248 ' : ''}${_fmtTime(alert.createdAt)}',
+                    style: TextStyle(fontSize: 11,
                         color: AppColors.textSecondary)),
               ])),
               _StatusPill(status: alert.status, color: color),
@@ -221,8 +221,15 @@ class _AlertCard extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (alert.message != null && alert.message!.isNotEmpty) ...[
-                Text(alert.message!, style: const TextStyle(fontSize: 13,
+              if (alert.alertType == AppConstants.alertMotorRelayOff) ...[
+                Text('The hub has switched its relay off, but the motor is '
+                    'still drawing current. Switch the motor off at the '
+                    'starter / main switch now.',
+                    style: const TextStyle(fontSize: 13,
+                        fontWeight: FontWeight.w700, color: AppColors.critical)),
+                const SizedBox(height: 8),
+              ] else if (alert.message != null && alert.message!.isNotEmpty) ...[
+                Text(alert.message!, style: TextStyle(fontSize: 13,
                     color: AppColors.textPrimary)),
                 const SizedBox(height: 8),
               ],
@@ -242,11 +249,11 @@ class _AlertCard extends StatelessWidget {
               if (alert.acknowledgedAt != null) ...[
                 const SizedBox(height: 8),
                 Row(children: [
-                  const Icon(Icons.check_circle_outline, size: 12,
+                  Icon(Icons.check_circle_outline, size: 12,
                       color: AppColors.textSecondary),
                   const SizedBox(width: 4),
                   Text('Acknowledged ${_fmtTime(alert.acknowledgedAt!)}',
-                      style: const TextStyle(fontSize: 11,
+                      style: TextStyle(fontSize: 11,
                           color: AppColors.textSecondary)),
                 ]),
               ],
@@ -266,7 +273,7 @@ class _AlertCard extends StatelessWidget {
 
           // Actions
           if (onAcknowledge != null || onResolve != null) ...[
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            Divider(height: 1, color: AppColors.border),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
               child: Row(children: [
@@ -307,6 +314,8 @@ class _AlertCard extends StatelessWidget {
         Icons.wifi_off_rounded,      'Hub Offline',       AppColors.textDisabled),
     AppConstants.alertMotorOverload  => _AlertMetaDef(
         Icons.bolt_outlined,         'Motor Overload',    AppColors.critical),
+    AppConstants.alertMotorRelayOff  => _AlertMetaDef(
+        Icons.power_off_outlined,    'Switch off at the starter', AppColors.critical),
     _                                => _AlertMetaDef(
         Icons.notifications_outlined,'Alert',             AppColors.primary),
   };
@@ -413,10 +422,10 @@ class _EmptyState extends StatelessWidget {
             color: AppColors.success)),
     const SizedBox(height: 14),
     Text(filter == 'active' ? 'No active alerts' : 'No alerts yet',
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700,
+        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700,
             color: AppColors.textPrimary)),
     const SizedBox(height: 6),
-    const Text('Your system is running normally.',
+    Text('Your system is running normally.',
         style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
   ]));
 }

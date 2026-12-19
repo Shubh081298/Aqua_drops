@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../app_constants.dart';
+import 'level_stage.dart';
 
 class DeviceConfigModel {
   const DeviceConfigModel({
@@ -15,10 +16,15 @@ class DeviceConfigModel {
     this.sourceName              = '',
     this.ugTankEnabled           = false,
     this.ugTankCapacityLitres    = 2000,
+    this.ugLevelPercentages      = defaultUgLevels,
     this.alertLowLevelPct        = 15,
     this.alertMotorOverloadAmps  = 10.0,
     this.alertOfflineMinutes     = 15,
     this.motorPhases             = 1,
+    this.inletWaitSeconds        = 0,
+    this.maxRunMinutes           = defaultMaxRunMinutes,
+    this.noRiseMinutes           = 0,
+    this.startGraceSeconds       = defaultStartGraceSeconds,
   });
 
   final String      operatingMode;
@@ -33,12 +39,52 @@ class DeviceConfigModel {
   final String      sourceName;
   final bool        ugTankEnabled;          // whether hub monitors underground tank
   final int         ugTankCapacityLitres;   // underground tank capacity
+  final List<int>   ugLevelPercentages;     // UG tank: % at the bottom, middle, top float (3 floats on the hub)
   final int         alertLowLevelPct;       // alert when level drops below this %
   final double      alertMotorOverloadAmps; // alert when motor current exceeds this A
   final int         alertOfflineMinutes;    // alert when hub is silent for this many minutes
   final int         motorPhases;            // 1 = single-phase (1 CT), 3 = three-phase (3 CTs)
+  /// Inlet no-water rule (hub fw 2.3.0+): motor running and no water at the
+  /// inlet probe for this many seconds → motor fault "dry run". 0 = off.
+  /// Set per site (pipe length). Valid: 0, or [inletWaitMinSeconds]..[inletWaitMaxSeconds].
+  final int         inletWaitSeconds;
+  static const int  inletWaitMinSeconds = 10;
+  static const int  inletWaitMaxSeconds = 1800;
+
+  /// Hub fw 2.5.0+. Motor stops with a fault after running this long. 10..360.
+  final int         maxRunMinutes;
+  static const int  defaultMaxRunMinutes = 120;
+  static const int  maxRunMinMinutes     = 10;
+  static const int  maxRunMaxMinutes     = 360;
+
+  /// Hub fw 2.5.0+. "Level not rising": a float step taking longer than this → fault.
+  /// 0 = automatic (the hub learns the normal fill speed). Else 5..240.
+  final int         noRiseMinutes;
+  static const int  noRiseMinMinutes     = 5;
+  static const int  noRiseMaxMinutes     = 240;
+
+  /// Hub fw 2.5.0+. First seconds of a run (DOL inrush / star-delta "star" time):
+  /// overload trips only above 3 × the overload setting. 0..20, set by the electrician.
+  final int         startGraceSeconds;
+  static const int  defaultStartGraceSeconds = 5;
+  static const int  startGraceMaxSeconds     = 20;
+
+  /// Hub never uses a cooldown below this (fw 2.5.0+).
+  static const int  cooldownMinMinutes   = 2;
+  /// Overload setting the hub accepts (fw 2.5.0+); other values are ignored by the hub.
+  static const double overloadMinAmps    = 0.5;
+  static const double overloadMaxAmps    = 200.0;
 
   int get levelCount => levelPercentages.length;
+
+  /// UG tank has exactly 3 float sensors (wired to the hub).
+  static const List<int> defaultUgLevels = [20, 50, 100];
+
+  /// OHT stage from status.waterLevelPercent (by float, see level_stage.dart).
+  LevelStage ohtStage(int percent) => levelStageFor(percent, levelPercentages);
+
+  /// UG tank stage from status.ugTankLevelPercent (3 floats).
+  LevelStage ugStage(int percent) => levelStageFor(percent, ugLevelPercentages);
 
   bool get isAuto       => operatingMode == AppConstants.modeAuto;
   bool get isManual     => operatingMode == AppConstants.modeManual;
@@ -92,10 +138,25 @@ class DeviceConfigModel {
       sourceName:            d['sourceName']              as String? ?? '',
       ugTankEnabled:           d['ugTankEnabled']            as bool?   ?? false,
       ugTankCapacityLitres:    (d['ugTankCapacityLitres']   as num?)?.toInt() ?? 2000,
+      ugLevelPercentages:      _parseUgLevels(d['ugLevelPercentages']),
       alertLowLevelPct:        (d['alertLowLevelPct']       as num?)?.toInt() ?? 15,
       alertMotorOverloadAmps:  (d['alertMotorOverloadAmps'] as num?)?.toDouble() ?? 10.0,
       alertOfflineMinutes:     (d['alertOfflineMinutes']    as num?)?.toInt() ?? 15,
       motorPhases:             ((d['motorPhases'] as num?)?.toInt() ?? 1) == 3 ? 3 : 1,
+      inletWaitSeconds:        (d['inletWaitSeconds']       as num?)?.toInt() ?? 0,
+      maxRunMinutes:           (d['maxRunMinutes']          as num?)?.toInt() ?? defaultMaxRunMinutes,
+      noRiseMinutes:           (d['noRiseMinutes']          as num?)?.toInt() ?? 0,
+      startGraceSeconds:       (d['startGraceSeconds']      as num?)?.toInt() ?? defaultStartGraceSeconds,
     );
+  }
+
+  /// Exactly 3 ascending values in 1..100, else the default 20/50/100
+  /// (same check as the hub firmware).
+  static List<int> _parseUgLevels(dynamic raw) {
+    if (raw is List && raw.length == 3 && raw.every((e) => e is num)) {
+      final v = raw.map((e) => (e as num).toInt()).toList();
+      if (v[0] > 0 && v[0] < v[1] && v[1] < v[2] && v[2] <= 100) return v;
+    }
+    return defaultUgLevels;
   }
 }

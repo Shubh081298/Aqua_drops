@@ -21,6 +21,8 @@ abstract final class AppConstants {
   static const String colDiscovery = 'discovery';   // devices/{id}/discovery/{nodeIdHex}
   static const String docCurrent   = 'current';
   static const String docSettings  = 'settings';
+  static const String colFirmware  = 'firmware';    // firmware/latest — hub OTA release
+  static const String docLatest    = 'latest';
 
   // ── Roles — 2 roles only ──────────────────────────────────────
   static const String roleSuperAdmin = 'super_admin';
@@ -28,7 +30,9 @@ abstract final class AppConstants {
 
   // ── Status ────────────────────────────────────────────────────
   static const String statusActive   = 'active';
-  static const String statusInactive = 'inactive';
+  static const String statusInactive = 'inactive';   // suspended by Super Admin
+  static const String statusPending  = 'pending';    // self-registered, awaiting approval
+  static const String statusRejected = 'rejected';
 
   // ── Operating modes ───────────────────────────────────────────
   static const String modeAuto       = 'auto';
@@ -61,6 +65,7 @@ abstract final class AppConstants {
   static const String cmdScanStart       = 'scan_start';        // hub enters 30s discovery scan
   static const String cmdPairNode        = 'pair_node';         // hub sends PKT_PAIR_CMD to node
   static const String cmdMotorFaultClear = 'motor_fault_clear'; // reset fault → idle
+  static const String cmdOtaUpdate       = 'ota_update';        // hub installs firmware/latest (motor must be off)
 
   // ── Command status ────────────────────────────────────────────
   static const String cmdPending   = 'pending';
@@ -75,6 +80,11 @@ abstract final class AppConstants {
   static const String alertDryRun         = 'dry_run_detected';
   static const String alertNodeOffline    = 'node_offline';
   static const String alertMotorOverload  = 'motor_overload';
+  static const String alertMotorFault     = 'motor_fault';
+  static const String alertUgTankEmpty    = 'ug_tank_empty';
+  /// Hub fw 2.5.0: current flows while the hub relay is OFF (contactor stuck,
+  /// or started at the starter by hand). The hub cannot stop the motor.
+  static const String alertMotorRelayOff  = 'motor_running_relay_off';
 
   // ── Alert status ──────────────────────────────────────────────
   static const String alertActive       = 'active';

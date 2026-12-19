@@ -7,9 +7,22 @@ import '../../../models/device_status_model.dart';
 import '../../../models/device_config_model.dart';
 import '../../../models/history_entry_model.dart';
 import '../../../models/motor_log_model.dart';
+import '../../../models/firmware_release_model.dart';
 import '../../../app_constants.dart';
 
 final _db = FirebaseFirestore.instance;
+
+/// Latest hub firmware the super admin published (firmware/latest), null if none.
+/// Compare with status.firmwareVersion: release.isNewerThan(status.firmwareVersion).
+/// To update: send AppConstants.cmdOtaUpdate (motor must be off); follow
+/// status.otaState / otaProgress / otaMessage (OtaState).
+final latestFirmwareProvider = StreamProvider<FirmwareRelease?>((ref) {
+  return _db
+      .collection(AppConstants.colFirmware)
+      .doc(AppConstants.docLatest)
+      .snapshots()
+      .map((s) => s.exists ? FirmwareRelease.fromFirestore(s) : null);
+});
 
 /// Current owner's first active device (used for single-device fallback).
 final userDeviceProvider = StreamProvider<DeviceModel?>((ref) {
@@ -86,16 +99,41 @@ Future<void> saveDeviceConfig(String deviceId, {
   String?           sourceName,
   bool?             ugTankEnabled,
   int?              ugTankCapacityLitres,
+  List<int>?        ugLevelPercentages,     // UG tank: 3 values, bottom/middle/top float
   int?              alertLowLevelPct,
   double?           alertMotorOverloadAmps,
   int?              alertOfflineMinutes,
+  int?              inletWaitSeconds,       // 0 = inlet rule off; else 10..1800 s
+  int?              maxRunMinutes,          // 10..360 (hub fw 2.5.0)
+  int?              noRiseMinutes,          // 0 = automatic; else 5..240 (hub fw 2.5.0)
+  int?              startGraceSeconds,      // 0..20 (hub fw 2.5.0)
 }) async {
+  // Same checks as the hub (sanitizeConfig): a bad value is refused here with a
+  // readable message instead of being silently ignored by the hub.
+  if (minLevelPercent < 0 || minLevelPercent >= maxLevelPercent || maxLevelPercent > 100) {
+    throw ArgumentError('Motor ON level must be below the motor OFF level');
+  }
+  if (alertMotorOverloadAmps != null &&
+      (alertMotorOverloadAmps < DeviceConfigModel.overloadMinAmps ||
+       alertMotorOverloadAmps > DeviceConfigModel.overloadMaxAmps)) {
+    throw ArgumentError('Motor overload must be between '
+        '${DeviceConfigModel.overloadMinAmps} and ${DeviceConfigModel.overloadMaxAmps.toStringAsFixed(0)} A');
+  }
+  if (levelPercentages != null) {
+    for (var i = 0; i < levelPercentages.length; i++) {
+      final v = levelPercentages[i];
+      if (v < 1 || v > 100 || (i > 0 && v <= levelPercentages[i - 1])) {
+        throw ArgumentError('Tank level percentages must rise from 1 to 100');
+      }
+    }
+  }
   final data = <String, dynamic>{
     'operatingMode':   operatingMode,
     'minLevelPercent': minLevelPercent,
     'maxLevelPercent': maxLevelPercent,
     'motorEnabled':    motorEnabled,
-    'cooldownMinutes': cooldownMinutes,
+    'cooldownMinutes': cooldownMinutes < DeviceConfigModel.cooldownMinMinutes
+        ? DeviceConfigModel.cooldownMinMinutes : cooldownMinutes,
     'configVersion':   FieldValue.increment(1),
     'updatedAt':       FieldValue.serverTimestamp(),
   };
@@ -108,9 +146,31 @@ Future<void> saveDeviceConfig(String deviceId, {
   if (sourceName != null)            data['sourceName']            = sourceName;
   if (ugTankEnabled != null)           data['ugTankEnabled']           = ugTankEnabled;
   if (ugTankCapacityLitres != null)    data['ugTankCapacityLitres']    = ugTankCapacityLitres;
+  if (ugLevelPercentages != null && ugLevelPercentages.length == 3) {
+    data['ugLevelPercentages'] = ugLevelPercentages;
+  }
   if (alertLowLevelPct != null)        data['alertLowLevelPct']        = alertLowLevelPct;
   if (alertMotorOverloadAmps != null)  data['alertMotorOverloadAmps']  = alertMotorOverloadAmps;
   if (alertOfflineMinutes != null)     data['alertOfflineMinutes']     = alertOfflineMinutes;
+  if (inletWaitSeconds != null) {
+    data['inletWaitSeconds'] = inletWaitSeconds <= 0
+        ? 0
+        : inletWaitSeconds.clamp(DeviceConfigModel.inletWaitMinSeconds,
+                                 DeviceConfigModel.inletWaitMaxSeconds);
+  }
+  if (maxRunMinutes != null) {
+    data['maxRunMinutes'] = maxRunMinutes.clamp(DeviceConfigModel.maxRunMinMinutes,
+                                                DeviceConfigModel.maxRunMaxMinutes);
+  }
+  if (noRiseMinutes != null) {
+    data['noRiseMinutes'] = noRiseMinutes <= 0
+        ? 0
+        : noRiseMinutes.clamp(DeviceConfigModel.noRiseMinMinutes,
+                              DeviceConfigModel.noRiseMaxMinutes);
+  }
+  if (startGraceSeconds != null) {
+    data['startGraceSeconds'] = startGraceSeconds.clamp(0, DeviceConfigModel.startGraceMaxSeconds);
+  }
 
   await _db
       .collection(AppConstants.colDevices)

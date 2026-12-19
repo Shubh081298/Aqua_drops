@@ -12,6 +12,7 @@ class MotorLogModel {
     this.startLevel = 0,
     this.endLevel = 0,
     this.peakCurrentAmps = 0.0,
+    this.timeApprox = false,
   });
 
   final String   id;
@@ -23,6 +24,7 @@ class MotorLogModel {
   final int      startLevel;       // tank level % when motor started
   final int      endLevel;         // tank level % when motor stopped
   final double   peakCurrentAmps;
+  final bool     timeApprox;       // hub clock was a guess when recorded
 
   Duration get duration => Duration(seconds: durationSeconds);
 
@@ -51,6 +53,7 @@ class MotorLogModel {
       startLevel:      (d['startLevel']      as num?)?.toInt()    ?? 0,
       endLevel:        (d['endLevel']        as num?)?.toInt()    ?? 0,
       peakCurrentAmps: (d['peakCurrentAmps'] as num?)?.toDouble() ?? 0.0,
+      timeApprox:      d['timeApprox'] as bool? ?? false,
     );
   }
 }

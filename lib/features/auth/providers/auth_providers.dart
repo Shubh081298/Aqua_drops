@@ -1,6 +1,27 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../app_constants.dart';
 import '../repositories/auth_repository.dart';
+
+/// Where a signed-in user belongs, from their users/{uid} doc.
+///   super_admin            → '/super-admin'
+///   owner, status active   → '/home'   (missing status counts as active)
+///   owner, any other status (pending | inactive | rejected) → '/account-status'
+String routeForProfile(Map<String, dynamic>? profile) {
+  final role   = profile?['role']   as String? ?? AppConstants.roleOwner;
+  final status = profile?['status'] as String? ?? AppConstants.statusActive;
+  if (role == AppConstants.roleSuperAdmin) return '/super-admin';
+  return status == AppConstants.statusActive ? '/home' : '/account-status';
+}
+
+/// Live account status of the signed-in user (null = signed out / no doc).
+/// The account-status screen watches this and forwards to '/home' when the
+/// Super Admin approves (status becomes 'active').
+final myProfileStreamProvider = StreamProvider.autoDispose<Map<String, dynamic>?>((ref) {
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) return Stream.value(null);
+  return ref.read(authRepositoryProvider).userProfileStream(user.uid);
+});
 
 // Raw Firebase auth stream
 final firebaseAuthStateProvider = StreamProvider<User?>((ref) {
@@ -56,6 +77,25 @@ class LoginNotifier extends StateNotifier<LoginState> {
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
       return null;
+    }
+  }
+
+  /// Owner sign-up → users/{uid} {role owner, status pending}. Returns true on
+  /// success (user stays signed in; caller navigates to '/account-status').
+  Future<bool> signUp({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      await _repo.signUp(name: name, email: email, phone: phone, password: password);
+      state = state.copyWith(isLoading: false, success: true);
+      return true;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+      return false;
     }
   }
 

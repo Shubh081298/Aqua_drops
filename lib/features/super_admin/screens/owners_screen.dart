@@ -1,6 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import '../../user/providers/user_device_provider.dart';
 import '../providers/super_admin_providers.dart';
 import '../../../app_colors.dart';
 import '../../../widgets/page_header.dart';
@@ -50,17 +53,17 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
           controller: _searchCtrl,
           decoration: InputDecoration(
             hintText: 'Search owners by name or email…',
-            prefixIcon: const Icon(Icons.search, size: 20,
+            prefixIcon: Icon(Icons.search, size: 20,
                 color: AppColors.textSecondary),
-            filled: true, fillColor: Colors.white,
+            filled: true, fillColor: AppColors.card,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.border)),
+                borderSide: BorderSide(color: AppColors.border)),
             enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.border)),
+                borderSide: BorderSide(color: AppColors.border)),
             focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.primary,
+                borderSide: BorderSide(color: AppColors.primary,
                     width: 1.5)),
             contentPadding: const EdgeInsets.symmetric(vertical: 12),
           ),
@@ -71,7 +74,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
 
         // List
         Expanded(child: ownersAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator(
+          loading: () => Center(child: CircularProgressIndicator(
               color: AppColors.primary)),
           error: (e, _) => Center(child: Text('Error: $e',
               style: const TextStyle(color: AppColors.critical))),
@@ -84,15 +87,15 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                     decoration: BoxDecoration(
                         color: AppColors.primary.withValues(alpha: 0.07),
                         shape: BoxShape.circle),
-                    child: const Icon(Icons.people_outline, size: 44,
+                    child: Icon(Icons.people_outline, size: 44,
                         color: AppColors.primary)),
                 const SizedBox(height: 16),
-                const Text('No owners yet',
+                Text('No owners yet',
                     style: TextStyle(fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary)),
                 const SizedBox(height: 6),
-                const Text('Click "Add Owner" to create the first account.',
+                Text('Click "Add Owner" to create the first account.',
                     style: TextStyle(color: AppColors.textSecondary)),
               ]));
             }
@@ -103,21 +106,21 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0F4F8),
+                    color: AppColors.cardSubtle,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: AppColors.border),
                   ),
                   child: Row(children: [
                     const SizedBox(width: 52),
                     const SizedBox(width: 12),
-                    const Expanded(child: Text('OWNER', style: TextStyle(
+                    Expanded(child: Text('OWNER', style: TextStyle(
                         fontSize: 10, fontWeight: FontWeight.w700,
                         color: AppColors.textSecondary, letterSpacing: 0.8))),
-                    const SizedBox(width: 72, child: Text('STATUS',
+                    SizedBox(width: 72, child: Text('STATUS',
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                             color: AppColors.textSecondary, letterSpacing: 0.8))),
-                    const SizedBox(width: 100, child: Text('ACTIONS',
+                    SizedBox(width: 100, child: Text('ACTIONS',
                         textAlign: TextAlign.right,
                         style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                             color: AppColors.textSecondary, letterSpacing: 0.8))),
@@ -128,7 +131,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.card,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: AppColors.border),
                     ),
@@ -137,7 +140,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                       child: ListView.separated(
                         itemCount: owners.length,
                         separatorBuilder: (_, __) =>
-                            const Divider(height: 1, color: AppColors.border),
+                            Divider(height: 1, color: AppColors.border),
                         itemBuilder: (ctx, i) => _OwnerCard(
                           owner: owners[i],
                           onAddDevice: () => _showAddDeviceDialog(
@@ -185,6 +188,13 @@ class _OwnerCard extends ConsumerWidget {
   final VoidCallback onAddDevice;
   final VoidCallback onToggleStatus;
 
+  /// Super Admin approves / rejects a pending registration.
+  Future<void> _decide(String uid, String status) =>
+      FirebaseFirestore.instance
+          .collection(AppConstants.colUsers)
+          .doc(uid)
+          .update({'status': status, 'updatedAt': FieldValue.serverTimestamp()});
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ownerId  = owner['id'] as String;
@@ -193,6 +203,14 @@ class _OwnerCard extends ConsumerWidget {
     final phone    = owner['phone']  as String?;
     final status   = owner['status'] as String? ?? 'active';
     final active   = status == AppConstants.statusActive;
+    final pending  = status == 'pending';
+    final created  = (owner['createdAt'] as Timestamp?)?.toDate();
+    final (badgeText, badgeColor) = switch (status) {
+      'active'   => ('Active',    AppColors.success),
+      'pending'  => ('Pending',   AppColors.warning),
+      'rejected' => ('Rejected',  AppColors.critical),
+      _          => ('Suspended', AppColors.textSecondary),
+    };
     final initials = name.trim().split(' ')
         .where((s) => s.isNotEmpty).take(2)
         .map((s) => s[0].toUpperCase()).join();
@@ -208,7 +226,7 @@ class _OwnerCard extends ConsumerWidget {
           Container(width: 40, height: 40, decoration: BoxDecoration(
             color: AppColors.primary.withValues(alpha: 0.1),
             shape: BoxShape.circle,
-          ), child: Center(child: Text(initials, style: const TextStyle(
+          ), child: Center(child: Text(initials, style: TextStyle(
               fontSize: 14, fontWeight: FontWeight.w700,
               color: AppColors.primary)))),
           const SizedBox(width: 12),
@@ -219,38 +237,58 @@ class _OwnerCard extends ConsumerWidget {
               children: [
             Text(name, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
                 color: active ? AppColors.textPrimary : AppColors.textDisabled)),
-            Text(email, style: const TextStyle(fontSize: 11,
+            Text(email, style: TextStyle(fontSize: 11,
                 color: AppColors.textSecondary)),
             if (phone != null && phone.isNotEmpty)
-              Text(phone, style: const TextStyle(fontSize: 11,
+              Text(phone, style: TextStyle(fontSize: 11,
                   color: AppColors.textSecondary)),
+            if (created != null)
+              Text('Registered ${DateFormat('d MMM yyyy').format(created)}',
+                  style: TextStyle(fontSize: 10.5,
+                      color: AppColors.textSecondary)),
           ])),
           // Status badge — compact, fixed width matches STATUS column header
           GestureDetector(
-            onTap: onToggleStatus,
+            onTap: pending ? null : onToggleStatus,
             child: SizedBox(
               width: 72,
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 decoration: BoxDecoration(
-                  color: active
-                      ? AppColors.success.withValues(alpha: 0.1)
-                      : AppColors.textDisabled.withValues(alpha: 0.1),
+                  color: badgeColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: active
-                      ? AppColors.success.withValues(alpha: 0.4)
-                      : AppColors.textDisabled.withValues(alpha: 0.4)),
+                  border: Border.all(color: badgeColor.withValues(alpha: 0.4)),
                 ),
-                child: Text(active ? 'Active' : 'Inactive',
+                child: Text(badgeText,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                        color: active ? AppColors.success
-                            : AppColors.textSecondary)),
+                        color: badgeColor)),
               ),
             ),
           ),
           const SizedBox(width: 12),
           // Add Device — fixed width matches ACTIONS column header
+          if (pending)
+            SizedBox(
+              width: 100,
+              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                IconButton(
+                  tooltip: 'Reject',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.close_rounded, size: 20,
+                      color: AppColors.critical),
+                  onPressed: () => _decide(ownerId, 'rejected'),
+                ),
+                IconButton(
+                  tooltip: 'Approve',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.check_circle_rounded, size: 22,
+                      color: AppColors.success),
+                  onPressed: () => _decide(ownerId, AppConstants.statusActive),
+                ),
+              ]),
+            )
+          else
           SizedBox(
             width: 100,
             child: TextButton.icon(
@@ -272,10 +310,10 @@ class _OwnerCard extends ConsumerWidget {
       Padding(
         padding: const EdgeInsets.fromLTRB(68, 0, 16, 10),
         child: Row(children: [
-          const Icon(Icons.fingerprint, size: 12, color: AppColors.textSecondary),
+          Icon(Icons.fingerprint, size: 12, color: AppColors.textSecondary),
           const SizedBox(width: 4),
           Expanded(child: Text('UID: $ownerId',
-              style: const TextStyle(fontSize: 10,
+              style: TextStyle(fontSize: 10,
                   color: AppColors.textSecondary, fontFamily: 'monospace'),
               overflow: TextOverflow.ellipsis)),
           const SizedBox(width: 6),
@@ -288,14 +326,14 @@ class _OwnerCard extends ConsumerWidget {
                 behavior: SnackBarBehavior.floating,
               ));
             },
-            child: const Icon(Icons.copy_outlined, size: 12,
+            child: Icon(Icons.copy_outlined, size: 12,
                 color: AppColors.textSecondary),
           ),
         ]),
       ),
       // ── Devices ─────────────────────────────────────────────────────────
       devicesAsync.when(
-        loading: () => const Padding(
+        loading: () => Padding(
           padding: EdgeInsets.only(bottom: 10, left: 68, right: 16),
           child: LinearProgressIndicator(color: AppColors.primary, minHeight: 2),
         ),
@@ -307,11 +345,11 @@ class _OwnerCard extends ConsumerWidget {
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Icon(Icons.devices_outlined, size: 11,
+                Icon(Icons.devices_outlined, size: 11,
                     color: AppColors.textSecondary),
                 const SizedBox(width: 4),
-                Text('DEVICES (${devices.length})',
-                    style: const TextStyle(fontSize: 9,
+                Text('HUBS (${devices.length})',
+                    style: TextStyle(fontSize: 9,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textSecondary, letterSpacing: 0.8)),
               ]),
@@ -326,24 +364,26 @@ class _OwnerCard extends ConsumerWidget {
 }
 
 // ── Device row (inside owner card) ───────────────────────────────────────────
-class _DeviceRow extends StatelessWidget {
+class _DeviceRow extends ConsumerWidget {
   const _DeviceRow({required this.device});
   final Map<String, dynamic> device;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status0 = ref.watch(deviceStatusProvider(device['id'] as String))
+        .valueOrNull;
+    final online   = status0 != null && status0.isOnline;
+    final lastSeen = status0?.lastSeenAt;
     final name     = device['deviceName'] as String? ?? 'Unnamed Device';
     final location = device['location']   as String?;
     final hwId     = device['hardwareId'] as String?;
-    final status   = device['status']     as String? ?? 'inactive';
-    final isActive = status == AppConstants.statusActive;
-    final color    = isActive ? AppColors.success : AppColors.textDisabled;
+    final color    = online ? AppColors.success : AppColors.textDisabled;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF7FAFF),
+        color: AppColors.cardSubtle,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.border),
       ),
@@ -353,15 +393,24 @@ class _DeviceRow extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(child: Column(
             crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(name, style: const TextStyle(fontSize: 12,
+          Text(name, style: TextStyle(fontSize: 12,
               fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
           if (location != null && location.isNotEmpty)
-            Text(location, style: const TextStyle(fontSize: 11,
+            Text(location, style: TextStyle(fontSize: 11,
                 color: AppColors.textSecondary)),
         ])),
-        if (hwId != null && hwId.isNotEmpty)
-          Text('HW: $hwId', style: const TextStyle(fontSize: 10,
-              color: AppColors.textSecondary, fontFamily: 'monospace')),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(online ? 'Online' : 'Offline',
+              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700,
+                  color: online ? AppColors.success : AppColors.textSecondary)),
+          if (!online && lastSeen != null)
+            Text('seen ${DateFormat('d MMM, HH:mm').format(lastSeen)}',
+                style: TextStyle(fontSize: 9.5,
+                    color: AppColors.textSecondary)),
+          if (hwId != null && hwId.isNotEmpty)
+            Text('HW: $hwId', style: TextStyle(fontSize: 10,
+                color: AppColors.textSecondary, fontFamily: 'monospace')),
+        ]),
       ]),
     );
   }
@@ -410,7 +459,7 @@ class _AddOwnerDialogState extends ConsumerState<_AddOwnerDialog> {
     final state = ref.watch(addOwnerProvider);
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text('Add Owner Account',
+      title: Text('Add Owner Account',
           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17,
               color: AppColors.textPrimary)),
       content: SizedBox(width: 380, child: Form(key: _formKey, child: Column(
@@ -506,7 +555,7 @@ class _AddDeviceDialogState extends ConsumerState<_AddDeviceDialog> {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text('Add Device — ${widget.ownerName}',
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17,
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17,
               color: AppColors.textPrimary)),
       content: SizedBox(width: 380, child: Form(key: _formKey, child: Column(
         mainAxisSize: MainAxisSize.min, children: [
@@ -526,7 +575,7 @@ class _AddDeviceDialogState extends ConsumerState<_AddDeviceDialog> {
             hint: 'ESP32 MAC / flashed ID'),
         const SizedBox(height: 14),
         // Mode selector
-        const Align(alignment: Alignment.centerLeft,
+        Align(alignment: Alignment.centerLeft,
             child: Text('Operating Mode',
                 style: TextStyle(fontSize: 12,
                     color: AppColors.textSecondary))),
@@ -590,7 +639,7 @@ class _ModeSelector extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 6),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: sel ? AppColors.primary.withValues(alpha: 0.07) : Colors.white,
+            color: sel ? AppColors.primary.withValues(alpha: 0.07) : AppColors.card,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
                 color: sel ? AppColors.primary
@@ -604,7 +653,7 @@ class _ModeSelector extends StatelessWidget {
                   border: Border.all(
                       color: sel ? AppColors.primary : AppColors.textDisabled,
                       width: sel ? 5 : 1.5),
-                  color: Colors.white,
+                  color: AppColors.card,
                 )),
             const SizedBox(width: 10),
             Expanded(child: Column(
@@ -612,7 +661,7 @@ class _ModeSelector extends StatelessWidget {
               Text(label, style: TextStyle(fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: sel ? AppColors.primary : AppColors.textPrimary)),
-              Text(desc, style: const TextStyle(fontSize: 11,
+              Text(desc, style: TextStyle(fontSize: 11,
                   color: AppColors.textSecondary)),
             ])),
           ]),
@@ -636,7 +685,7 @@ class _ThresholdRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(children: [
-      Expanded(child: Text(label, style: const TextStyle(fontSize: 12,
+      Expanded(child: Text(label, style: TextStyle(fontSize: 12,
           color: AppColors.textSecondary))),
       const SizedBox(width: 8),
       SizedBox(width: 100,
@@ -649,7 +698,7 @@ class _ThresholdRow extends StatelessWidget {
           )),
       SizedBox(width: 36,
           child: Text('$value%', textAlign: TextAlign.right,
-              style: const TextStyle(fontSize: 13,
+              style: TextStyle(fontSize: 13,
                   fontWeight: FontWeight.w700, color: AppColors.primary))),
     ]);
   }
@@ -673,18 +722,18 @@ class _Field extends StatelessWidget {
   Widget build(BuildContext context) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
-      borderSide: const BorderSide(color: AppColors.border),
+      borderSide: BorderSide(color: AppColors.border),
     );
     return TextFormField(
       controller: ctrl, keyboardType: keyboard,
       decoration: InputDecoration(
         labelText: label, hintText: hint,
         prefixIcon: Icon(icon, size: 18),
-        filled: true, fillColor: const Color(0xFFF7FAFF),
+        filled: true, fillColor: AppColors.cardSubtle,
         border: border, enabledBorder: border,
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
+            borderSide: BorderSide(color: AppColors.primary, width: 1.5)),
       ),
       validator: required
           ? (v) => (v == null || v.trim().isEmpty) ? '$label is required' : null
@@ -699,7 +748,7 @@ class _ErrorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(color: const Color(0xFFFFEBEB),
+    decoration: BoxDecoration(color: AppColors.tintRed,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.critical)),
     child: Row(children: [
@@ -717,14 +766,14 @@ class _InfoBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(color: const Color(0xFFE8F4FD),
+    decoration: BoxDecoration(color: AppColors.tintBlue,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.info.withValues(alpha: 0.5))),
     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Icon(Icons.info_outline, color: AppColors.info, size: 16),
       const SizedBox(width: 8),
       Expanded(child: Text(message,
-          style: const TextStyle(color: AppColors.textPrimary, fontSize: 12,
+          style: TextStyle(color: AppColors.textPrimary, fontSize: 12,
               height: 1.5))),
     ]),
   );

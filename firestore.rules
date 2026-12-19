@@ -26,10 +26,27 @@ service cloud.firestore {
       return signedIn() && myUid() == ownerId;
     }
 
-    // Owner check that reads the device doc — use only in subcollection rules
+    // Hub firmware signs in with this dedicated Firebase account
+    // (FB_HUB_EMAIL in hub_firmware.ino). Keep the two in sync.
+    function isHub() {
+      return signedIn() && request.auth.token.email == 'hub@aquadrops.com';
+    }
+
+    // Approved owner: users/{uid}.status is 'active' (missing = active, for
+    // accounts made before sign-up existed) and role is 'owner' (missing = owner).
+    // pending | inactive (suspended) | rejected → no device access at all.
+    function isActiveOwner() {
+      let u = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return signedIn() &&
+             u.get('role', 'owner') == 'owner' &&
+             u.get('status', 'active') == 'active';
+    }
+
+    // Approved owner of this device — use only in subcollection rules
     function isDeviceOwner(deviceId) {
       return signedIn() &&
-        get(/databases/$(database)/documents/devices/$(deviceId)).data.ownerId == myUid();
+        get(/databases/$(database)/documents/devices/$(deviceId)).data.ownerId == myUid() &&
+        isActiveOwner();
     }
 
     // ── users ─────────────────────────────────────────────────────────────────
@@ -41,12 +58,20 @@ service cloud.firestore {
       // Super admin creates/overwrites any user doc
       allow create, delete: if isSuperAdmin();
 
-      // Super admin can update anything; a user can update their own doc
-      // but is blocked from changing their own role
+      // Self sign-up: only your own doc, only as a pending owner, only these fields
+      allow create: if signedIn() && myUid() == userId &&
+                       request.resource.data.role == 'owner' &&
+                       request.resource.data.status == 'pending' &&
+                       request.resource.data.keys().hasOnly(
+                         ['name', 'email', 'phone', 'role', 'status',
+                          'language', 'createdAt', 'updatedAt']);
+
+      // Super admin can update anything (approve / reject / suspend);
+      // a user can update their own doc but never their role or status
       allow update: if isSuperAdmin() ||
                        (signedIn() && myUid() == userId &&
                         !request.resource.data.diff(resource.data)
-                          .affectedKeys().hasAny(['role']));
+                          .affectedKeys().hasAny(['role', 'status']));
     }
 
     // ── devices ───────────────────────────────────────────────────────────────
@@ -56,76 +81,97 @@ service cloud.firestore {
     match /devices/{deviceId} {
 
       // Firmware self-registration: unauthenticated CREATE only when ownerId is ''
-      allow create: if request.auth == null &&
+      allow create: if isHub() &&
                        request.resource.data.get('ownerId', 'NOT_EMPTY') == '';
 
-      // Super admin: full read/write
-      allow read, update, delete: if isSuperAdmin();
+      // Super admin: read, and write on the ROOT doc only
+      // (Add Device / assign / unassign). Subcollections are monitor-only.
+      allow read, create, update, delete: if isSuperAdmin();
 
-      // Owner reads their own device
-      allow read: if isOwnerOf(resource.data.ownerId);
+      // Approved owner reads their own device
+      allow read: if isOwnerOf(resource.data.ownerId) && isActiveOwner();
 
-      // Claim an unclaimed device: any authenticated user may set ownerId to their uid
-      allow update: if signedIn() &&
+      // Add Hub: an approved owner may fetch ONE unclaimed hub by its ID
+      // (found via claims/{code}). No list: unclaimed hubs can't be browsed.
+      allow get: if signedIn() && resource.data.ownerId == '' && isActiveOwner();
+
+      // Claim an unclaimed device: approved owners only, with the hub's
+      // device code. claims/{code}.deviceId must point at this device.
+      allow update: if signedIn() && isActiveOwner() &&
                        resource.data.ownerId == '' &&
-                       request.resource.data.ownerId == myUid();
+                       request.resource.data.ownerId == myUid() &&
+                       request.resource.data.claimCode is string &&
+                       get(/databases/$(database)/documents/claims/$(request.resource.data.claimCode))
+                         .data.deviceId == deviceId;
 
       // Owner updates their claimed device (config, tankName, etc.) but cannot
       // transfer ownership to someone else
-      allow update: if isOwnerOf(resource.data.ownerId) &&
+      allow update: if isOwnerOf(resource.data.ownerId) && isActiveOwner() &&
                        request.resource.data.ownerId == myUid();
 
       // Firmware heartbeat updates (hubOnline, firmwareVersion, etc.)
       // Unauthenticated but ownerId must not change — firmware can't claim or unclaim
-      allow update: if request.auth == null &&
+      allow update: if isHub() &&
                        request.resource.data.ownerId == resource.data.ownerId;
 
       // ── status/{current} ──────────────────────────────────────────────────
       match /status/{docId} {
         // Firmware writes live status (unauthenticated)
-        allow write: if request.auth == null;
+        allow write: if isHub();
         // Owner and super admin read
         allow read: if isSuperAdmin() || isDeviceOwner(deviceId);
       }
 
       // ── config/{settings} ─────────────────────────────────────────────────
       match /config/{docId} {
-        // Owner and super admin read/write config
-        allow read, write: if isSuperAdmin() || isDeviceOwner(deviceId);
+        // Owner reads/writes config; super admin reads, and may only CREATE the
+        // default settings when adding a device (never edit an owner's config)
+        allow read, write: if isDeviceOwner(deviceId);
+        allow read, create: if isSuperAdmin();
         // Firmware reads config to apply thresholds (unauthenticated read)
-        allow read: if request.auth == null;
+        allow read: if isHub();
       }
 
       // ── commands ──────────────────────────────────────────────────────────
       match /commands/{cmdId} {
-        // Owner creates motor commands; super admin creates too
-        allow create: if isSuperAdmin() || isDeviceOwner(deviceId);
+        // Only the approved owner sends commands (super admin = monitor only)
+        allow create: if isDeviceOwner(deviceId);
 
         // Owner, super admin, and firmware read (firmware polls via runQuery)
         allow read: if isSuperAdmin() || isDeviceOwner(deviceId) ||
-                       request.auth == null;
+                       isHub();
 
         // Firmware marks commands done/expired (unauthenticated update)
-        // Super admin can also update/delete
-        allow update: if request.auth == null || isSuperAdmin();
-        allow delete: if isSuperAdmin();
+        // (super admin: read only)
+        allow update: if isHub();
       }
 
       // ── alerts ────────────────────────────────────────────────────────────
       match /alerts/{alertId} {
         // Firmware creates alerts (unauthenticated)
-        allow create: if request.auth == null;
+        allow create: if isHub();
 
         // Owner and super admin read and acknowledge (update) alerts
         allow read:   if isSuperAdmin() || isDeviceOwner(deviceId);
         allow update: if isSuperAdmin() || isDeviceOwner(deviceId);
+        // Hub resolves its own alerts: may change only status + resolvedAt
+        allow update: if isHub() &&
+                         request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['status', 'resolvedAt']);
         allow delete: if isSuperAdmin();
+      }
+
+      // ── discovery/{nodeIdHex} ─────────────────────────────────────────────
+      // Hub writes LoRa nodes heard during scan_start; owner picks one to pair
+      match /discovery/{nodeId} {
+        allow write: if isHub();
+        allow read, delete: if isSuperAdmin() || isDeviceOwner(deviceId);
       }
 
       // ── history ───────────────────────────────────────────────────────────
       match /history/{docId} {
         // Firmware writes history snapshots (unauthenticated)
-        allow create: if request.auth == null;
+        allow create: if isHub();
         // Owner and super admin read
         allow read:   if isSuperAdmin() || isDeviceOwner(deviceId);
         // Super admin can clean up; no one else should mutate history
@@ -135,11 +181,33 @@ service cloud.firestore {
       // ── motorLogs ─────────────────────────────────────────────────────────
       match /motorLogs/{logId} {
         // Firmware writes motor-run records (unauthenticated)
-        allow create: if request.auth == null;
+        allow create: if isHub();
         // Owner and super admin read
         allow read:   if isSuperAdmin() || isDeviceOwner(deviceId);
         allow update, delete: if isSuperAdmin();
       }
+    }
+
+    // ── claims/{code} → { deviceId } — written by the hub ────────────────
+    // Users may read one code they typed (get), never list all codes.
+    match /claims/{code} {
+      allow get: if signedIn();
+      allow create, update: if isHub();
+      allow delete: if isSuperAdmin();
+    }
+
+    // ── Collection-group alerts (super admin dashboard) ────────────────────
+    match /{path=**}/alerts/{alertId} {
+      allow read: if isSuperAdmin();
+    }
+
+    // ── firmware/{docId} — hub OTA releases ──────────────────────────────
+    // firmware/latest (+ archive v<version>) written by scripts/publish_firmware.js
+    // (Admin SDK). Hub reads it on ota_update; approved owners read it to show
+    // "Update available"; only the super admin may change it from the app.
+    match /firmware/{docId} {
+      allow read:  if isHub() || isSuperAdmin() || isActiveOwner();
+      allow write: if isSuperAdmin();
     }
   }
 }

@@ -6,15 +6,15 @@ import '../../../app_constants.dart';
 import '../../../l10n/app_strings.dart';
 
 // ── Design tokens (login/register shared) ─────────────────────────────────────
-const _kNavy       = AppColors.primary;       // #102D4A
-const _kBlue       = AppColors.secondary;     // #1677B8
-const _kBg         = AppColors.background;    // #F4F7FA
-const _kBorder     = AppColors.border;        // #DCE4EC
+Color get _kNavy       => AppColors.primary;       // #102D4A
+Color get _kBlue       => AppColors.secondary;     // #1677B8
+Color get _kBg         => AppColors.background;    // #F4F7FA
+Color get _kBorder     => AppColors.border;        // #DCE4EC
 const _kRadius     = 12.0;
 const _kInputRadius = 10.0;
 // Greys tuned for readability on the light background (>= 4.4:1 contrast)
-const _kMuted      = Color(0xFF4A5D70);   // secondary text
-const _kHint       = Color(0xFF647586);   // hints, footer
+Color get _kMuted      => AppColors.textSecondary;   // secondary text
+Color get _kHint       => AppColors.dark ? const Color(0xFF7C8FA3) : const Color(0xFF647586);   // hints, footer
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -61,7 +61,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       final role = profile['role'] as String? ?? AppConstants.roleOwner;
       ref.read(userRoleProvider.notifier).state        = role;
       ref.read(userDisplayNameProvider.notifier).state = profile['name'] as String?;
-      final route = role == AppConstants.roleSuperAdmin ? '/super-admin' : '/home';
+      // Pending / suspended / rejected owners go to the status screen, not an error.
+      final route = routeForProfile(profile);
       Navigator.pushReplacementNamed(context, route);
     } else if (ref.read(loginProvider).error == null) {
       // Signed in, but the account has no profile document yet.
@@ -99,11 +100,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     showDialog(context: context, builder: (ctx) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text(AppStrings.t(lang, 'resetPassword'),
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16,
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16,
               color: _kNavy)),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(AppStrings.t(lang, 'resetHint'),
-            style: const TextStyle(fontSize: 13,
+            style: TextStyle(fontSize: 13,
                 color: AppColors.textSecondary)),
         const SizedBox(height: 14),
         TextField(
@@ -111,24 +112,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           keyboardType: TextInputType.emailAddress,
           decoration: InputDecoration(
             hintText: 'your@email.com',
-            prefixIcon: const Icon(Icons.email_outlined, size: 18,
+            prefixIcon: Icon(Icons.email_outlined, size: 18,
                 color: AppColors.textSecondary),
             border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(_kInputRadius),
-                borderSide: const BorderSide(color: _kBorder)),
+                borderSide: BorderSide(color: _kBorder)),
             enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(_kInputRadius),
-                borderSide: const BorderSide(color: _kBorder)),
+                borderSide: BorderSide(color: _kBorder)),
             focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(_kInputRadius),
-                borderSide: const BorderSide(color: _kBlue, width: 1.5)),
+                borderSide: BorderSide(color: _kBlue, width: 1.5)),
           ),
         ),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx),
             child: Text(AppStrings.t(lang, 'cancel'),
-                style: const TextStyle(color: AppColors.textSecondary))),
+                style: TextStyle(color: AppColors.textSecondary))),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: _kNavy,
               shape: RoundedRectangleBorder(
@@ -215,11 +216,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Heading
-        const Text('Welcome back',
+        Text('Welcome back',
             style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800,
                 color: _kNavy, letterSpacing: -0.5)),
         const SizedBox(height: 6),
-        const Text('Sign in to your Aqua Drops account',
+        Text('Sign in to your Aqua Drops account',
             style: TextStyle(fontSize: 15, color: _kMuted, height: 1.4)),
         const SizedBox(height: 20),
 
@@ -320,11 +321,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             // Register link
             const SizedBox(height: 20),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Text("Don't have an account? ",
+              Text("Don't have an account? ",
                   style: TextStyle(fontSize: 14, color: _kMuted)),
               GestureDetector(
                 onTap: loading ? null : () => Navigator.pushNamed(context, '/register'),
-                child: const Text('Create account',
+                child: Text('Create account',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
                         color: _kBlue)),
               ),
@@ -333,7 +334,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         )),
 
         const SizedBox(height: 32),
-        const Center(child: Text('© 2026 Aqua Drops',
+        Center(child: Text('© 2026 Aqua Drops',
             style: TextStyle(fontSize: 11, color: _kHint))),
       ],
     );
@@ -362,7 +363,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       children: [
         // Visible label above the field
         Text(label,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
                 color: _kNavy)),
         const SizedBox(height: 6),
         TextFormField(
@@ -374,14 +375,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           obscureText: obscure,
           enabled: enabled,
           onChanged: (_) => _clearErrors(),
-          style: const TextStyle(fontSize: 15, color: AppColors.textPrimary),
+          style: TextStyle(fontSize: 15, color: AppColors.textPrimary),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(fontSize: 15, color: _kHint),
+            hintStyle: TextStyle(fontSize: 15, color: _kHint),
             prefixIcon: Icon(icon, size: 20, color: _kMuted),
             suffixIcon: suffixIcon,
             filled: true,
-            fillColor: Colors.white,
+            fillColor: AppColors.card,
             border: border(_kBorder),
             enabledBorder: border(_kBorder),
             disabledBorder: border(_kBorder),
@@ -458,15 +459,15 @@ class _CompactBrandHeader extends StatelessWidget {
       ),
       padding: const EdgeInsets.all(12),
       child: Image.asset(AppConstants.logoIcon, fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => const Icon(
+          errorBuilder: (_, __, ___) => Icon(
               Icons.water_drop_outlined, color: _kNavy, size: 36)),
     ),
     const SizedBox(height: 14),
-    const Text(AppConstants.appName,
+    Text(AppConstants.appName,
         style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800,
             color: _kNavy, letterSpacing: -0.4)),
     const SizedBox(height: 4),
-    const Text(AppConstants.appTagline,
+    Text(AppConstants.appTagline,
         style: TextStyle(fontSize: 13, color: _kMuted),
         textAlign: TextAlign.center),
   ]);
@@ -491,7 +492,7 @@ class _LanguageSelector extends ConsumerWidget {
             duration: const Duration(milliseconds: 150),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: BoxDecoration(
-              color: sel ? _kNavy : Colors.white,
+              color: sel ? _kNavy : AppColors.card,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: sel ? _kNavy : _kBorder),
             ),
@@ -516,7 +517,7 @@ class _ErrorBanner extends StatelessWidget {
     child: Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFEBEB),
+      color: AppColors.tintRed,
       borderRadius: BorderRadius.circular(8),
       border: Border.all(color: AppColors.critical.withValues(alpha: 0.4)),
     ),

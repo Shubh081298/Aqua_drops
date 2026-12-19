@@ -21,3 +21,4 @@ lib/firebase_options.dart
 .env
 *.env
 serviceAccountKey.json
+firmware/**/secrets.h
