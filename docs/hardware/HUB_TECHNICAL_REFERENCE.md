@@ -5,13 +5,13 @@ Source of truth for values is `firmware/hub/hub_firmware/hub_config.h`.
 
 | | |
 |---|---|
-| Firmware version | **2.3.0** (node **1.1.0**) |
+| Firmware version | **2.4.0** (node **1.1.0**) |
 | Branch | `feature/hub-wifi-provisioning` (merged into `ui/owner-approval-ui`) |
 | Last commit | `908f87f` (inlet rule + node), OTA `c058bf6`, rules `0d95d06` |
 | Board | ESP32 DevKit / ESP32-WROOM-32 (not WROVER: GPIO16 used) |
 | Arduino core | esp32 3.3.8 |
 | Partition scheme | **Minimal SPIFFS (1.9MB APP with OTA)**, required for OTA |
-| Firmware size | 1,211,903 B = 61 % of the 1,966,080 B app slot |
+| Firmware size | 1,253,335 B = 63 % of the 1,966,080 B app slot |
 | Firebase project | `water-level-moinitoring` (typo is real) |
 | Hub account | `hub@aquadrops.com` (password in git-ignored `secrets.h`) |
 
@@ -151,18 +151,29 @@ Modes: `auto`, `manual`, `status_only`.
 5. Crash / reset / failed self-test → bootloader rolls back to the old firmware, which reports `rolled_back`.
 Motor starts blocked during download/install.
 
-## 7. Timing
+## 7. Offline operation and event storage
 
-Status heartbeat 5 s (app marks offline after 45 s) · commands every 3 s · config every 30 s · history every 10 min · token refresh 55 min · reconnect after 30 s of failed writes · CT RMS every 0.5 s · scan 30 s · pair 5 tries × 1.5 s · watchdog 30 s.
+All motor control and protection runs in the control task and never needs the network: AUTO start/stop, tank full, dry run (current + inlet), overload, phase loss/imbalance, max runtime, UG empty, motor button, buzzer. Settings are cached in NVS.
 
-## 8. Wi-Fi setup
+Offline record (fw 2.4.0, `evqueue.ino`):
+- Events → RAM ring (64) → **flash queue** (LittleFS on the `spiffs` partition, ~780 events with Minimal SPIFFS) every loop pass, online or offline. Survives power cuts. Uploaded oldest-first when online (4 per pass).
+- Events: history snapshot (every 10 min; offline unchanged ones skipped but ≥ 1/hour; plus every tank level change and every motor state change), motor log (each run), alert raised, alert resolved.
+- Times: events from a boot that later gets NTP time get the exact time. If the hub restarted before ever getting the time, the event uses last known time + uptime and is uploaded with `timeApprox: true`.
+- Queue full → oldest not-yet-uploaded events dropped. No flash partition → RAM only (old behaviour).
+- Small risk: a power cut between a successful upload and saving the "uploaded" mark can upload one event twice.
+
+## 8. Timing
+
+Status heartbeat 5 s (app marks offline after 45 s) · commands every 3 s · config every 30 s · history every 10 min (also offline) · token refresh 55 min · reconnect after 30 s of failed writes · CT RMS every 0.5 s · scan 30 s · pair 5 tries × 1.5 s · watchdog 30 s.
+
+## 9. Wi-Fi setup
 
 Hotspot `AquaDrops-xxxx`, password `Aquadrops@123`. Wi-Fi connect timeout 30 s. BOOT held 10 s = forget Wi-Fi. Portal closes after 5 min idle if Wi-Fi is saved.
 
-## 9. Serial commands (115200)
+## 10. Serial commands (115200)
 
 STATUS, HELP, SCAN, PAIR, UNPAIR, MOTOR ON/OFF, MODE AUTO/MANUAL, CLEAR, COOLDOWN, PHASES, AMPS, CAL, LEVEL, UG ON/OFF, BUTTON, OTA, PUSH, REG, CODE, AUTH, RESTART, SIM LEVEL / INLET / AMPS / UG.
 
-## 10. Not yet verified on hardware
+## 11. Not yet verified on hardware
 
-Everything above is compiled only (hub 2.3.0 for ESP32 min_spiffs, node 1.0.0 for NodeMCU). Not yet tested on real hardware: LoRa link hub ⇄ node, pairing, relay, CTs, UG floats, motor button, inlet rule, battery deep sleep, OTA + rollback.
+Everything above is compiled only (hub 2.3.0 for ESP32 min_spiffs, node 1.0.0 for NodeMCU). Not yet tested on real hardware: flash event queue + power-cut recovery, LoRa link hub ⇄ node, pairing, relay, CTs, UG floats, motor button, inlet rule, battery deep sleep, OTA + rollback.
