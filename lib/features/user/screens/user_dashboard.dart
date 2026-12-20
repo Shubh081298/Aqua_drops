@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/repositories/auth_repository.dart';
 import '../providers/user_device_provider.dart';
 import '../widgets/tank_art_view.dart';
-import '../widgets/flow_art.dart';
 import '../../../models/device_status_model.dart';
 import '../../../models/device_config_model.dart';
 import '../../../models/level_stage.dart';
