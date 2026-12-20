@@ -2267,8 +2267,8 @@ class _DeviceSettingsEditorState
       case 'source':
         _sourceType = c.sourceType;
         _customNameCtrl.text = c.sourceName;
-        _capacityCtrl.text = c.tankCapacityLitres.toString();
       case 'oht':
+        _capacityCtrl.text = c.tankCapacityLitres.toString();
         _levelPercentages = List<int>.from(c.levelPercentages);
         _motorOnIdx  = _closestIdx(_levelPercentages, c.minLevelPercent);
         _motorOffIdx = _closestIdx(_levelPercentages, c.maxLevelPercent);
@@ -2326,9 +2326,9 @@ class _DeviceSettingsEditorState
   String? _savedId;      // block that just saved (shows a green tick)
 
   String _sig(String id) => switch (id) {
-    'source' => '$_sourceType|${_customNameCtrl.text.trim()}|'
-                '${_capacityCtrl.text.trim()}',
-    'oht'    => '${_levelPercentages.join(",")}|$_motorOnIdx|$_motorOffIdx',
+    'source' => '$_sourceType|${_customNameCtrl.text.trim()}',
+    'oht'    => '${_capacityCtrl.text.trim()}|${_levelPercentages.join(",")}|'
+                '$_motorOnIdx|$_motorOffIdx',
     'ug'     => '$_ugTankEnabled|${_ugCapacityCtrl.text.trim()}|'
                 '${_ugBotCtrl.text.trim()}|${_ugMidCtrl.text.trim()}',
     'mode'   => _mode,
@@ -2392,8 +2392,8 @@ class _DeviceSettingsEditorState
 
   static const Map<String, String> _kw = {
     'appearance': 'appearance theme light dark mode system',
-    'source':     'water source tank volume capacity litres borewell well',
-    'oht':        'overhead tank oht float levels motor start stop threshold',
+    'source':     'water source borewell well supply type',
+    'oht':        'overhead tank oht volume capacity litres float levels motor start stop threshold',
     'ug':         'underground tank ug sump level volume floats',
     'mode':       'operating mode auto manual status local',
     'motor':      'motor settings protection cooldown max run overload phase',
@@ -2486,10 +2486,10 @@ class _DeviceSettingsEditorState
     final src = id == 'source', oht = id == 'oht', ug = id == 'ug';
     final mode = id == 'mode', motor = id == 'motor', al = id == 'alerts';
 
+    if (oht && _capacityLitres <= 0) {
+      _warn('Overhead tank capacity must be greater than 0'); return;
+    }
     if (src) {
-      if (_capacityLitres <= 0) {
-        _warn('Tank capacity must be greater than 0'); return;
-      }
       if (_sourceType == 'custom' && _customNameCtrl.text.trim().isEmpty) {
         _warn('Enter a custom source name'); return;
       }
@@ -2521,7 +2521,7 @@ class _DeviceSettingsEditorState
         maxLevelPercent:      oht   ? _maxLevel      : c.maxLevelPercent,
         motorEnabled:         motor ? _motorEnabled  : c.motorEnabled,
         cooldownMinutes:      motor ? _cooldown      : c.cooldownMinutes,
-        tankCapacityLitres:   src   ? _capacityLitres : c.tankCapacityLitres,
+        tankCapacityLitres:   oht   ? _capacityLitres : c.tankCapacityLitres,
         levelPercentages:     oht   ? _levelPercentages : c.levelPercentages,
         sourceType:           src   ? _sourceType    : c.sourceType,
         sourceName:           src   ? _customNameCtrl.text.trim() : c.sourceName,
@@ -2674,12 +2674,12 @@ class _DeviceSettingsEditorState
           const AppearanceCard(),
         ]),
         _group('source', Icons.water_drop_outlined, 'Water Source',
-            '${_srcDef(_sourceType).label} \u00b7 ${_fmtVol(_capacityLitres)} L tank', [
+            _srcDef(_sourceType).label, [
           _sourceSection(),
-          _tankCapacitySection(),
         ], saveId: 'source'),
         _group('oht', Icons.water_outlined, 'Overhead Tank',
-            'Float levels and motor start / stop logic', [
+            '${_fmtVol(_capacityLitres)} L \u00b7 float levels and motor logic', [
+          _tankCapacitySection(),
           _levelConfigSection(),
           if (_mode == AppConstants.modeAuto) _thresholdSection(),
         ], saveId: 'oht'),
@@ -2853,6 +2853,12 @@ class _DeviceSettingsEditorState
         if (v != null) setState(() => _sourceType = v);
       },
     ),
+    if (_sourceType == 'ug_tank') ...[
+      const SizedBox(height: 10),
+      _note('The underground tank\u2019s size and float levels are set in the '
+          'Underground Tank menu. The overhead tank size is in the Overhead '
+          'Tank menu.'),
+    ],
     if (_sourceType == 'custom') ...[
       const SizedBox(height: 14),
       TextField(
@@ -2875,7 +2881,7 @@ class _DeviceSettingsEditorState
   // ── Tank capacity ──────────────────────────────────────────────────────────
   Widget _tankCapacitySection() => _SaasCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _secHeader(Icons.water_damage_outlined, 'TANK CONFIGURATION'),
+    _secHeader(Icons.water_damage_outlined, 'OVERHEAD TANK SIZE'),
     const SizedBox(height: 12),
     Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 14),
@@ -2885,7 +2891,7 @@ class _DeviceSettingsEditorState
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         decoration: InputDecoration(
-          labelText: 'Tank Capacity',
+          labelText: 'Overhead Tank Capacity',
           suffixText: 'L',
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
           focusedBorder: OutlineInputBorder(
@@ -2907,7 +2913,7 @@ class _DeviceSettingsEditorState
             borderRadius: BorderRadius.circular(8)),
         child: Column(children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('Full tank (100%)',
+            Text('Overhead tank full (100%)',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             Text('${_fmtVol(_capacityLitres)} L',
                 style: const TextStyle(fontSize: 12,
@@ -2981,7 +2987,7 @@ class _DeviceSettingsEditorState
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         decoration: InputDecoration(
-          labelText: 'UG Tank Capacity',
+          labelText: 'Underground Tank Capacity',
           suffixText: 'L',
           hintText: '2000',
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
