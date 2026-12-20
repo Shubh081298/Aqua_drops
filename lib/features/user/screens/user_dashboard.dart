@@ -364,6 +364,8 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
   }
 
   // ── Settings tab ──────────────────────────────────────────────────────────
+  final GlobalKey<_DeviceSettingsEditorState> _settingsKey = GlobalKey();
+
   Widget _settingsTab(String deviceId) {
     final configAsync = ref.watch(deviceConfigProvider(deviceId));
     return configAsync.when(
@@ -372,6 +374,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
       error: (e, _) => Center(child: Text('$e',
           style: const TextStyle(color: AppColors.critical))),
       data: (config) => _DeviceSettingsEditor(
+        key: _settingsKey,
         deviceId: deviceId,
         config: config,
         active: _currentTab == 3,
@@ -386,7 +389,13 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
   // ── Bottom nav ────────────────────────────────────────────────────────────
   Widget _bottomNav(int alertCount) => NavigationBar(
     selectedIndex: _currentTab,
-    onDestinationSelected: (i) => setState(() => _currentTab = i),
+    onDestinationSelected: (i) async {
+      if (_currentTab == 3 && i != 3) {
+        final ok = await _settingsKey.currentState?.confirmLeave() ?? true;
+        if (!ok || !mounted) return;
+      }
+      setState(() => _currentTab = i);
+    },
     backgroundColor: AppColors.card,
     indicatorColor: AppColors.primary.withValues(alpha: 0.1),
     shadowColor: Colors.black12,
@@ -2177,6 +2186,7 @@ class _ErrorScaffold extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════════════════
 class _DeviceSettingsEditor extends ConsumerStatefulWidget {
   const _DeviceSettingsEditor({
+    super.key,
     required this.deviceId,
     required this.config,
     required this.onSignOut,
@@ -2262,13 +2272,13 @@ class _DeviceSettingsEditorState
     _alertLowCtrl     = TextEditingController();
     _alertAmpsCtrl    = TextEditingController();
     _alertOfflineCtrl = TextEditingController();
+    for (final g in _saveGroups) { _loadGroup(g, widget.config); }
+    _captureBase();
     for (final c in [_customNameCtrl, _capacityCtrl, _ugCapacityCtrl,
         _ugBotCtrl, _ugMidCtrl, _alertLowCtrl, _alertAmpsCtrl,
         _alertOfflineCtrl]) {
       c.addListener(_refresh);          // keeps the "Save" buttons up to date
     }
-    for (final g in _saveGroups) { _loadGroup(g, widget.config); }
-    _captureBase();
   }
 
   void _refresh() { if (mounted) setState(() {}); }
@@ -2368,15 +2378,14 @@ class _DeviceSettingsEditorState
       // Refresh only the blocks the user is not editing, so saving one
       // section never wipes unsaved changes in another.
       final clean = _saveGroups.where((g) => !_dirty(g)).toList();
-      setState(() {
-        for (final g in clean) { _loadGroup(g, widget.config); }
-        _captureBase(clean);
-      });
+      for (final g in clean) { _loadGroup(g, widget.config); }
+      setState(() => _captureBase(clean));
     }
   }
 
   @override
   void dispose() {
+    _searchCtrl.dispose();
     _customNameCtrl.dispose();
     _capacityCtrl.dispose();
     _ugCapacityCtrl.dispose();
@@ -2396,6 +2405,96 @@ class _DeviceSettingsEditorState
       _motorOnIdx  = 0;
       _motorOffIdx = _levelCount - 1;
     });
+  }
+
+  // ── Search, discard, reset, leave-prompt ───────────────────────────────────
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _q = '';
+  final Map<String, DateTime> _lastSaved = {};
+
+  static const Map<String, String> _kw = {
+    'appearance': 'appearance theme light dark mode system',
+    'source':     'water source tank volume capacity litres borewell well',
+    'oht':        'overhead tank oht float levels motor start stop threshold',
+    'ug':         'underground tank ug sump level volume floats',
+    'mode':       'operating mode auto manual status local',
+    'motor':      'motor settings protection cooldown max run overload phase',
+    'node':       'tank node scan pair sensor',
+    'firmware':   'hub firmware update ota version',
+    'alerts':     'alert rules notification low level overload offline',
+  };
+
+  bool _matches(String id, String title) {
+    if (_q.isEmpty) return true;
+    return '$title ${_kw[id] ?? ''}'.toLowerCase().contains(_q);
+  }
+
+  String _fmtTime(DateTime t) {
+    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    final m = t.minute.toString().padLeft(2, '0');
+    return '$h:$m ${t.hour >= 12 ? 'PM' : 'AM'}';
+  }
+
+  bool get hasUnsaved => _saveGroups.any(_dirty);
+
+  /// Puts one block back to what is saved.
+  void _discardGroup(String id) {
+    _loadGroup(id, widget.config);
+    setState(() => _captureBase([id]));
+  }
+
+  /// Fills a block with the recommended values. The user still presses Save.
+  void _resetGroup(String id) {
+    if (id == 'motor') {
+      _motorEnabled = true;
+      _cooldown     = 10;
+      _maxRun       = DeviceConfigModel.defaultMaxRunMinutes;
+      _noRiseAuto   = true;
+      _noRiseMin    = 60;
+      _startGrace   = DeviceConfigModel.defaultStartGraceSeconds;
+      _inletWait    = 0;
+    } else if (id == 'alerts') {
+      _alertLowCtrl.text     = '15';
+      _alertAmpsCtrl.text    = '10.0';
+      _alertOfflineCtrl.text = '15';
+    }
+    setState(() {});
+  }
+
+  /// Asked when the user taps another tab. True = fine to leave.
+  Future<bool> confirmLeave() async {
+    if (!hasUnsaved) return true;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Unsaved changes'),
+        content: const Text('Some settings were changed but not saved. '
+            'What would you like to do?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, 'stay'),
+              child: const Text('Stay')),
+          TextButton(onPressed: () => Navigator.pop(ctx, 'discard'),
+              child: const Text('Discard')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, 'save'),
+              child: const Text('Save all')),
+        ],
+      ),
+    );
+    if (!mounted) return false;
+    if (choice == 'discard') {
+      for (final g in _saveGroups.where(_dirty).toList()) {
+        _discardGroup(g);
+      }
+      return true;
+    }
+    if (choice == 'save') {
+      for (final g in _saveGroups.where(_dirty).toList()) {
+        await _saveGroup(g);
+        if (!mounted) return false;
+      }
+      return !hasUnsaved;
+    }
+    return false;
   }
 
   void _warn(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -2476,7 +2575,10 @@ class _DeviceSettingsEditorState
             .set({'motorPhases': _motorPhases}, SetOptions(merge: true));
       }
       if (!mounted) return;
-      setState(() { _savingId = null; _savedId = id; _captureBase([id]); });
+      setState(() {
+        _savingId = null; _savedId = id; _captureBase([id]);
+        _lastSaved[id] = DateTime.now();
+      });
       await Future.delayed(const Duration(seconds: 2));
       if (mounted && _savedId == id) setState(() => _savedId = null);
     } catch (e) {
@@ -2489,37 +2591,66 @@ class _DeviceSettingsEditorState
     }
   }
 
-  /// Save button that sits at the bottom of each open settings block.
+  /// Save / Discard / Reset row at the bottom of each open settings block.
   Widget _saveBar(String id) {
     final dirty  = _dirty(id);
     final saving = _savingId == id;
     final saved  = _savedId == id && !dirty;
+    final last   = _lastSaved[id];
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
-      child: Row(children: [
-        Expanded(child: Text(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
           saving ? 'Saving\u2026'
               : saved ? 'All changes saved'
               : dirty ? 'You have unsaved changes' : 'No changes',
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
               color: dirty ? AppColors.warning
-                  : saved ? AppColors.success : AppColors.textDisabled))),
-        SizedBox(height: 42, child: FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: saved ? AppColors.success : AppColors.primary,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12))),
-          onPressed: (dirty && !saving) ? () => _saveGroup(id) : null,
-          icon: saving
-              ? const SizedBox(width: 16, height: 16,
-                  child: CircularProgressIndicator(
-                      color: Colors.white, strokeWidth: 2.2))
-              : Icon(saved ? Icons.check_rounded : Icons.save_outlined,
-                  size: 18),
-          label: Text(saving ? 'Saving' : saved ? 'Saved' : 'Save',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-        )),
+                  : saved ? AppColors.success : AppColors.textDisabled)),
+        if (last != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text('Last saved today at ${_fmtTime(last)}',
+                style: TextStyle(fontSize: 11,
+                    color: AppColors.textSecondary))),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8, runSpacing: 8,
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (id == 'motor' || id == 'alerts')
+              TextButton.icon(
+                onPressed: saving ? null : () => _resetGroup(id),
+                icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                label: const Text('Recommended')),
+            if (dirty && !saving)
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 42),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12))),
+                onPressed: () => _discardGroup(id),
+                child: const Text('Discard')),
+            SizedBox(height: 42, child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: saved ? AppColors.success : AppColors.primary,
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12))),
+              onPressed: (dirty && !saving) ? () => _saveGroup(id) : null,
+              icon: saving
+                  ? const SizedBox(width: 16, height: 16,
+                      child: CircularProgressIndicator(
+                          color: Colors.white, strokeWidth: 2.2))
+                  : Icon(saved ? Icons.check_rounded : Icons.save_outlined,
+                      size: 18),
+              label: Text(saving ? 'Saving' : saved ? 'Saved' : 'Save',
+                  style: const TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w700)),
+            )),
+          ],
+        ),
       ]),
     );
   }
@@ -2532,7 +2663,32 @@ class _DeviceSettingsEditorState
         Text('Settings', style: TextStyle(fontSize: 20,
             fontWeight: FontWeight.w800, color: AppColors.textPrimary,
             letterSpacing: -0.4)),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _searchCtrl,
+          onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
+          decoration: InputDecoration(
+            hintText: 'Search settings',
+            prefixIcon: const Icon(Icons.search_rounded, size: 20),
+            suffixIcon: _q.isEmpty ? null : IconButton(
+              icon: const Icon(Icons.close_rounded, size: 18),
+              onPressed: () => setState(() {
+                _searchCtrl.clear(); _q = '';
+              })),
+            filled: true,
+            fillColor: AppColors.cardSubtle,
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none),
+          ),
+        ),
         const SizedBox(height: 16),
+        if (_q.isNotEmpty && !_kw.keys.any((k) => _matches(k, k)))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: Text('No settings match your search',
+                style: TextStyle(color: AppColors.textSecondary)))),
 
         // Every block sits under its own title; tap a title to open / close it.
         _group('appearance', Icons.contrast_rounded, 'Appearance',
@@ -2612,7 +2768,8 @@ class _DeviceSettingsEditorState
 
   Widget _group(String id, IconData icon, String title, String subtitle,
       List<Widget> children, {bool forceOpen = false, String? saveId}) {
-    final open = forceOpen || _openGroups.contains(id);
+    if (!_matches(id, title)) return const SizedBox.shrink();
+    final open = forceOpen || _q.isNotEmpty || _openGroups.contains(id);
     final pending = saveId != null && _dirty(saveId);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
