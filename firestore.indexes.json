@@ -15,36 +15,6 @@
       ]
     },
     {
-      "collectionGroup": "history",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "timestamp",
-          "order": "DESCENDING"
-        }
-      ]
-    },
-    {
-      "collectionGroup": "motorLogs",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "startedAt",
-          "order": "DESCENDING"
-        }
-      ]
-    },
-    {
-      "collectionGroup": "commands",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "createdAt",
-          "order": "DESCENDING"
-        }
-      ]
-    },
-    {
       "collectionGroup": "commands",
       "queryScope": "COLLECTION",
       "fields": [
@@ -73,6 +43,10 @@
           "queryScope": "COLLECTION"
         },
         {
+          "arrayConfig": "CONTAINS",
+          "queryScope": "COLLECTION"
+        },
+        {
           "order": "ASCENDING",
           "queryScope": "COLLECTION_GROUP"
         },
@@ -92,6 +66,10 @@
         },
         {
           "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "arrayConfig": "CONTAINS",
           "queryScope": "COLLECTION"
         },
         {
