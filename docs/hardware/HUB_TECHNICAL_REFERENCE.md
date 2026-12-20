@@ -155,6 +155,8 @@ Modes: `auto`, `manual`, `status_only`.
 
 `devices/{MAC}` (device ID = hub MAC "AA:BB:…").
 
+**Node signal (2.6.1):** status `nodeRssi` (dBm) + `nodeSnr` (dB, 1 decimal) of the last DATA packet, null before the first packet. App rating (`DeviceStatusModel.nodeSignal`): good = RSSI ≥ -90 and SNR ≥ 5; ok = RSSI ≥ -105 and SNR ≥ 0; weak = below; none = not paired or level "stale". SF7/125 kHz limit ≈ -123 dBm / SNR -7.5 dB.
+
 **status/current (hub writes):** waterLevelPercent, levelValidity, motorState, motorStateSince, motorMode, motorRunningSince, motorConfirmedRunning, motorCurrentAmps, ctAmps, motorPhases, cooldownSeconds, faultReason, inletFlowDetected, hubOnline, lastSeenAt, nodeRssi, wifiRssi, nodePaired, scanActive, activeAlertCount, ugTankLevelPercent, ugTankLevelValidity, highestFloatSeen (0–4, 2.5.1), motorHealth, motorHealthReason, currentImbalancePct (3-phase, else null), runCurrentVsBaselinePct (live while running, else last run; null = no baseline), baselineAmps (null until 1 run), baselineAmpsPhases [3] (3-phase, else null), baselineRunsLearned (0–5) — all 2.6.0, firmwareVersion, otaState, otaProgress, otaTargetVersion, otaMessage.
 
 **config/settings (app writes, hub polls every 30 s):** operatingMode, motorEnabled, motorPhases, levelPercentages, minLevelPercent, maxLevelPercent, cooldownMinutes, alertLowLevelPct, alertMotorOverloadAmps, alertOfflineMinutes, ugTankEnabled, ugLevelPercentages [3 ascending, ≤100], inletWaitSeconds (0 = off, 10–1800), maxRunMinutes (10–360, default 120), noRiseMinutes (0 = auto, 5–240), startGraceSeconds (0–20, default 5), configVersion.

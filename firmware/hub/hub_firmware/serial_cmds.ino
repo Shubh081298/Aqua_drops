@@ -141,9 +141,9 @@ void printStatus() {
                 k.ugEnabled ? "on" : "OFF", s.ugPercent, s.ugValidity, s.ugLevel,
                 s.ugSim >= 0 ? " [SIM]" : "", s.ugLowLock ? "  AUTO waits for refill" : "",
                 (s.ugBits >> 2) & 1, (s.ugBits >> 1) & 1, s.ugBits & 1);
-  Serial.printf("  Node    : %s  last packet %s  RSSI %d\n",
+  Serial.printf("  Node    : %s  last packet %s  RSSI %d dBm  SNR %.1f dB\n",
                 s.nodePaired ? nodeHex(s.nodeId).c_str() : "not paired",
-                s.haveNodePkt ? (String((now - s.lastNodeMs) / 1000) + " s ago").c_str() : "never", s.nodeRssi);
+                s.haveNodePkt ? (String((now - s.lastNodeMs) / 1000) + " s ago").c_str() : "never", s.nodeRssi, s.nodeSnr);
   Serial.printf("  Motor   : %s  mode %s  relay %s  for %lu s  by %s\n", MOTOR_ST_NAME[s.motor],
                 s.autoMode ? "auto" : "manual", s.relayOn ? "ON" : "off", (now - s.stateSince) / 1000, s.startedBy);
   if (s.motor == M_FAULT) Serial.printf("  Fault   : %s  (type CLEAR)\n", s.faultReason);

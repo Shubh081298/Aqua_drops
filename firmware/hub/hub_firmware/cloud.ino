@@ -289,6 +289,7 @@ bool pushStatus() {
     "\"hubOnline\":"             + fsBool(true) + ","
     "\"wifiRssi\":"              + fsInt(WiFi.RSSI()) + ","
     "\"nodeRssi\":"              + (s.haveNodePkt ? fsInt(s.nodeRssi) : fsNull()) + ","
+    "\"nodeSnr\":"               + (s.haveNodePkt ? fsDbl(roundf(s.nodeSnr * 10) / 10) : fsNull()) + ","
     "\"nodePaired\":"            + fsBool(s.nodePaired) + ","
     "\"inletFlowDetected\":"     + fsBool(s.inlet1 || s.inlet2) + ","
     "\"motorConfirmedRunning\":" + fsBool(confirmed) + ","

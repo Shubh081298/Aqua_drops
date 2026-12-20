@@ -68,6 +68,12 @@ abstract final class AppConstants {
   // Water source (config sourceType). The UG floats belong to the UG tank
   // source only: UG monitoring is active only when sourceType is ug_tank.
   static const String sourceUgTank       = 'ug_tank';
+
+  // Tank node radio signal (DeviceStatusModel.nodeSignal)
+  static const String signalGood         = 'good';    // RSSI ≥ -90 dBm and SNR ≥ 5 dB
+  static const String signalOk           = 'ok';      // RSSI ≥ -105 dBm and SNR ≥ 0 dB
+  static const String signalWeak         = 'weak';    // below that: packets may drop
+  static const String signalNone         = 'none';    // no node, or nothing heard for 60 s
   static const String cmdMotorFaultClear = 'motor_fault_clear'; // reset fault → idle
   static const String cmdOtaUpdate       = 'ota_update';        // hub installs firmware/latest (motor must be off)
 

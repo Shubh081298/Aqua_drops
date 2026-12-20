@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../app_constants.dart';
 
 class DeviceStatusModel {
   const DeviceStatusModel({
@@ -13,6 +14,7 @@ class DeviceStatusModel {
     this.motorCurrentAmps,
     this.motorConfirmedRunning = false,
     this.rssi,
+    this.nodeSnr,
     this.lastSeenAt,
     this.ugTankLevelPercent    = 0,
     this.ugTankLevelValidity   = 'unknown',
@@ -58,6 +60,7 @@ class DeviceStatusModel {
   final double?   motorCurrentAmps;
   final bool      motorConfirmedRunning;
   final int?      rssi;
+  final double?   nodeSnr;     // LoRa SNR in dB of the node's last packet (hub fw 2.6.1+)
   final DateTime? lastSeenAt;
   final int       ugTankLevelPercent;
   final String    ugTankLevelValidity;
@@ -109,6 +112,31 @@ class DeviceStatusModel {
       lastSeenAt != null &&
       DateTime.now().difference(lastSeenAt!) <= const Duration(seconds: 45);
 
+  /// Tank node signal: AppConstants.signalGood / signalOk / signalWeak /
+  /// signalNone. None = no paired node, or the hub heard nothing for 60 s
+  /// (levelValidity "stale"); the last dBm is then out of date.
+  String get nodeSignal {
+    if (nodePaired != true || rssi == null ||
+        levelValidity == AppConstants.levelStale) {
+      return AppConstants.signalNone;
+    }
+    return signalQuality(rssi!, nodeSnr);
+  }
+
+  /// Rating for one reading. The link is SF7 / 125 kHz: the radio loses
+  /// packets near -123 dBm or SNR -7.5 dB, so these leave a margin. The worse
+  /// of RSSI and SNR wins; SNR is skipped when the hub doesn't send it (< 2.6.1).
+  static String signalQuality(int rssi, double? snr) {
+    int grade(num v, num good, num ok) => v >= good ? 2 : v >= ok ? 1 : 0;
+    var g = grade(rssi, -90, -105);
+    if (snr != null) {
+      final s = grade(snr, 5, 0);
+      if (s < g) g = s;
+    }
+    return const [AppConstants.signalWeak, AppConstants.signalOk,
+                  AppConstants.signalGood][g];
+  }
+
   bool get isStale {
     if (lastSeenAt == null) return true;
     return DateTime.now().difference(lastSeenAt!) >
@@ -142,6 +170,7 @@ class DeviceStatusModel {
       motorConfirmedRunning: d['motorConfirmedRunning'] as bool?   ?? false,
       // Hub firmware writes nodeRssi (LoRa) and wifiRssi separately
       rssi:                 (d['nodeRssi']               as num?)?.toInt(),
+      nodeSnr:              (d['nodeSnr']                as num?)?.toDouble(),
       lastSeenAt:           (d['lastSeenAt']            as Timestamp?)?.toDate(),
       ugTankLevelPercent:   (d['ugTankLevelPercent']    as num?)?.toInt() ?? 0,
       ugTankLevelValidity:   d['ugTankLevelValidity']   as String? ?? 'unknown',

@@ -59,6 +59,7 @@ void loraPoll() {
   while (LoRa.available() && n < (int)sizeof(b)) b[n++] = LoRa.read();
   while (LoRa.available()) LoRa.read();
   int rssi = LoRa.packetRssi();
+  float snr = LoRa.packetSnr();
   if (n < 2 || pktXor(b, n - 1) != b[n - 1]) return;      // bad checksum
 
   uint8_t  type = b[0];
@@ -95,6 +96,7 @@ void loraPoll() {
     if (gs.nodePaired && id == gs.nodeId && pktGet32(b + 5) == g_hubId) {
       applyNodeData(b[10], b[11], now);           // control.ino
       if (rssi != gs.nodeRssi) gs.nodeRssi = rssi;
+      gs.nodeSnr = snr;
       ack[0] = PKT_DATA_ACK;
       pktPut32(ack + 1, id);
       pktPut32(ack + 5, g_hubId);

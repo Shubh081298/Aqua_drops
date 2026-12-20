@@ -64,6 +64,7 @@ struct HubState {
   bool     haveNodePkt  = false;
   unsigned long lastNodeMs = 0;
   int      nodeRssi     = 0;
+  float    nodeSnr      = 0;        // dB, last DATA packet (2.6.1). SF7 needs > -7.5 dB
   int      levelPercent = 0;
   const char* validity  = "unknown"; // valid | stale | unknown
 
