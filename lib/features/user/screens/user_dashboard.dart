@@ -219,7 +219,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
         // Aqua Drops logo
         Image.asset('assets/images/aqua_drops_favicon_borderless.png',
             width: 36, height: 36, fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => Icon(Icons.water_drop_rounded,
+            errorBuilder: (_, _, _) => Icon(Icons.water_drop_rounded,
                 size: 28, color: AppColors.primary)),
         const SizedBox(width: 10),
         Expanded(child: Column(
@@ -281,13 +281,6 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
             _wideLayout(deviceId, status, config)
           else
             _narrowLayout(deviceId, status, config),
-
-          // Underground tank card (when enabled)
-          if (config != null && config.ugTankEnabled &&
-              config.sourceType != 'ug_tank') ...[
-            const SizedBox(height: 14),
-            _UgTankCard(status: status, config: config),
-          ],
 
           const SizedBox(height: 14),
 
@@ -361,12 +354,17 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
     return Column(children: [
       _MotorCurrentCard(status: status),
       const SizedBox(height: 10),
+      if (status.nodePaired == true) ...[
+        _NodeSignalCard(status: status),
+        const SizedBox(height: 10),
+      ],
       _CompactStatusCard(
         icon: Icons.router_outlined,
         label: 'Hub',
         value: status.isOnline ? 'Online' : 'Offline',
         valueColor: status.isOnline ? AppColors.success : AppColors.textDisabled,
-        subtitle: status.rssi != null ? 'Node signal ${status.rssi} dBm' : null,
+        subtitle: status.nodePaired == true
+            ? 'Node signal: ${_signalLabel(status.nodeSignal)}' : null,
         iconColor: status.isOnline ? AppColors.success : AppColors.textDisabled,
       ),
     ]);
@@ -580,7 +578,7 @@ class _WaterSystemPanel extends StatelessWidget {
                 motorState:       status.motorState,
                 confirmedRunning: isRunning,
                 sourceType:       src.id,
-                ugEnabled:        config?.ugTankEnabled == true,
+                ugEnabled:        config?.ugActive == true,
                 levelColor:       isValid ? levelColor : null,
                 ugColor:          ugColor,
                 ugLevels:         config?.ugLevelPercentages ??
@@ -606,7 +604,7 @@ class _WaterSystemPanel extends StatelessWidget {
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
                         color: motorColor)),
                 ]),
-                sourceInfo: (src.id == 'ug_tank' && config?.ugTankEnabled == true)
+                sourceInfo: (src.id == 'ug_tank' && config?.ugActive == true)
                     ? _UgSceneInfo(status: status, config: config!)
                     : Column(crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min, children: [
@@ -620,12 +618,6 @@ class _WaterSystemPanel extends StatelessWidget {
                     Text('Level monitoring off',
                         style: TextStyle(fontSize: 9,
                             color: AppColors.textDisabled)),
-                  ],
-                  // UG level chip when UG monitoring is on for another source
-                  if (config?.ugTankEnabled == true &&
-                      src.id != 'ug_tank') ...[
-                    const SizedBox(height: 5),
-                    _UgLevelChip(status: status, stage: ugStage),
                   ],
                 ]),
               ),
@@ -664,106 +656,6 @@ class _WaterSystemPanel extends StatelessWidget {
     'fault'     => 'Fault',
     _           => 'Standby',
   };
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// UNDERGROUND TANK CARD
-// ═══════════════════════════════════════════════════════════════════════════════
-class _UgTankCard extends StatelessWidget {
-  const _UgTankCard({required this.status, required this.config});
-  final DeviceStatusModel  status;
-  final DeviceConfigModel  config;
-
-  @override
-  Widget build(BuildContext context) {
-    final level    = status.ugTankLevelPercent;
-    final isValid  = status.ugTankLevelValidity == AppConstants.levelValid;
-    final stage    = isValid ? config.ugStage(level) : null;
-    final levelColor = stage != null
-        ? AppColors.forStage(stage) : AppColors.textDisabled;
-    final volume   = isValid && config.ugTankCapacityLitres > 0
-        ? (config.ugTankCapacityLitres * level / 100).round() : null;
-
-    return _SaasCard(child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        Icon(Icons.storage_outlined, size: 14,
-            color: AppColors.textSecondary),
-        const SizedBox(width: 6),
-        Text('UNDERGROUND TANK',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary, letterSpacing: 1.0)),
-        const Spacer(),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(
-            color: (isValid ? AppColors.success : AppColors.textDisabled)
-                .withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 6, height: 6,
-                decoration: BoxDecoration(
-                    color: isValid ? AppColors.success : AppColors.textDisabled,
-                    shape: BoxShape.circle)),
-            const SizedBox(width: 4),
-            Text(isValid ? 'Floats OK'
-                : status.ugTankLevelValidity == 'fault' ? 'Float fault' : 'No data',
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600,
-                    color: isValid ? AppColors.success : AppColors.textDisabled)),
-          ]),
-        ),
-      ]),
-      const SizedBox(height: 10),
-      Divider(height: 1, color: AppColors.border),
-      const SizedBox(height: 10),
-
-      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Text(isValid ? '$level%' : '—',
-            style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900,
-                color: levelColor, height: 1.0, letterSpacing: -2)),
-        if (volume != null) ...[
-          const SizedBox(width: 10),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${_fmtVol(volume)} L',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
-                      color: levelColor.withValues(alpha: 0.8))),
-              Text('/ ${_fmtVol(config.ugTankCapacityLitres)} L',
-                  style: TextStyle(fontSize: 11,
-                      color: AppColors.textSecondary)),
-            ]),
-          ),
-        ],
-        const Spacer(),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-              color: levelColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8)),
-          child: Text(stage?.label ?? '—',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                  color: levelColor)),
-        ),
-      ]),
-
-      const SizedBox(height: 10),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(5),
-        child: LinearProgressIndicator(
-          value: isValid ? level / 100.0 : 0,
-          backgroundColor: AppColors.border,
-          valueColor: AlwaysStoppedAnimation<Color>(levelColor),
-          minHeight: 10,
-        ),
-      ),
-      const SizedBox(height: 6),
-      Text('UG Storage — ${_fmtVol(config.ugTankCapacityLitres)} L capacity',
-          style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-    ]));
-  }
-
 }
 
 /// Small coloured pill with the tank's stage label (Empty, Low, Half, …).
@@ -836,38 +728,6 @@ class _UgSceneInfo extends StatelessWidget {
                     : fault ? AppColors.critical : AppColors.textDisabled)),
       ]),
     ]));
-  }
-}
-
-// ── UG level chip shown in source node ───────────────────────────────────────
-class _UgLevelChip extends StatelessWidget {
-  const _UgLevelChip({required this.status, this.stage});
-  final DeviceStatusModel status;
-  final LevelStage?       stage;
-
-  @override
-  Widget build(BuildContext context) {
-    final ugValid = status.ugTankLevelValidity == AppConstants.levelValid;
-    final ugLevel = status.ugTankLevelPercent;
-    final color = !ugValid
-        ? AppColors.textDisabled
-        : stage != null ? AppColors.forStage(stage!) : AppColors.forLevel(ugLevel);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.storage, size: 10, color: color),
-        const SizedBox(width: 3),
-        Text(!ugValid ? '—'
-                : stage != null ? '${stage!.label} · $ugLevel%' : '$ugLevel%',
-            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                color: color)),
-      ]),
-    );
   }
 }
 
@@ -1260,10 +1120,10 @@ class _MotorCard extends StatelessWidget {
         _InfoBox(
           icon: Icons.ac_unit_rounded, color: AppColors.info,
           title: 'Motor is resting',
-          child: _CooldownText(
-              since: status.motorStateSince, seconds: status.cooldownSeconds),
           note: 'After every run the motor takes a short rest. This protects '
               'it from overheating and from starting again and again.',
+          child: _CooldownText(
+              since: status.motorStateSince, seconds: status.cooldownSeconds),
         ),
         const SizedBox(height: 12),
       ],
@@ -1630,7 +1490,7 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
     try {
       final ref = await _cmds.add({
         'commandType': type,
-        if (nodeId != null) 'nodeId': nodeId,
+        'nodeId': ?nodeId,
         'requestedBy': FirebaseAuth.instance.currentUser?.uid ?? 'unknown',
         'status':      AppConstants.cmdPending,
         'createdAt':   FieldValue.serverTimestamp(),
@@ -1683,14 +1543,16 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
             color: paired == true ? AppColors.success : AppColors.textSecondary),
         const SizedBox(width: 8),
         Expanded(child: Text(
-            paired == true
-                ? 'Tank node paired'
-                  '${status?.rssi != null ? ' · ${status!.rssi} dBm' : ''}'
+            paired == true ? 'Tank node paired'
                 : paired == false ? 'No tank node paired yet'
                 : 'Node status unknown',
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary))),
       ]),
+      if (paired == true && status != null) ...[
+        const SizedBox(height: 8),
+        _SignalRow(status: status),
+      ],
       const SizedBox(height: 12),
       OutlinedButton.icon(
         style: OutlinedButton.styleFrom(
@@ -1718,36 +1580,54 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
         Text('Scanning (about 30 s). Power on the tank node now.',
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
       ],
-      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .collection(AppConstants.colDevices).doc(widget.deviceId)
-            .collection('discovery').snapshots(),
-        builder: (context, snap) {
-          final cutoff = DateTime.now().subtract(const Duration(minutes: 10));
-          final docs = (snap.data?.docs ?? []).where((d) {
-            final t = (d.data()['seenAt'] as Timestamp?)?.toDate();
-            return t != null && t.isAfter(cutoff);
-          }).toList()
-            ..sort((a, b) => ((b.data()['rssi'] as num?) ?? -200)
-                .compareTo((a.data()['rssi'] as num?) ?? -200));
-          if (docs.isEmpty) return const SizedBox.shrink();
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-            const SizedBox(height: 14),
-            Text('Nodes found',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
-                    color: AppColors.primary)),
-            const SizedBox(height: 8),
-            for (final d in docs) _foundTile(d.data()),
-          ]);
-        },
-      ),
+      ..._foundList(),
     ]));
   }
 
-  Widget _foundTile(Map<String, dynamic> n) {
-    final id   = (n['nodeId'] as String?) ?? '';
-    final rssi = (n['rssi'] as num?)?.toInt();
+  /// Nodes the hub heard in the last 2 minutes (never the paired one).
+  List<Widget> _foundList() {
+    final nodes = ref.watch(pairableNodesProvider(widget.deviceId)).valueOrNull
+        ?? const <DiscoveredNode>[];
+    if (nodes.isEmpty) return const [];
+    return [
+      const SizedBox(height: 14),
+      Text('Nodes found',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
+              color: AppColors.primary)),
+      const SizedBox(height: 8),
+      for (final n in nodes) _foundTile(n),
+    ];
+  }
+
+  /// One tank node per hub: pairing another one replaces the current node.
+  Future<void> _pairTapped(String newId) async {
+    final status = ref.read(deviceStatusProvider(widget.deviceId)).valueOrNull;
+    final oldId = ref.read(userDevicesProvider).valueOrNull
+        ?.where((d) => d.deviceId == widget.deviceId)
+        .map((d) => d.pairedNodeId).firstOrNull;
+    if (oldId != null || status?.nodePaired == true) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Replace tank node?'),
+          content: Text('Replace node ${oldId ?? 'currently paired'} with '
+              '$newId? The old node will stop reporting.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Replace')),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    _run(AppConstants.cmdPairNode, nodeId: newId);
+  }
+
+  Widget _foundTile(DiscoveredNode n) {
+    final id   = n.nodeId;
+    final rssi = n.rssi;
     final busyHere = _busy && _pairingId == id;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -1775,7 +1655,7 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10))),
           onPressed: (_busy || id.isEmpty)
-              ? null : () => _run(AppConstants.cmdPairNode, nodeId: id),
+              ? null : () => _pairTapped(id),
           child: busyHere
               ? const SizedBox(width: 16, height: 16,
                   child: CircularProgressIndicator(
@@ -1790,6 +1670,75 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
 // ═══════════════════════════════════════════════════════════════════════════════
 // SHARED COMPONENTS
 // ═══════════════════════════════════════════════════════════════════════════════
+// ── Node signal (rating comes from DeviceStatusModel.nodeSignal) ─────────────
+String _signalLabel(String sig) => switch (sig) {
+  AppConstants.signalGood => 'Good',
+  AppConstants.signalOk   => 'OK',
+  AppConstants.signalWeak => 'Weak',
+  _                       => 'No signal',
+};
+
+Color _signalColor(String sig) => switch (sig) {
+  AppConstants.signalGood => AppColors.success,
+  AppConstants.signalOk   => AppColors.warning,
+  AppConstants.signalWeak => AppColors.critical,
+  _                       => AppColors.textDisabled,
+};
+
+IconData _signalIcon(String sig) => switch (sig) {
+  AppConstants.signalGood => Icons.signal_cellular_alt_rounded,
+  AppConstants.signalOk   => Icons.signal_cellular_alt_2_bar_rounded,
+  AppConstants.signalWeak => Icons.signal_cellular_alt_1_bar_rounded,
+  _                       => Icons.signal_cellular_off_rounded,
+};
+
+/// Icon, rating word and the dBm / SNR numbers. Numbers are hidden when
+/// there is no signal (the last values would be out of date).
+class _SignalRow extends StatelessWidget {
+  const _SignalRow({required this.status});
+  final DeviceStatusModel status;
+
+  @override
+  Widget build(BuildContext context) {
+    final sig   = status.nodeSignal;
+    final color = _signalColor(sig);
+    final none  = sig == AppConstants.signalNone;
+    final nums  = <String>[
+      if (!none && status.rssi != null) '${status.rssi} dBm',
+      if (!none && status.nodeSnr != null)
+        'SNR ${status.nodeSnr!.toStringAsFixed(status.nodeSnr! % 1 == 0 ? 0 : 1)} dB',
+    ];
+    return Row(children: [
+      Icon(_signalIcon(sig), size: 20, color: color),
+      const SizedBox(width: 8),
+      Text(_signalLabel(sig), style: TextStyle(fontSize: 14,
+          fontWeight: FontWeight.w800, color: color)),
+      if (nums.isNotEmpty) ...[
+        const SizedBox(width: 10),
+        Flexible(child: Text(nums.join('  \u00b7  '), maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary))),
+      ],
+    ]);
+  }
+}
+
+class _NodeSignalCard extends StatelessWidget {
+  const _NodeSignalCard({required this.status});
+  final DeviceStatusModel status;
+  @override
+  Widget build(BuildContext context) => _SaasCard(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('TANK NODE SIGNAL', style: TextStyle(fontSize: 10,
+          fontWeight: FontWeight.w700, letterSpacing: 0.8,
+          color: AppColors.textSecondary)),
+      const SizedBox(height: 6),
+      _SignalRow(status: status),
+    ]),
+  );
+}
+
 class _SaasCard extends StatelessWidget {
   const _SaasCard({required this.child, this.padding});
   final Widget child;
@@ -2683,10 +2632,11 @@ class _DeviceSettingsEditorState
           _levelConfigSection(),
           if (_mode == AppConstants.modeAuto) _thresholdSection(),
         ], saveId: 'oht'),
-        _group('ug', Icons.storage_rounded, 'Underground Tank',
-            _ugTankEnabled ? 'Monitoring on \u00b7 3 floats' : 'Monitoring off', [
-          _ugTankSection(),
-        ], saveId: 'ug'),
+        if (widget.config.sourceType == AppConstants.sourceUgTank)
+          _group('ug', Icons.storage_rounded, 'Underground Tank',
+              _ugTankEnabled ? 'Monitoring on \u00b7 3 floats' : 'Monitoring off', [
+            _ugTankSection(),
+          ], saveId: 'ug'),
         _group('mode', Icons.tune_rounded, 'Operating Mode',
             _mode == AppConstants.modeAuto
                 ? 'Auto'
@@ -2853,11 +2803,18 @@ class _DeviceSettingsEditorState
         if (v != null) setState(() => _sourceType = v);
       },
     ),
-    if (_sourceType == 'ug_tank') ...[
+    if (_sourceType == AppConstants.sourceUgTank) ...[
       const SizedBox(height: 10),
-      _note('The underground tank\u2019s size and float levels are set in the '
-          'Underground Tank menu. The overhead tank size is in the Overhead '
-          'Tank menu.'),
+      _note(widget.config.sourceType == AppConstants.sourceUgTank
+          ? 'The underground tank\u2019s size and float levels are set in the '
+            'Underground Tank menu. The overhead tank size is in the Overhead '
+            'Tank menu.'
+          : 'Save this, then an Underground Tank menu appears for its size '
+            'and float levels.'),
+    ] else if (widget.config.sourceType == AppConstants.sourceUgTank) ...[
+      const SizedBox(height: 10),
+      _note('Underground tank monitoring is only for the UG Tank source. '
+          'It switches off when you save another source.'),
     ],
     if (_sourceType == 'custom') ...[
       const SizedBox(height: 14),

@@ -295,6 +295,15 @@ class _AlertCard extends StatelessWidget {
                   ),
               ]),
             ),
+            if (onResolve != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                child: Text(
+                  'Resolving stops the hub beeping. If the problem is still '
+                  'there, you\u2019ll get a new alert in 30 minutes.',
+                  style: TextStyle(fontSize: 11, height: 1.35,
+                      color: AppColors.textSecondary)),
+              ),
           ],
         ]),
       ),
