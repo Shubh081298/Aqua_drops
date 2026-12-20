@@ -148,7 +148,10 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
   );
 
   // ── Main scaffold ─────────────────────────────────────────────────────────
+  String _hubName = '';
+
   Widget _dashboardScaffold(String deviceId, String deviceName) {
+    _hubName = deviceName;
     final statusAsync = ref.watch(deviceStatusProvider(deviceId));
     final configAsync = ref.watch(deviceConfigProvider(deviceId));
     final config = configAsync.valueOrNull;
@@ -320,6 +323,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
       SizedBox(width: 260,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _WaterSystemPanel(
+                hubName: _hubName,
                 status: status, config: config,
                 fillAnim: _fillAnim, waveCtrl: _waveCtrl, flowCtrl: _flowCtrl),
             const SizedBox(height: 10),
@@ -337,7 +341,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
   // Mobile: stacked
   Widget _narrowLayout(String deviceId, DeviceStatusModel status, DeviceConfigModel? config) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _WaterSystemPanel(status: status, config: config,
+      _WaterSystemPanel(hubName: _hubName, status: status, config: config,
           fillAnim: _fillAnim, waveCtrl: _waveCtrl, flowCtrl: _flowCtrl),
       const SizedBox(height: 10),
       _MotorQuickBar(deviceId: deviceId, status: status,
@@ -446,7 +450,9 @@ class _WaterSystemPanel extends StatelessWidget {
     required this.fillAnim,
     required this.waveCtrl,
     required this.flowCtrl,
+    required this.hubName,
   });
+  final String              hubName;
   final DeviceStatusModel   status;
   final DeviceConfigModel?  config;
   final Animation<double>   fillAnim;
@@ -621,11 +627,16 @@ class _WaterSystemPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          _ConfiguredLevelBar(
-            currentLevel: level,
-            isValid: isValid,
-            levels: config?.levelPercentages ?? [25, 50, 75, 100],
-          ),
+          // Hub name, exactly as the owner set it.
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(Icons.router_outlined, size: 15,
+                color: AppColors.textSecondary),
+            const SizedBox(width: 6),
+            Flexible(child: Text(hubName.isEmpty ? 'My Hub' : hubName,
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary))),
+          ]),
         ]),
       ),
     ]));
@@ -1151,44 +1162,6 @@ class _StatTile extends StatelessWidget {
       ],
     ],
   );
-}
-
-// ── Configured level steps bar ────────────────────────────────────────────────
-class _ConfiguredLevelBar extends StatelessWidget {
-  const _ConfiguredLevelBar({
-    required this.currentLevel,
-    required this.isValid,
-    required this.levels,
-  });
-  final int      currentLevel;
-  final bool     isValid;
-  final List<int> levels;
-
-  @override
-  Widget build(BuildContext context) {
-    final active = isValid ? currentLevel : -1;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: levels.map((s) {
-        final filled = active > 0 && active >= s;
-        final color  = AppColors.forLevel(s);
-        return Expanded(child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 1.5),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 600),
-            height: 6,
-            decoration: BoxDecoration(
-              color: filled ? color : AppColors.border,
-              borderRadius: BorderRadius.circular(3)),
-          ),
-        ));
-      }).toList()),
-      const SizedBox(height: 4),
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: levels.map((s) =>
-              Text('$s%', style: TextStyle(
-                  fontSize: 9, color: AppColors.textDisabled))).toList()),
-    ]);
-  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
