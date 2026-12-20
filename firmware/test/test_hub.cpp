@@ -910,6 +910,65 @@ TEST(t61_ug_only_for_ug_tank_source) {          // 2.6.1: config rule in pollCon
   CHECK(ugStartBlock("auto").isEmpty() && !gs.ugEmpty, "empty UG floats ignored for a borewell source");
 }
 
+static bool buzzedDuring(unsigned long ms) {
+  bool any = false;
+  for (unsigned long t = 0; t < ms; t += 100) { run(100); if (g_pinOut[BUZZER_PIN] == HIGH) any = true; }
+  return any;
+}
+
+TEST(t62_app_ack_mutes_node_offline_beep) {     // 2.6.1
+  fresh(); P.oht = 50; settle();
+  P.nodeAlive = false;
+  runUntil([] { return alertOn(A_NODE_OFFLINE); }, 20 * 60000);
+  CHECK(alertOn(A_NODE_OFFLINE), "node silent 15 min → node_offline");
+  CHECK(buzzedDuring(70000), "beeps while the alert is active");
+  alertSeenInApp(A_NODE_OFFLINE, false, millis());          // acknowledged in the app
+  CHECK(alertOn(A_NODE_OFFLINE), "acknowledged: alert stays active");
+  run(3000);
+  CHECK(!buzzedDuring(5 * 60000), "acknowledged: no more beeps");
+  P.nodeAlive = true;
+  runUntil([] { return !alertOn(A_NODE_OFFLINE); }, 60000);
+  CHECK(!alertOn(A_NODE_OFFLINE) && gs.alertMuteUntil[A_NODE_OFFLINE] == 0, "node back → resolved, mute cleared");
+}
+
+TEST(t63_app_resolve_quiet_then_rearm) {         // 2.6.1
+  fresh(); P.oht = 50; settle();
+  P.nodeAlive = false;
+  runUntil([] { return alertOn(A_NODE_OFFLINE); }, 20 * 60000);
+  int before = g_evCount;
+  alertSeenInApp(A_NODE_OFFLINE, true, millis());           // resolved in the app, node still off
+  CHECK(!alertOn(A_NODE_OFFLINE), "resolved in app → alert cleared on the hub");
+  CHECK(g_evCount == before, "no resolve written by the hub (the app already did)");
+  run(3000);                                                 // a beep already playing ends
+  CHECK(!buzzedDuring(20 * 60000), "quiet for 20 min although the node is still off");
+  CHECK(!alertOn(A_NODE_OFFLINE), "not raised again before 30 min");
+  runUntil([] { return alertOn(A_NODE_OFFLINE); }, 11 * 60000);
+  CHECK(alertOn(A_NODE_OFFLINE), "still off after 30 min → raised again (new alert)");
+}
+
+TEST(t64_app_resolve_then_problem_clears_rearms_at_once) {
+  fresh(); P.oht = 50; settle();
+  P.nodeAlive = false;
+  runUntil([] { return alertOn(A_NODE_OFFLINE); }, 20 * 60000);
+  alertSeenInApp(A_NODE_OFFLINE, true, millis());
+  P.nodeAlive = true; run(30000);
+  CHECK(gs.alertRearmAt[A_NODE_OFFLINE] == 0, "node back → the wait is cleared");
+  P.nodeAlive = false;
+  long t = runUntil([] { return alertOn(A_NODE_OFFLINE); }, 20 * 60000);
+  CHECK(t > 0 && t < 17 * 60000, "next outage alerts after the normal 15 min, not 30");
+}
+
+TEST(t65_app_resolve_never_clears_motor_fault) {
+  fresh(); P.oht = 10; settle(); P.trips = true;           // overload relay tripped: no current
+  setManual(); skipCooldown();
+  CHECK(cmdStart("app").isEmpty(), "start");
+  runUntil([] { return gs.motor == M_FAULT; }, 120000);
+  CHECK(gs.motor == M_FAULT, "no current after start → fault");
+  for (int t = 0; t < A_COUNT; t++) alertSeenInApp((AlertType)t, true, millis());
+  run(60000);
+  CHECK(gs.motor == M_FAULT && !relayIsOn(), "resolving every alert in the app leaves the fault and relay off");
+}
+
 // ═══════════════════════════════════════════════════════════════════
 int main(int argc, char** argv) {
   g_verbose = argc > 1 && strcmp(argv[1], "-v") == 0;

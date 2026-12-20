@@ -355,6 +355,28 @@ static bool cfgEqual(const HubConfig& a, const HubConfig& b) {
          a.configVersion == b.configVersion;
 }
 
+// 2.6.1: did the owner acknowledge or resolve one of our active alerts in the app?
+void checkAlertsInApp() {
+  for (int t = 0; t < A_COUNT; t++) {
+    LOCK(); bool on = gs.activeAlerts & (1 << t); UNLOCK();
+    if (!on || g_alertDoc[t].isEmpty()) continue;
+    String id = g_alertDoc[t], resp;
+    int code = firestoreGet(devPath() + "/alerts/" + id, resp);
+    if (code != 200) continue;
+    JsonDocument f; f["fields"]["status"] = true;
+    JsonDocument d;
+    if (deserializeJson(d, resp, DeserializationOption::Filter(f))) continue;
+    const char* st = d["fields"]["status"]["stringValue"] | "active";
+    bool resolved = !strcmp(st, "resolved");
+    if (!resolved && strcmp(st, "acknowledged")) continue;
+    LOCK();
+    bool still = (gs.activeAlerts & (1 << t)) && g_alertDoc[t] == id;
+    if (still) alertSeenInApp((AlertType)t, resolved, millis());
+    UNLOCK();
+    if (still && resolved) saveAlertDoc(t, "");   // its doc is closed; a new alert gets a new doc
+  }
+}
+
 void pollConfig() {
   String resp;
   int code = firestoreGet(devPath() + "/config/settings", resp);
@@ -672,7 +694,7 @@ void cloudTick() {
     return;
   }
 
-  if (now - tCfg >= CONFIG_POLL_MS || !cfgOnce) { tCfg = now; cfgOnce = true; pollConfig(); }
+  if (now - tCfg >= CONFIG_POLL_MS || !cfgOnce) { tCfg = now; cfgOnce = true; pollConfig(); checkAlertsInApp(); }
   if (now - tCmd >= COMMAND_POLL_MS)            { tCmd = now; pollCommands(); }
   uploadDiscovery();
   drainEvents();

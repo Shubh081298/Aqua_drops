@@ -140,6 +140,9 @@ struct HubState {
 
   // alerts raised by this hub and not yet resolved (bit per AlertType)
   uint16_t activeAlerts = 0;
+  // 2.6.1: owner acknowledged/resolved an alert in the app (alertSeenInApp)
+  unsigned long alertMuteUntil[A_COUNT] = {};   // repeating beep off until then (0 = not muted)
+  unsigned long alertRearmAt[A_COUNT]   = {};   // resolved in app: no new alert of this type before then
 
   // OTA (ota.ino)
   bool     otaBusy      = false;    // download/install running → motor starts refused

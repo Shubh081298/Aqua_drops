@@ -87,8 +87,14 @@ void saveAlertBits() {
   p.end();
 }
 
-void raiseAlert(AlertType t, const String& msg) {
-  if (gs.activeAlerts & (1 << t)) return;        // already active → no duplicate
+static bool timeBefore(unsigned long now, unsigned long until) { return until && (long)(now - until) < 0; }
+
+// true = a new alert was raised (callers may beep).
+bool raiseAlert(AlertType t, const String& msg) {
+  if (gs.activeAlerts & (1 << t)) return false;  // already active → no duplicate
+  unsigned long now = millis();
+  if (timeBefore(now, gs.alertRearmAt[t])) return false;   // owner resolved it in the app: wait
+  gs.alertRearmAt[t] = 0; gs.alertMuteUntil[t] = 0;
   gs.activeAlerts |= (1 << t);
   saveAlertBits();
   HubEvent e = newEvent(EV_ALERT_RAISE);
@@ -97,9 +103,12 @@ void raiseAlert(AlertType t, const String& msg) {
   pushEvent(e);
   gs.statusDirty = true;
   Serial.printf("[ALRT] ▲ %s: %s\n", ALERT_NAME[t], msg.c_str());
+  return true;
 }
 
 void resolveAlert(AlertType t) {
+  gs.alertRearmAt[t] = 0;                        // problem gone → the next one alerts at once
+  gs.alertMuteUntil[t] = 0;
   if (!(gs.activeAlerts & (1 << t))) return;
   gs.activeAlerts &= ~(1 << t);
   saveAlertBits();
@@ -109,6 +118,27 @@ void resolveAlert(AlertType t) {
   gs.statusDirty = true;
   Serial.printf("[ALRT] ▼ %s resolved\n", ALERT_NAME[t]);
 }
+
+// The app changed this alert's doc (cloud.ino checks active alerts every 30 s).
+// acknowledged → stop the repeating beep (alert stays active).
+// resolved while the hub still sees the problem → clear it without writing,
+//   no beep, and raise a fresh alert after ALERT_REARM_MS if it is still there.
+// Never touches the motor or a motor fault.
+void alertSeenInApp(AlertType t, bool resolved, unsigned long now) {
+  if (!(gs.activeAlerts & (1 << t))) return;
+  if (!resolved) {
+    gs.alertMuteUntil[t] = (now + ALERT_MUTE_MS) | 1;
+    return;
+  }
+  gs.activeAlerts &= ~(1 << t);
+  saveAlertBits();
+  gs.alertMuteUntil[t] = 0;
+  gs.alertRearmAt[t] = (now + (t == A_RELAY_OFF_RUN ? ALERT_REARM_SAFETY_MS : ALERT_REARM_MS)) | 1;
+  gs.statusDirty = true;
+  Serial.printf("[ALRT] ✓ %s resolved in the app — quiet; raised again later if still there\n", ALERT_NAME[t]);
+}
+
+static bool alertMuted(AlertType t, unsigned long now) { return timeBefore(now, gs.alertMuteUntil[t]); }
 
 // ── Relay + state ───────────────────────────────────────────────────
 void setRelay(bool on) {
@@ -456,9 +486,9 @@ void motorProtect(unsigned long now) {
     if (!gs.relayOffAmpsSince) gs.relayOffAmpsSince = now;
     if (now - gs.relayOffAmpsSince > RELAY_OFF_CURRENT_MS && !(gs.activeAlerts & (1 << A_RELAY_OFF_RUN))) {
       Serial.printf("[SAFE] ⚠ %.1f A while the relay is OFF — contactor stuck or started at the starter\n", mx);
-      raiseAlert(A_RELAY_OFF_RUN, "Motor running but the hub relay is OFF (" + String(mx, 1) +
-                 " A): contactor stuck or started at the starter. Switch it off at the starter.");
-      buzz(BZ_FAULT);
+      if (raiseAlert(A_RELAY_OFF_RUN, "Motor running but the hub relay is OFF (" + String(mx, 1) +
+                     " A): contactor stuck or started at the starter. Switch it off at the starter."))
+        buzz(BZ_FAULT);
     }
   } else {
     gs.relayOffAmpsSince = 0;
@@ -714,12 +744,14 @@ void uiTick(unsigned long now) {
   }
   // motor running with the relay OFF: fault beeps every 30 s until the current is gone
   static unsigned long lastRelayBeep = 0;
-  if ((gs.activeAlerts & (1 << A_RELAY_OFF_RUN)) && !seq && now - lastRelayBeep > 30000UL) {
+  if ((gs.activeAlerts & (1 << A_RELAY_OFF_RUN)) && !alertMuted(A_RELAY_OFF_RUN, now) &&
+      !seq && now - lastRelayBeep > 30000UL) {
     lastRelayBeep = now;
     buzz(BZ_FAULT);
   }
   // node offline: 1 long beep every 60 s while the alert is active
-  if ((gs.activeAlerts & (1 << A_NODE_OFFLINE)) && !seq && now - lastOfflineBeep > 60000UL) {
+  if ((gs.activeAlerts & (1 << A_NODE_OFFLINE)) && !alertMuted(A_NODE_OFFLINE, now) &&
+      !seq && now - lastOfflineBeep > 60000UL) {
     lastOfflineBeep = now;
     buzz(BZ_NODE_OFFLINE);
   }

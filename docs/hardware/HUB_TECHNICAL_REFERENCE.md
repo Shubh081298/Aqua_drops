@@ -166,6 +166,8 @@ Modes: `auto`, `manual`, `status_only`.
 
 **Other subcollections:** alerts, history (every 10 min), motorLogs (startedAt, endedAt, durationSeconds, startedBy, endedBy, startLevel, endLevel, peakCurrentAmps; 2.6.0 adds runAvgAmps + runPeakAmps from 30 s after the start, only for runs ≥ 35 s), discovery.
 
+**Alerts seen in the app (2.6.1):** every 30 s (with the config poll) the hub GETs the doc of each alert it holds active. `acknowledged` → its repeating beep (node_offline 60 s, motor_running_relay_off 30 s) stops; the alert stays active. `resolved` while the hub still sees the problem → the hub clears it without writing and stays quiet; if the problem is still there after 30 min (10 min for motor_running_relay_off) it raises a NEW alert doc. If the problem clears in the meantime the wait is cancelled. Never changes the motor or clears a motor fault. Needs rules `alerts: allow get: if isHub()`.
+
 **Alert types:** critical_low_water, motor_auto_start, tank_full, dry_run_detected, node_offline, motor_overload, motor_fault, ug_tank_empty, motor_running_relay_off (2.5.0), single_phase, current_imbalance, current_drift, short_cycling (2.6.0).
 
 **Phone push (Cloud Functions, `functions/`, region asia-south1, needs Blaze):** `onAlertCreated` pushes each new alert to the device owner's `users/{uid}.fcmToken` (Android channel `alerts`, high). Not pushed: `motor_auto_start`, `tank_full`, alerts uploaded > 2 h late. Per-user switches `notifyEnabled` (default true) and `notifyTypes` {alertType: bool} (missing = true). Tokens FCM reports unregistered are deleted. Callable `sendTestNotification` pushes to the caller.

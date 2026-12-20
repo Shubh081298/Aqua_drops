@@ -145,6 +145,11 @@
 #define STATUS_MIN_GAP_MS     1000UL    // fastest re-push on a change
 #define COMMAND_POLL_MS       3000UL
 #define CONFIG_POLL_MS        30000UL
+// 2.6.1: alert acknowledged/resolved in the app → hub stops beeping for it.
+// Resolved while the problem is still there → raised again after this long.
+#define ALERT_REARM_MS        (30UL * 60000UL)
+#define ALERT_REARM_SAFETY_MS (10UL * 60000UL)   // motor_running_relay_off: hub can't stop it
+#define ALERT_MUTE_MS         (30UL * 60000UL)   // acknowledged: renewed at each check (30 s)
 #define HISTORY_INTERVAL_MS   (10UL * 60UL * 1000UL)   // level snapshot, online AND offline
 #define OFFLINE_HIST_GAP_MS   (60UL * 60UL * 1000UL)   // offline: skip unchanged snapshots, but keep 1 per hour
 #define EVQ_FS_SHARE          35        // % of the flash data partition used for the offline event queue.
