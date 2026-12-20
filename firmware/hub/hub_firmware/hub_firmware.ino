@@ -38,6 +38,7 @@
 #include <SPI.h>
 #include <LoRa.h>
 #include <esp_task_wdt.h>
+#include <esp_mac.h>           // esp_read_mac: device ID from the chip (eFuse)
 
 #include "secrets.h"         // FB_API_KEY, FB_HUB_PASS
 #include "hub_config.h"
@@ -102,10 +103,18 @@ void setup() {
   controlBoot();                // saved fault → stay in fault; else 3 min power-on wait
 
   // 3) Identity: MAC = device ID; device code printed on every boot.
+  // Read from the chip (eFuse), not WiFi.macAddress(): on Arduino core 3.x that
+  // returns 00:00:00:00:00:00 until the Wi-Fi driver has fully started, which
+  // registered every hub as devices/00:00:00:00:00:00 (fixed in 2.5.2).
+  // Same value WiFi.macAddress() gives once Wi-Fi runs.
   WiFi.mode(WIFI_STA);
-  g_deviceMac        = WiFi.macAddress();
+  uint8_t mac[6] = {0};
+  esp_read_mac(mac, ESP_MAC_WIFI_STA);
+  char macStr[18];
+  snprintf(macStr, sizeof(macStr), "%02X:%02X:%02X:%02X:%02X:%02X",
+           mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  g_deviceMac        = macStr;
   g_deviceMacEncoded = g_deviceMac; g_deviceMacEncoded.replace(":", "%3A");
-  uint8_t mac[6]; WiFi.macAddress(mac);
   g_hubId = pktGet32(mac + 2);
   ensureClaimCode();
   Serial.printf("[Hub ] Device ID  : %s\n", g_deviceMac.c_str());

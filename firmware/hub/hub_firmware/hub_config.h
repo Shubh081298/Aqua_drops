@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════
 #pragma once
 
-#define FW_VERSION         "2.5.1"
+#define FW_VERSION         "2.5.2"
 
 // ── Firebase (FB_API_KEY + FB_HUB_PASS live in git-ignored secrets.h) ──
 #define FB_PROJECT_ID      "water-level-moinitoring"   // typo is in the real project name
@@ -129,7 +129,11 @@
 #define CONFIG_POLL_MS        30000UL
 #define HISTORY_INTERVAL_MS   (10UL * 60UL * 1000UL)   // level snapshot, online AND offline
 #define OFFLINE_HIST_GAP_MS   (60UL * 60UL * 1000UL)   // offline: skip unchanged snapshots, but keep 1 per hour
-#define EVQ_FS_SHARE          75        // % of the flash data partition used for the offline event queue
+#define EVQ_FS_SHARE          35        // % of the flash data partition used for the offline event queue.
+                                        //   LittleFS rewrites a file from the changed block to its end
+                                        //   (copy-on-write), so it needs about the file's size free:
+                                        //   75 % gave "No more free space" and lost events (fixed 2.5.2).
+                                        //   128 KB partition → ~360 slots.
 #define TOKEN_REFRESH_MS      (55UL * 60UL * 1000UL)
 #define WRITE_FAIL_RECOVER_MS 30000UL   // no successful write for 30 s → reconnect + new token
 #define CMD_EXPIRY_SEC        120L      // command older than 2 min → expired
