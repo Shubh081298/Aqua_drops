@@ -657,9 +657,16 @@ class _MotorRunRow extends StatelessWidget {
                       color: AppColors.textSecondary)),
           ]),
         ])),
-        Text(log.durationFormatted, style: TextStyle(
-            fontSize: 13, fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary)),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(log.durationFormatted, style: TextStyle(
+              fontSize: 13, fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary)),
+          if (log.runAvgAmps != null)
+            Text('avg ${log.runAvgAmps!.toStringAsFixed(1)} A'
+                '${log.runPeakAmps != null ? ' \u00b7 peak ${log.runPeakAmps!.toStringAsFixed(1)} A' : ''}',
+                style: TextStyle(fontSize: 10.5,
+                    color: AppColors.textSecondary)),
+        ]),
       ]),
     );
   }

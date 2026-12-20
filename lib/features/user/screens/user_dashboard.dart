@@ -15,6 +15,8 @@ import '../../../app_colors.dart';
 import '../../../theme/appearance_card.dart';
 import '../../../models/firmware_release_model.dart';
 import '../widgets/firmware_card.dart';
+import '../widgets/motor_health_card.dart';
+import '../widgets/notifications_card.dart';
 import '../../../app_constants.dart';
 import 'history_screen.dart';
 import 'alerts_screen.dart';
@@ -287,6 +289,10 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
             _UgTankCard(status: status, config: config),
           ],
 
+          const SizedBox(height: 14),
+
+          // Motor health (from the CT readings)
+          MotorHealthCard(deviceId: deviceId, status: status),
           const SizedBox(height: 14),
 
           // Motor control — always full width
@@ -2705,6 +2711,7 @@ class _DeviceSettingsEditorState
         _group('alerts', Icons.notifications_active_outlined, 'Alert Rules',
             'What you get notified about', [
           _alertRulesSection(),
+          const NotificationsCard(),
         ], saveId: 'alerts'),
 
         const SizedBox(height: 8),

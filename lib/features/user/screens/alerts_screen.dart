@@ -316,6 +316,18 @@ class _AlertCard extends StatelessWidget {
         Icons.bolt_outlined,         'Motor Overload',    AppColors.critical),
     AppConstants.alertMotorRelayOff  => _AlertMetaDef(
         Icons.power_off_outlined,    'Switch off at the starter', AppColors.critical),
+    AppConstants.alertMotorFault     => _AlertMetaDef(
+        Icons.report_problem_outlined, 'Motor Fault',     AppColors.critical),
+    AppConstants.alertUgTankEmpty    => _AlertMetaDef(
+        Icons.storage_outlined,      'Underground Tank Empty', AppColors.critical),
+    AppConstants.alertSinglePhase    => _AlertMetaDef(
+        Icons.flash_off_rounded,     'Phase Lost - Motor Stopped', AppColors.critical),
+    AppConstants.alertImbalance      => _AlertMetaDef(
+        Icons.balance_rounded,       'Current Imbalance', AppColors.warning),
+    AppConstants.alertCurrentDrift   => _AlertMetaDef(
+        Icons.trending_up_rounded,   'Running Current Rising', AppColors.warning),
+    AppConstants.alertShortCycling   => _AlertMetaDef(
+        Icons.repeat_rounded,        'Motor Starting Too Often', AppColors.warning),
     _                                => _AlertMetaDef(
         Icons.notifications_outlined,'Alert',             AppColors.primary),
   };
