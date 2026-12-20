@@ -180,6 +180,12 @@ Future<void> saveDeviceConfig(String deviceId, {
       .set(data, SetOptions(merge: true));
 }
 
+/// Motor health: the hub forgets the learned normal current and learns it
+/// again over the next good runs (hub fw 2.6.0+; older hubs fail it as
+/// "unknown command"). Returns the command id.
+Future<String> resetMotorBaseline(String deviceId) =>
+    sendMotorCommand(deviceId, AppConstants.cmdBaselineReset);
+
 /// Send a motor command.
 Future<String> sendMotorCommand(String deviceId, String commandType) async {
   final uid = FirebaseAuth.instance.currentUser?.uid ?? 'unknown';

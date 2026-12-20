@@ -6,6 +6,7 @@
 //  idle ─start→ requested ─CT confirms→ running ─stop→ stopping ─→ cooldown ─→ idle
 //                  │ no current 10 s       │ overload / phase loss / imbalance /  ↑
 //                  │ phase missing 2 s     │ dry run / inlet / level not rising / │
+//                  │ (alert single_phase)  │ (phase loss → alert single_phase)    │
 //                  └──────→ fault ←────────┘ max runtime                          │
 //                            └──── motor_fault_clear / Serial CLEAR ──────────────┘ (→ cooldown)
 //  A fault is kept in flash: it survives a power cut until the owner clears it.
@@ -143,6 +144,7 @@ void controlBoot() {
   gs.msPerPct   = p.getUInt("msppct", 0);
   gs.highestFloat = p.getUChar("hfloat", 0);
   p.end();
+  healthBoot();
   gs.stateSince = millis();
   if (!f.isEmpty()) {
     gs.motor = M_FAULT;
@@ -171,6 +173,7 @@ void forgetLearned() {
   p.remove("namps"); p.remove("msppct");
   p.end();
   Serial.println(F("[MOT ] Remembered current + fill speed cleared"));
+  healthReset();                                  // motor health baseline too
 }
 
 // Motor log for a run that reached "running". endedBy = why it stopped.
@@ -183,6 +186,7 @@ void logMotorRun(const char* endedBy) {
   e.amps   = gs.peakAmps;
   strlcpy(e.text,  endedBy,      sizeof(e.text));
   strlcpy(e.text2, gs.startedBy, sizeof(e.text2));
+  healthRunEnd(strncmp(endedBy, "fault", 5) == 0, &e);   // fills runAvg / runPeak
   pushEvent(e);
 }
 
@@ -279,6 +283,7 @@ String clearFault() {
   gs.faultReason[0] = 0;
   saveFault(nullptr);
   resolveAlert(A_MOTOR_FAULT);
+  resolveAlert(A_SINGLE_PHASE);
   resolveAlert(A_DRY_RUN);
   resolveAlert(A_OVERLOAD);
   if (!wasFault) return "";
@@ -465,11 +470,12 @@ void motorProtect(unsigned long now) {
       gs.motorStartedAt = now;
       gs.lossSince = 0;
       setMotor(M_RUNNING);
+      healthRunStart(now);
     } else if (anyOn) {                            // 3-phase: some phases only = single-phasing
       if (!gs.lossSince) gs.lossSince = now;
       if (now - gs.lossSince > START_PHASE_MS) {
         int dead = 0; for (int i = 0; i < n; i++) if (gs.ct[i] <= CT_RUNNING_A) { dead = i; break; }
-        motorFault(A_MOTOR_FAULT, "phase missing at start (L" + String(dead + 1) + ")");
+        motorFault(A_SINGLE_PHASE, "phase missing at start (L" + String(dead + 1) + ")");
       }
     } else if (inState > MOTOR_CONFIRM_MS) {
       motorFault(A_MOTOR_FAULT, "no current after start");
@@ -504,7 +510,7 @@ void motorProtect(unsigned long now) {
       if (mn < PHASE_LOSS_RATIO * mx) {
         if (!gs.lossSince) gs.lossSince = now;
         if (now - gs.lossSince > PHASE_LOSS_MS) {
-          motorFault(A_MOTOR_FAULT, "phase loss on L" + String(lowPh + 1)); return;
+          motorFault(A_SINGLE_PHASE, "phase loss on L" + String(lowPh + 1)); return;
         }
       } else gs.lossSince = 0;
       float imb = (mx - mn) / mx;
@@ -663,6 +669,7 @@ void controlTick(unsigned long now) {
   historyTick(now);
   ugUpdate(now);
   motorProtect(now);
+  healthEval(now);              // advice only, never switches the relay
   ugRules(now);                 // before levelRules: a UG-empty stop is logged as "ug_empty"
   levelRules(now);
 }

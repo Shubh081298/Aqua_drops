@@ -57,6 +57,17 @@ t('c13 active write config', 'ALLOW', 'A', 'update', 'devices/dA/config/settings
 t('d1 owner sets own status', 'DENY', 'P', 'update', 'users/P', { ...USERS.P, status: 'active' }, USERS.P);
 t('d2 owner sets own role', 'DENY', 'A', 'update', 'users/A', { ...USERS.A, role: 'super_admin' }, USERS.A);
 t('d3 owner edits own name', 'ALLOW', 'A', 'update', 'users/A', { ...USERS.A, name: 'New' }, USERS.A);
+// n. phone push fields (2.6.0)
+t('n1 owner turns own push off', 'ALLOW', 'A', 'update', 'users/A', { ...USERS.A, notifyEnabled: false }, USERS.A);
+t('n2 owner sets own notifyTypes', 'ALLOW', 'A', 'update', 'users/A', { ...USERS.A, notifyTypes: { dry_run_detected: false } }, USERS.A);
+t('n3 owner saves own fcmToken', 'ALLOW', 'A', 'update', 'users/A', { ...USERS.A, fcmToken: 'T2' }, { ...USERS.A, fcmToken: 'T1' });
+t('n4 owner edits another fcmToken', 'DENY', 'A', 'update', 'users/L', { ...USERS.L, fcmToken: 'X' }, { ...USERS.L, fcmToken: 'T' });
+t('n5 owner edits another notifyTypes', 'DENY', 'A', 'update', 'users/L', { ...USERS.L, notifyTypes: { a: false } }, USERS.L);
+t('n6 owner reads another user doc', 'DENY', 'A', 'get', 'users/L', null, USERS.L);
+t('n7 admin edits another fcmToken', 'DENY', 'S', 'update', 'users/A', { ...USERS.A, fcmToken: 'X' }, { ...USERS.A, fcmToken: 'T' });
+t('n8 admin turns off another user push', 'DENY', 'S', 'update', 'users/A', { ...USERS.A, notifyEnabled: false }, USERS.A);
+t('n9 admin approves user who has a token', 'ALLOW', 'S', 'update', 'users/P', { ...USERS.P, fcmToken: 'T', status: 'active' }, { ...USERS.P, fcmToken: 'T' });
+t('n10 admin edits own token', 'ALLOW', 'S', 'update', 'users/S', { ...USERS.S, fcmToken: 'T' }, USERS.S);
 // e. suspended
 t('e1 suspended get own device', 'DENY', 'I', 'get', 'devices/dI', null, DEVICES.dI);
 t('e2 suspended read alerts', 'DENY', 'I', 'list', 'devices/dI/alerts/x', null, {});

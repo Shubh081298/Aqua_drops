@@ -59,6 +59,7 @@ void resetHighestFloat();
 #include "../hub/hub_firmware/control.ino"
 #include "../hub/hub_firmware/ug_tank.ino"
 #include "../hub/hub_firmware/motor_button.ino"
+#include "../hub/hub_firmware/motor_health.ino"
 
 // ═══════════════════════════════════════════════════════════════════
 //  PLANT MODEL
@@ -70,6 +71,7 @@ struct Plant {
   float startA    = 6.0f;     // current during startA_ms after the contactor closes
   unsigned long startMs = 0;  // length of the start-current period
   bool  phaseDead[3] = {false, false, false};
+  float phaseMul[3]  = {1, 1, 1};   // per-phase current factor (imbalance)
   bool  contactorStuck = false;   // motor keeps running with relay off
   bool  handStarted    = false;   // someone pressed ON at the starter
   bool  trips          = false;   // starter overload relay opened
@@ -147,7 +149,7 @@ static void plantStep(unsigned long now) {
     for (int i = 0; i < 3; i++) {
       float a = 0;
       if (turning && i < n && !P.phaseDead[i])
-        a = (now - P.turnSince < P.startMs) ? P.startA : (water ? P.runA : P.dryA);
+        a = ((now - P.turnSince < P.startMs) ? P.startA : (water ? P.runA : P.dryA)) * P.phaseMul[i];
       gs.ct[i] = a < CT_DEADBAND_A ? 0 : a;
     }
     gs.ampsMax = std::max(gs.ct[0], std::max(gs.ct[1], gs.ct[2]));
@@ -755,6 +757,146 @@ TEST(t53_old_node_without_mask_uses_level) {
   applyNodeData(0, DATA_FLAG_FAULT, millis());       // fault without a mask is not counted
   CHECK(gs.highestFloat == 3, "old node fault reading does not change it");
 #endif
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  MOTOR HEALTH (2.6.0) — advice only; trips stay in motorProtect
+// ═══════════════════════════════════════════════════════════════════
+// One manual run of runMs after "running", stopped from the app; skips the cooldown first.
+static void skipCooldown() {
+  if (gs.motor == M_COOLDOWN) gs.stateSince = millis() - 24UL * 3600000UL;
+  run(50);
+}
+static void oneRun(unsigned long runMs, unsigned long idleMs = 0) {
+  if (idleMs) run(idleMs);
+  skipCooldown();
+  CHECK(cmdStart("app").isEmpty(), "health run: start accepted");
+  runUntil([] { return gs.motor == M_RUNNING; }, 15000);
+  run(runMs);
+  stopMotor("app");
+  run(6000);
+}
+static const HubEvent* lastMotorLog() {
+  for (int i = g_evCount - 1; i >= 0; i--) {
+    const HubEvent& e = g_ev[(g_evHead + i) % EVENT_RING];
+    if (e.kind == EV_MOTOR_LOG) return &e;
+  }
+  return nullptr;
+}
+static void healthFresh(int phases) {
+  fresh(); setManual(); gcfg.motorPhases = phases; P.oht = 30; P.fillPerMin = 0; settle();
+}
+
+TEST(t54_baseline_learns_then_freezes) {
+  healthFresh(1);
+  CHECK(gs.health == H_UNKNOWN, "no runs yet → unknown");
+  oneRun(20000);
+  CHECK(gs.hLearnN == 0, "run shorter than 30 s + 5 s of samples is not learned");
+  const HubEvent* m = lastMotorLog();
+  CHECK(m && m->runAvg == 0, "short run: no runAvg in the motor log");
+  oneRun(60000); oneRun(60000);
+  CHECK(gs.hLearnN == 2 && gs.health == H_UNKNOWN, "2 runs → still unknown");
+  oneRun(60000);
+  CHECK(gs.hLearnN == 3 && gs.health == H_GOOD, "3 runs → good");
+  CHECK(fabs(gs.hBase - 6.0f) < 0.05f, "baseline = normal running current");
+  m = lastMotorLog();
+  CHECK(m && fabs(m->runAvg - 6.0f) < 0.05f && fabs(m->runPeak - 6.0f) < 0.05f, "motor log has runAvg + runPeak");
+  oneRun(60000); oneRun(60000);
+  CHECK(gs.hLearnN == HEALTH_LEARN_RUNS, "5 runs learned");
+  P.runA = 6.6f; oneRun(60000);
+  CHECK(fabs(gs.hBase - 6.0f) < 0.05f, "after 5 runs the baseline is frozen");
+  CHECK(fabs(gs.hVsBasePct - 110) < 1, "runCurrentVsBaselinePct = 110 %");
+  boot(true);
+  CHECK(gs.hLearnN == HEALTH_LEARN_RUNS && fabs(gs.hBase - 6.0f) < 0.05f, "baseline survives a reboot");
+  healthReset();
+  CHECK(gs.hLearnN == 0 && gs.hBase == 0, "baseline_reset clears it");
+  run(1000);
+  CHECK(gs.health == H_UNKNOWN, "after reset → unknown");
+}
+
+TEST(t55_faulted_run_not_learned) {
+  healthFresh(1);
+  skipCooldown();
+  CHECK(cmdStart("app").isEmpty(), "start");
+  runUntil([] { return gs.motor == M_RUNNING; }, 15000);
+  run(60000);
+  P.runA = 20; run(5000);                            // overload trip (10 A setting)
+  CHECK(gs.motor == M_FAULT, "overload trips as before");
+  CHECK(gs.hLearnN == 0, "a run that ended in a fault is not learned");
+}
+
+TEST(t56_single_phase_trips_and_alerts) {
+  healthFresh(3);
+  oneRun(60000);
+  skipCooldown();
+  CHECK(cmdStart("app").isEmpty(), "start");
+  runUntil([] { return gs.motor == M_RUNNING; }, 15000); run(40000);
+  P.phaseDead[2] = true;
+  long t = runUntil([] { return gs.motor == M_FAULT; }, 20000);
+  CHECK(t > 0 && t <= 3500, "phase loss still trips within ~3 s");
+  CHECK(alertOn(A_SINGLE_PHASE) && !alertOn(A_MOTOR_FAULT), "alert is single_phase");
+  run(1000);
+  CHECK(gs.health == H_SERVICE, "health = service");
+  P.phaseDead[2] = false;
+  clearFault(); run(1000);
+  CHECK(!alertOn(A_SINGLE_PHASE), "clear fault resolves single_phase");
+  CHECK(gs.health != H_SERVICE, "health leaves service after the clear");
+}
+
+TEST(t57_imbalance_watch_and_service) {
+  healthFresh(3);
+  P.phaseMul[2] = 1.2f;                              // 6, 6, 7.2 A → (max-avg)/avg = 12.5 %
+  oneRun(60000);
+  CHECK(fabs(gs.hImbPct - 12.5f) < 0.5f, "currentImbalancePct = 12.5 %");
+  CHECK(gs.health == H_WATCH && !alertOn(A_IMBALANCE), "> 10 % → watch, no alert");
+  P.phaseMul[2] = 1.4f;                              // 6, 6, 8.4 → 23.5 %; (max-min)/max 28.6 % < 30 % trip
+  skipCooldown();
+  CHECK(cmdStart("app").isEmpty(), "start");
+  runUntil([] { return gs.motor == M_RUNNING; }, 15000); run(45000);
+  CHECK(gs.motor == M_RUNNING, "23 % imbalance does not trip the motor");
+  CHECK(alertOn(A_IMBALANCE) && gs.health == H_SERVICE, "> 20 % for 10 s → service + current_imbalance");
+  P.phaseMul[2] = 1.0f; run(65000);
+  CHECK(!alertOn(A_IMBALANCE), "balanced again for 60 s → alert resolved");
+  stopMotor("app"); run(6000);
+}
+
+TEST(t58_drift_rolling_average) {
+  healthFresh(1);
+  for (int i = 0; i < 5; i++) oneRun(40000, 11UL * 60000UL);
+  CHECK(gs.health == H_GOOD, "5 runs at 6 A → good");
+  P.runA = 7.2f;                                     // 120 %
+  for (int i = 0; i < 7; i++) oneRun(40000, 11UL * 60000UL);
+  CHECK(gs.health == H_WATCH && !alertOn(A_DRIFT), "7-run average 120 % → watch");
+  CHECK(strstr(gs.healthReason, "bearings") != nullptr, "reason mentions pump or bearings");
+  P.runA = 8.4f;                                     // 140 %
+  for (int i = 0; i < 7; i++) oneRun(40000, 11UL * 60000UL);
+  CHECK(gs.health == H_SERVICE && alertOn(A_DRIFT), "7-run average 140 % → service + current_drift");
+  P.runA = 6.0f;
+  for (int i = 0; i < 7; i++) oneRun(40000, 11UL * 60000UL);
+  CHECK(!alertOn(A_DRIFT) && gs.health == H_GOOD, "back to normal → resolved, good");
+}
+
+TEST(t59_short_cycling) {
+  healthFresh(1);
+  for (int i = 0; i < 6; i++) oneRun(5000);
+  CHECK(!alertOn(A_SHORT_CYCLE), "6 starts in an hour is fine");
+  oneRun(5000);
+  CHECK(alertOn(A_SHORT_CYCLE), "7th start within the hour → short_cycling alert");
+  CHECK(gs.health == H_WATCH && strstr(gs.healthReason, "too often"), "watch: Motor starting too often");
+  run(HEALTH_STARTS_WINDOW_MS);
+  CHECK(!alertOn(A_SHORT_CYCLE), "an hour later the alert resolves");
+}
+
+TEST(t60_dry_run_unchanged) {
+  healthFresh(1);
+  for (int i = 0; i < 3; i++) oneRun(60000);
+  skipCooldown();
+  CHECK(cmdStart("app").isEmpty(), "start");
+  runUntil([] { return gs.motor == M_RUNNING; }, 15000); run(40000);
+  P.sourceDry = true;
+  long t = runUntil([] { return gs.motor == M_FAULT; }, 60000);
+  CHECK(t > 0 && alertOn(A_DRY_RUN), "dry run still trips with dry_run_detected");
+  CHECK(gs.hLearnN == 3, "the dry run is not learned");
 }
 
 // ═══════════════════════════════════════════════════════════════════

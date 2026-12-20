@@ -5,7 +5,7 @@ Source of truth for values is `firmware/hub/hub_firmware/hub_config.h`.
 
 | | |
 |---|---|
-| Firmware version | **2.5.2** (node **1.2.0**) — flash both together |
+| Firmware version | **2.6.0** (node **1.2.0**) — flash both together |
 | Branch | `feature/hub-wifi-provisioning` (merged into `ui/owner-approval-ui`) |
 | Last commit | `75e8fae` (safety audit fixes), OTA `c058bf6`, rules `0d95d06` |
 | Board | ESP32 DevKit / ESP32-WROOM-32 (not WROVER: GPIO16 used) |
@@ -120,7 +120,7 @@ Modes: `auto`, `manual`, `status_only`.
 | **Current with relay OFF** | > 5 s (stuck contactor, or started at the starter) → alert `motor_running_relay_off`, fault beeps every 30 s until the current is gone. The hub cannot stop it |
 | Max runtime | `maxRunMinutes` (app; default 120, 10–360) → fault |
 | Overload | any phase > `alertMotorOverloadAmps` for 3 s. During the first `startGraceSeconds` (default 5, 0–20) only above **3 ×** the setting (inrush / star period; a locked rotor still trips) |
-| Phase loss (3-phase) | a phase < 30 % of highest for 2 s |
+| Phase loss (3-phase) | a phase < 30 % of highest for 2 s → fault, alert **`single_phase`** (2.6.0; was `motor_fault`). Phase missing at start too |
 | Imbalance (3-phase) | (max−min)/max > 30 % for 5 s |
 | Dry run (current) | baseline = 5 s average after 20 s (later if the start grace is longer); < 60 % of baseline for 5 s. The normal current of runs that ended **tank full** is remembered (`namps`); a run already under 60 % of it is dry from the start → fault |
 | **Level not rising** | each float step is timed while running. `noRiseMinutes` 0 = automatic: the hub learns the fill speed (`msppct`, from whole steps) and faults when a step takes > 2 × normal (never < 5 min). Catches a broken/stuck float, closed valve, burst pipe, pump moving no water. Not active until one good run is learned (or set minutes in the app) |
@@ -132,6 +132,14 @@ Modes: `auto`, `manual`, `status_only`.
 | Node stale | no packet 60 s → `levelValidity` "stale" |
 | Node offline alert | after `alertOfflineMinutes` |
 | **Inlet no-water rule** | motor running, node data valid, inlet dry for `inletWaitSeconds` (app, per site; 0 = off, 10–1800 s) → motor **fault**, alert `dry_run_detected` "No water at inlet … dry run or motor not working". Owner clears. Timer resets when the inlet gets wet or node data is not valid |
+
+**Motor health (2.6.0, `motor_health.ino`) — advice + alerts only, never switches the relay.** Thresholds in `hub_config.h` (`HEALTH_*`).
+- **Baseline:** samples count from **30 s after "running"**. A run with ≥ 5 s of such samples that did not end in a fault is a good run. Baseline = average of the **first 5 good runs**, then **frozen** (so slow drift shows). Per phase too (3-phase). NVS `h_base`, `h_ph`, `h_n`, `h_hist`, `h_hn`. Relearn: app command `baseline_reset`, Serial FORGET, CAL, or a change of motorPhases.
+- `motorHealth` = **service**: `single_phase` alert active (until the fault is cleared) · imbalance (max−avg)/avg **> 20 % for 10 s** → alert `current_imbalance` (resolves after ≤ 10 % for 60 s while running) · average of the **last 7 good runs ≥ 130 %** of baseline → alert `current_drift` (resolves ≤ 115 %).
+- **watch**: imbalance > 10 % · 7-run average > 115 % · **> 6 starts in 1 hour** → alert `short_cycling` (resolves when the hour has ≤ 6).
+- **unknown**: fewer than 3 good runs learned (and nothing above). Else **good**.
+- Single-phasing and dry run are NOT new rules: the existing trips (phase < 30 % / 2 s; dry run < 60 % / 5 s, alert `dry_run_detected`) are stricter than the asked 20 % / 50 %-20 s and stay as they are. The 30 % imbalance trip also stays.
+- **Start surge is not measured:** the CTs give one 100 ms RMS window every 500 ms, so a DOL inrush (~0.1–0.5 s) is caught only by chance and under-read. `peakCurrentAmps` (whole run) may include part of it.
 
 **UG tank (hub floats):** debounce 3 s. **Bottom float dry → empty, always** (even with an impossible pattern): start refused / running motor stopped (`ug_empty`), alert `ug_tank_empty`. Auto restarts only once the middle float is wet again. Impossible pattern with the bottom wet → validity "fault": AUTO waits, manual allowed. UG off → all UG checks skipped.
 
@@ -147,16 +155,18 @@ Modes: `auto`, `manual`, `status_only`.
 
 `devices/{MAC}` (device ID = hub MAC "AA:BB:…").
 
-**status/current (hub writes):** waterLevelPercent, levelValidity, motorState, motorStateSince, motorMode, motorRunningSince, motorConfirmedRunning, motorCurrentAmps, ctAmps, motorPhases, cooldownSeconds, faultReason, inletFlowDetected, hubOnline, lastSeenAt, nodeRssi, wifiRssi, nodePaired, scanActive, activeAlertCount, ugTankLevelPercent, ugTankLevelValidity, highestFloatSeen (0–4, 2.5.1), firmwareVersion, otaState, otaProgress, otaTargetVersion, otaMessage.
+**status/current (hub writes):** waterLevelPercent, levelValidity, motorState, motorStateSince, motorMode, motorRunningSince, motorConfirmedRunning, motorCurrentAmps, ctAmps, motorPhases, cooldownSeconds, faultReason, inletFlowDetected, hubOnline, lastSeenAt, nodeRssi, wifiRssi, nodePaired, scanActive, activeAlertCount, ugTankLevelPercent, ugTankLevelValidity, highestFloatSeen (0–4, 2.5.1), motorHealth, motorHealthReason, currentImbalancePct (3-phase, else null), runCurrentVsBaselinePct (live while running, else last run; null = no baseline), baselineAmps (null until 1 run), baselineAmpsPhases [3] (3-phase, else null), baselineRunsLearned (0–5) — all 2.6.0, firmwareVersion, otaState, otaProgress, otaTargetVersion, otaMessage.
 
 **config/settings (app writes, hub polls every 30 s):** operatingMode, motorEnabled, motorPhases, levelPercentages, minLevelPercent, maxLevelPercent, cooldownMinutes, alertLowLevelPct, alertMotorOverloadAmps, alertOfflineMinutes, ugTankEnabled, ugLevelPercentages [3 ascending, ≤100], inletWaitSeconds (0 = off, 10–1800), maxRunMinutes (10–360, default 120), noRiseMinutes (0 = auto, 5–240), startGraceSeconds (0–20, default 5), configVersion.
 
 **commands/{id}** (`commandType`, `status` pending → succeeded/failed/expired, expire after 120 s):
-`motor_on`, `motor_off`, `return_to_auto`, `motor_fault_clear`, `scan_start`, `pair_node` (nodeId), `ota_update`.
+`motor_on`, `motor_off`, `return_to_auto`, `motor_fault_clear`, `scan_start`, `pair_node` (nodeId), `ota_update`, `baseline_reset` (2.6.0: relearn the motor-health baseline).
 
-**Other subcollections:** alerts, history (every 10 min), motorLogs, discovery.
+**Other subcollections:** alerts, history (every 10 min), motorLogs (startedAt, endedAt, durationSeconds, startedBy, endedBy, startLevel, endLevel, peakCurrentAmps; 2.6.0 adds runAvgAmps + runPeakAmps from 30 s after the start, only for runs ≥ 35 s), discovery.
 
-**Alert types:** critical_low_water, motor_auto_start, tank_full, dry_run_detected, node_offline, motor_overload, motor_fault, ug_tank_empty, motor_running_relay_off (2.5.0).
+**Alert types:** critical_low_water, motor_auto_start, tank_full, dry_run_detected, node_offline, motor_overload, motor_fault, ug_tank_empty, motor_running_relay_off (2.5.0), single_phase, current_imbalance, current_drift, short_cycling (2.6.0).
+
+**Phone push (Cloud Functions, `functions/`, region asia-south1, needs Blaze):** `onAlertCreated` pushes each new alert to the device owner's `users/{uid}.fcmToken` (Android channel `alerts`, high). Not pushed: `motor_auto_start`, `tank_full`, alerts uploaded > 2 h late. Per-user switches `notifyEnabled` (default true) and `notifyTypes` {alertType: bool} (missing = true). Tokens FCM reports unregistered are deleted. Callable `sendTestNotification` pushes to the caller.
 
 **firmware/latest:** version, url, sha256, size, notes, publishedAt (read: hub, super admin, active owners; write: super admin).
 
@@ -174,6 +184,7 @@ Motor starts blocked during download/install.
 All motor control and protection runs in the control task and never needs the network: AUTO start/stop, tank full, dry run (current + inlet + remembered current), level not rising, overload, phase loss/imbalance, max runtime, relay-off current alert, UG empty, motor button, buzzer. Settings, the saved fault and the learned values are in NVS.
 
 Offline record (fw 2.4.0, `evqueue.ino`):
+- 2.6.0 made the record 8 bytes bigger (runAvg, runPeak): the first boot after the update makes a new empty queue file, so events not yet uploaded at that moment are lost (OTA only runs online, when the queue is normally empty).
 - Events → RAM ring (64) → **flash queue** (LittleFS on the `spiffs` partition, ~360 events = 35 % of the 128 KB Minimal SPIFFS partition; fw 2.4.0–2.5.1 used 75 %, which LittleFS cannot rewrite in place — "No more free space", events lost — fixed in 2.5.2) every loop pass, online or offline. Survives power cuts. Uploaded oldest-first when online (4 per pass).
 - Events: history snapshot (every 10 min; offline unchanged ones skipped but ≥ 1/hour; plus every tank level change and every motor state change), motor log (each run), alert raised, alert resolved.
 - Times: events from a boot that later gets NTP time get the exact time. If the hub restarted before ever getting the time, the event uses last known time + uptime and is uploaded with `timeApprox: true`.
@@ -190,11 +201,11 @@ Hotspot `AquaDrops-xxxx`, password `Aquadrops@123`. Wi-Fi connect timeout 30 s. 
 
 ## 10. Serial commands (115200)
 
-STATUS (incl. "Floats: highest seen wet N/4"), HELP, SCAN, PAIR, UNPAIR, MOTOR ON/OFF, MODE AUTO/MANUAL, CLEAR, FORGET (learned current + fill speed; also after CAL / PHASES), COOLDOWN, PHASES, AMPS, CAL, LEVEL, UG ON/OFF, BUTTON, OTA, PUSH, REG, CODE, AUTH, RESTART, SIM LEVEL / INLET / AMPS / UG.
+STATUS (incl. "Floats: highest seen wet N/4", "Health: …"), HELP, SCAN, PAIR, UNPAIR, MOTOR ON/OFF, MODE AUTO/MANUAL, CLEAR, FORGET (learned current + fill speed + health baseline; also after CAL / PHASES), COOLDOWN, PHASES, AMPS, CAL, LEVEL, UG ON/OFF, BUTTON, OTA, PUSH, REG, CODE, AUTH, RESTART, SIM LEVEL / INLET / AMPS / UG.
 
 ## 11. PC logic tests (`firmware/test`)
 
-`bash firmware/test/run_tests.sh` builds the **real** `control.ino`, `ug_tank.ino`, `motor_button.ino` and the node's `float_logic.h` on the PC (LLVM MinGW clang++, Arduino stand-ins in `stub/`) and runs them against a plant model (motor current, overhead tank, UG tank, node). 54 hub scenarios (UG on/off, every protection, power cuts, flicker, stuck contactor, bad settings, commands, button, 24 h day) + node decoding of all 256 float patterns. `-v <test>` prints the hub's Serial log. fw 2.5.1 / node 1.2.0: all pass (96 hub checks, 3076 node checks); the 2.5.0 scenarios on 2.4.0 fail 20.
+`bash firmware/test/run_tests.sh` builds the **real** `control.ino`, `ug_tank.ino`, `motor_button.ino` and the node's `float_logic.h` on the PC (LLVM MinGW clang++, Arduino stand-ins in `stub/`) and runs them against a plant model (motor current, overhead tank, UG tank, node). 61 hub scenarios (UG on/off, every protection, power cuts, flicker, stuck contactor, bad settings, commands, button, 24 h day) + node decoding of all 256 float patterns. `-v <test>` prints the hub's Serial log. fw 2.6.0 / node 1.2.0: all pass (181 hub checks incl. motor health t54–t60, 3076 node checks); the 2.5.0 scenarios on 2.4.0 fail 20.
 The tests prove the decisions, not the hardware.
 
 ## 12. Not yet verified on hardware
@@ -202,4 +213,4 @@ The tests prove the decisions, not the hardware.
 **Bench, 2026-12-20 (hub 2.5.2, motor disconnected):** flashed over USB, boots, Wi-Fi via hotspot setup, Firebase sign-in, registered as its real MAC `devices/E0:8C:FE:32:F3:70`, online, flash queue writes without error, power-on wait 600 s.
 **Device ID:** taken from the chip with `esp_read_mac` (2.5.2). Before, `WiFi.macAddress()` on core 3.x returned 00:00:00:00:00:00 at boot, so hubs registered as `devices/00:00:00:00:00:00` (delete that leftover doc and its claims code).
 
-Compiled only (node 1.2.0 for NodeMCU) and PC logic tests. Not yet tested on real hardware: LoRa link hub ⇄ node (incl. the 1 s RX window), pairing, relay + contactor, real CT readings and calibration, start grace with the real starter, UG floats, motor button, inlet probe, battery deep sleep, flash event queue + power-cut recovery, OTA + rollback.
+Compiled only (node 1.2.0 for NodeMCU) and PC logic tests. Not yet tested on real hardware: LoRa link hub ⇄ node (incl. the 1 s RX window), pairing, relay + contactor, real CT readings and calibration, start grace with the real starter, UG floats, motor button, inlet probe, battery deep sleep, flash event queue + power-cut recovery, OTA + rollback, motor health with a real motor (2.6.0), phone push (functions not deployed).

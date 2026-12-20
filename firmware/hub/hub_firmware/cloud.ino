@@ -10,7 +10,7 @@
 //    commands/{id}    polled every 3 s; status + processedAt + resultMessage written
 //    history/{auto}   every 10 min and on each motorState change
 //    alerts/{auto}    created on raise; status "resolved" + resolvedAt on resolve
-//    motorLogs/{auto} one per run that reached "running"
+//    motorLogs/{auto} one per run that reached "running" (+ runAvgAmps / runPeakAmps, 2.6.0)
 //    discovery/{nodeIdHex}  nodes heard during scan_start
 //    firmware/latest  read on ota_update (see ota.ino)
 // ═══════════════════════════════════════════════════════════════════
@@ -272,6 +272,15 @@ bool pushStatus() {
   for (int i = 0; i < phases; i++) { if (i) ct += ","; ct += fsDbl(s.ct[i]); }
   ct += "]}}";
 
+  // motor health (motor_health.ino). null = not known yet.
+  auto pctOrNull = [](float v) { return v < 0 ? fsNull() : fsDbl(v); };
+  String basePh = fsNull();
+  if (phases == 3 && s.hLearnN) {
+    basePh = "{\"arrayValue\":{\"values\":[";
+    for (int i = 0; i < 3; i++) { if (i) basePh += ","; basePh += fsDbl(s.hBasePh[i]); }
+    basePh += "]}}";
+  }
+
   String b = "{\"fields\":{"
     "\"waterLevelPercent\":"     + fsInt(s.levelPercent) + ","
     "\"levelValidity\":"         + fsStr(s.validity) + ","
@@ -299,6 +308,13 @@ bool pushStatus() {
     "\"otaMessage\":"            + fsStr(s.otaMsg) + ","
     "\"ugTankLevelValidity\":"   + fsStr(s.ugValidity) + ","
     "\"highestFloatSeen\":"      + fsInt(s.highestFloat) + ","
+    "\"motorHealth\":"           + fsStr(HEALTH_NAME[s.health]) + ","
+    "\"motorHealthReason\":"     + fsStr(s.healthReason) + ","
+    "\"currentImbalancePct\":"   + (phases == 3 ? pctOrNull(s.hImbPct) : fsNull()) + ","
+    "\"runCurrentVsBaselinePct\":" + pctOrNull(s.hVsBasePct) + ","
+    "\"baselineAmps\":"          + (s.hLearnN ? fsDbl(s.hBase) : fsNull()) + ","
+    "\"baselineAmpsPhases\":"    + basePh + ","
+    "\"baselineRunsLearned\":"   + fsInt(s.hLearnN) + ","
     "\"lastSeenAt\":{\"timestampValue\":\"" + nowISO() + "\"}";
   if (s.motor == M_RUNNING && s.motorStartedAt)
     b += ",\"motorRunningSince\":{\"timestampValue\":\"" + millisISO(s.motorStartedAt) + "\"}";
@@ -475,6 +491,8 @@ void pollCommands() {
     UNLOCK();
   } else if (cmd == "motor_fault_clear") {
     LOCK(); why = clearFault(); UNLOCK();
+  } else if (cmd == "baseline_reset") {           // motor health: learn the normal current again
+    LOCK(); healthReset(); UNLOCK();
   } else if (cmd == "scan_start") {
     LOCK(); gs.scanUntil = millis() + SCAN_DURATION_MS; g_discN = 0; gs.statusDirty = true; UNLOCK();
     Serial.println(F("[LoRa] Discovery scan 30 s"));
@@ -539,7 +557,9 @@ static bool uploadEvent(const HubEvent& e, time_t t, bool approx) {
       "\"endedBy\":"         + fsStr(e.text) + ","
       "\"startLevel\":"      + fsInt(e.level2) + ","
       "\"endLevel\":"        + fsInt(e.level) + ","
-      "\"peakCurrentAmps\":" + fsDbl(e.amps) + ap + "}}";
+      "\"peakCurrentAmps\":" + fsDbl(e.amps) +
+      (e.runAvg > 0 ? ",\"runAvgAmps\":" + fsDbl(e.runAvg) + ",\"runPeakAmps\":" + fsDbl(e.runPeak) : String("")) +
+      ap + "}}";
     ok = firestoreCreate(p + "/motorLogs", b);
   }
 

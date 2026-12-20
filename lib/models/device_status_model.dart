@@ -29,6 +29,13 @@ class DeviceStatusModel {
     this.otaTargetVersion = '',
     this.otaMessage       = '',
     this.highestFloatSeen,
+    this.motorHealth = 'unknown',
+    this.motorHealthReason = '',
+    this.currentImbalancePct,
+    this.runCurrentVsBaselinePct,
+    this.baselineAmps,
+    this.baselineAmpsPhases = const [],
+    this.baselineRunsLearned = 0,
   });
 
   final int     waterLevelPercent;
@@ -66,6 +73,22 @@ class DeviceStatusModel {
   /// The node cannot report how many floats are fitted (an unconnected float input
   /// reads the same as a dry float), so this is what has actually been seen.
   final int?      highestFloatSeen;
+
+  /// Hub fw 2.6.0+ motor health (advice only — the hub trips on its own).
+  /// 'good' | 'watch' | 'service' | 'unknown' ('unknown' also for older hubs).
+  final String    motorHealth;
+  /// Short plain-English reason, e.g. "Running current rising, check pump or bearings".
+  final String    motorHealthReason;
+  /// 3-phase only: (max − avg) / avg × 100 — live while running, else the last run.
+  final double?   currentImbalancePct;
+  /// Running amps ÷ baseline × 100 — live while running, else the last run.
+  final double?   runCurrentVsBaselinePct;
+  /// Learned normal running current (phase average). null until the first good run.
+  final double?   baselineAmps;
+  /// 3-phase: learned current per phase [L1, L2, L3]; empty otherwise.
+  final List<double> baselineAmpsPhases;
+  /// Good runs learned into the baseline (0–5). Health is 'unknown' below 3.
+  final int       baselineRunsLearned;
 
   /// Number of the lowest float the level settings need that has never been seen
   /// wet, or null when all needed floats have been seen (or the hub is too old).
@@ -137,6 +160,14 @@ class DeviceStatusModel {
       otaTargetVersion:     d['otaTargetVersion']       as String? ?? '',
       otaMessage:           d['otaMessage']             as String? ?? '',
       highestFloatSeen:     (d['highestFloatSeen']      as num?)?.toInt(),
+      motorHealth:          d['motorHealth']            as String? ?? 'unknown',
+      motorHealthReason:    d['motorHealthReason']      as String? ?? '',
+      currentImbalancePct:  (d['currentImbalancePct']   as num?)?.toDouble(),
+      runCurrentVsBaselinePct: (d['runCurrentVsBaselinePct'] as num?)?.toDouble(),
+      baselineAmps:         (d['baselineAmps']          as num?)?.toDouble(),
+      baselineAmpsPhases:   ((d['baselineAmpsPhases'] as List?) ?? const [])
+          .map((e) => (e as num).toDouble()).toList(),
+      baselineRunsLearned:  (d['baselineRunsLearned']   as num?)?.toInt() ?? 0,
     );
   }
 }

@@ -3,6 +3,19 @@
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "runtime": "nodejs22",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "test",
+        "*.log"
+      ]
+    }
+  ],
   "flutter": {
     "platforms": {
       "android": {
@@ -17,7 +30,7 @@
           "projectId": "water-level-moinitoring",
           "configurations": {
             "android": "1:1040334865782:android:97159c4d8745004130a657",
-            "web":     "1:1040334865782:web:aa3e61c8827cb44b30a657"
+            "web": "1:1040334865782:web:aa3e61c8827cb44b30a657"
           }
         }
       }

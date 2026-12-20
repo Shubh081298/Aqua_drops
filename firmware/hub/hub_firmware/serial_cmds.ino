@@ -151,6 +151,11 @@ void printStatus() {
                 s.ct[0], s.ct[1], s.ct[2], k.motorPhases,
                 s.simAmpsMode == 0 ? "real CT" : s.simAmpsMode == 1 ? "SIM auto" : "SIM fixed", s.dryBaseline);
   Serial.printf("  Cal     : %.4f  %.4f  %.4f\n", s.cal[0], s.cal[1], s.cal[2]);
+  Serial.printf("  Health  : %s — %s  · baseline %s (%d/%d runs) · vs baseline %s · imbalance %s\n",
+                HEALTH_NAME[s.health], s.healthReason,
+                s.hLearnN ? (String(s.hBase, 2) + " A").c_str() : "-", s.hLearnN, HEALTH_LEARN_RUNS,
+                s.hVsBasePct >= 0 ? (String((int)s.hVsBasePct) + "%").c_str() : "-",
+                s.hImbPct >= 0 ? (String(s.hImbPct, 1) + "%").c_str() : "-");
   Serial.printf("  Config  : %s  min %d%%  max %d%%  enabled %d  cooldown %lu s  low-alert %d%%  overload %.1f A  offline %d min\n",
                 k.operatingMode, k.minLevelPercent, k.maxLevelPercent, k.motorEnabled, cd / 1000,
                 k.alertLowLevelPct, k.alertOverloadAmps, k.alertOfflineMin);
@@ -178,7 +183,7 @@ void printHelp() {
   Serial.println(F("  MODE AUTO / MANUAL     motor mode"));
   Serial.println(F("  COOLDOWN <sec>         shorter cooldown for testing (until reboot)"));
   Serial.println(F("  CLEAR                  clear a motor fault (then cooldown)"));
-  Serial.println(F("  FORGET                 forget the learned normal current + fill speed (new pump)"));
+  Serial.println(F("  FORGET                 forget learned current, fill speed + health baseline"));
   Serial.println(F("  CAL <1-3> <amps>       calibrate a CT against a clamp meter (motor running)"));
   Serial.println(F("  PHASES 1|3             1- or 3-phase (app setting wins when online)"));
   Serial.println(F("  SCAN / PAIR <hex> / UNPAIR   LoRa node discovery and pairing"));

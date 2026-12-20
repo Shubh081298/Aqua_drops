@@ -85,6 +85,28 @@ abstract final class AppConstants {
   /// Hub fw 2.5.0: current flows while the hub relay is OFF (contactor stuck,
   /// or started at the starter by hand). The hub cannot stop the motor.
   static const String alertMotorRelayOff  = 'motor_running_relay_off';
+  /// Hub fw 2.6.0 motor health. single_phase = phase lost, motor tripped.
+  static const String alertSinglePhase     = 'single_phase';
+  static const String alertImbalance       = 'current_imbalance';
+  static const String alertCurrentDrift    = 'current_drift';
+  static const String alertShortCycling    = 'short_cycling';
+
+  /// Alert types that can be pushed to the phone (keys of users/{uid}.notifyTypes).
+  /// motor_auto_start and tank_full are events, never pushed.
+  static const List<String> pushAlertTypes = [
+    alertCriticalLow, alertNodeOffline, alertMotorOverload, alertMotorFault,
+    alertMotorRelayOff, alertDryRun, alertUgTankEmpty, alertSinglePhase,
+    alertImbalance, alertCurrentDrift, alertShortCycling,
+  ];
+
+  // ── Motor health (status motorHealth) ─────────────────────────
+  static const String healthGood    = 'good';
+  static const String healthWatch   = 'watch';
+  static const String healthService = 'service';
+  static const String healthUnknown = 'unknown';
+
+  /// Command: hub forgets the learned motor current and learns it again (fw 2.6.0+).
+  static const String cmdBaselineReset = 'baseline_reset';
 
   // ── Alert status ──────────────────────────────────────────────
   static const String alertActive       = 'active';
