@@ -5,7 +5,7 @@ import '../../../app_constants.dart';
 
 /// Phone push switches of the signed-in user (users/{uid}).
 ///   notifyEnabled: bool             — master switch, default true
-///   notifyTypes:   map<String,bool> — per alert type, a missing key = true
+///   notifyTypes:   `Map<String, bool>` — per alert type, a missing key = true
 /// Keys: AppConstants.pushAlertTypes. Read by the Cloud Function onAlertCreated.
 class NotificationSettings {
   const NotificationSettings({this.enabled = true, this.types = const {}});
