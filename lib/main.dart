@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,11 +22,51 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await NotificationService.init(messengerKey: _messengerKey);
   await ThemeController.instance.load();
-  runApp(const ProviderScope(child: AquaDropsApp()));
+  runApp(const _AuthResetRoot());
+}
+
+/// Gives every sign-in a clean slate. Data streams from the previous account
+/// are cut off by the security rules the moment its user signs out; left in
+/// place, they stay stuck on "permission-denied" and show that error to the
+/// next account. When a signed-in user signs out, the whole provider scope is
+/// rebuilt so the next account starts fresh (and sees none of the old data).
+class _AuthResetRoot extends StatefulWidget {
+  const _AuthResetRoot();
+  @override
+  State<_AuthResetRoot> createState() => _AuthResetRootState();
+}
+
+class _AuthResetRootState extends State<_AuthResetRoot> {
+  int  _epoch    = 0;
+  bool _hadUser  = FirebaseAuth.instance.currentUser != null;
+  bool _afterSignOut = false;
+  StreamSubscription<User?>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = FirebaseAuth.instance.authStateChanges().listen((u) {
+      if (u == null && _hadUser && mounted) {
+        setState(() { _epoch++; _afterSignOut = true; });
+      }
+      _hadUser = u != null;
+    });
+  }
+
+  @override
+  void dispose() { _sub?.cancel(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => ProviderScope(
+        key: ValueKey(_epoch),
+        // After a sign-out go straight to the login screen (no splash).
+        child: AquaDropsApp(initialRoute: _afterSignOut ? '/login' : '/'),
+      );
 }
 
 class AquaDropsApp extends StatefulWidget {
-  const AquaDropsApp({super.key});
+  const AquaDropsApp({super.key, this.initialRoute = '/'});
+  final String initialRoute;
 
   @override
   State<AquaDropsApp> createState() => _AquaDropsAppState();
@@ -86,7 +128,7 @@ class _AquaDropsAppState extends State<AquaDropsApp>
       themeMode: ThemeController.instance.mode,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      initialRoute: '/',
+      initialRoute: widget.initialRoute,
       routes: {
         '/':            (_) => const SplashScreen(),
         '/login':       (_) => const LoginScreen(),
