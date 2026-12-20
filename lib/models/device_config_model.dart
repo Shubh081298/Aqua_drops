@@ -86,6 +86,12 @@ class DeviceConfigModel {
   /// UG tank stage from status.ugTankLevelPercent (3 floats).
   LevelStage ugStage(int percent) => levelStageFor(percent, ugLevelPercentages);
 
+  /// UG monitoring really in use: switched on AND the water source is the UG
+  /// tank. The hub (fw 2.6.1+) applies the same rule, so show UG parts
+  /// (card, chip, float settings) only when this is true.
+  bool get ugActive =>
+      ugTankEnabled && sourceType == AppConstants.sourceUgTank;
+
   bool get isAuto       => operatingMode == AppConstants.modeAuto;
   bool get isManual     => operatingMode == AppConstants.modeManual;
   bool get isStatusOnly => operatingMode == AppConstants.modeStatusOnly;

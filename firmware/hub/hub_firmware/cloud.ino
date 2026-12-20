@@ -379,7 +379,14 @@ void pollConfig() {
   n.alertOfflineMin   = (int)fsNum(f["alertOfflineMinutes"], n.alertOfflineMin);
   int ph              = (int)fsNum(f["motorPhases"], n.motorPhases);
   n.motorPhases       = (ph == 3) ? 3 : 1;
-  if (f["ugTankEnabled"]["booleanValue"].is<bool>()) n.ugEnabled = f["ugTankEnabled"]["booleanValue"];
+  // UG floats belong to the "UG tank" water source only (2.6.1): monitoring is on
+  // only when ugTankEnabled AND sourceType == "ug_tank". A missing sourceType is
+  // the app's default (open_well) → off. So an old UG setting left on after the
+  // owner picked another source can't stop the motor on "UG tank empty".
+  {
+    bool ugOn = f["ugTankEnabled"]["booleanValue"].is<bool>() ? (bool)f["ugTankEnabled"]["booleanValue"] : n.ugEnabled;
+    n.ugEnabled = ugSourceActive(ugOn, f["sourceType"]["stringValue"] | "open_well");
+  }
   JsonArrayConst up   = f["ugLevelPercentages"]["arrayValue"]["values"];
   if (!up.isNull() && up.size() == 3) {             // exactly 3 floats, else keep 20/50/100
     int a = (int)fsNum(up[0], 20), b = (int)fsNum(up[1], 50), c = (int)fsNum(up[2], 100);
@@ -444,6 +451,9 @@ String runPairNode(const String& hex) {
   String b = "{\"fields\":{\"paired\":" + fsBool(true) + ",\"pairedNodeId\":" + fsStr(nodeHex(id)) +
              ",\"pairedNodeAddr\":" + fsInt(addr) + "}}";
   firestorePatch(devPath(), b, "paired,pairedNodeId,pairedNodeAddr");
+  // The paired node no longer belongs in the "Nodes found" list (2.6.1).
+  int dc = httpDo("DELETE", String(FS_BASE) + devPath() + "/discovery/" + nodeHex(id), "", nullptr);
+  if (dc != 200) Serial.printf("[LoRa] discovery/%s not removed (HTTP %d)\n", nodeHex(id).c_str(), dc);
   return "";
 }
 

@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════
 #pragma once
 
-#define FW_VERSION         "2.6.0"
+#define FW_VERSION         "2.6.1"
 
 // ── Firebase (FB_API_KEY + FB_HUB_PASS live in git-ignored secrets.h) ──
 #define FB_PROJECT_ID      "water-level-moinitoring"   // typo is in the real project name

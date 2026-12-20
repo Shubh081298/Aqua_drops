@@ -83,6 +83,11 @@ void ugUpdate(unsigned long now) {
   gs.ugValidity = v;
 }
 
+// UG monitoring is active only for the "UG tank" water source (2.6.1).
+bool ugSourceActive(bool ugTankEnabled, const char* sourceType) {
+  return ugTankEnabled && sourceType && strcmp(sourceType, "ug_tank") == 0;
+}
+
 // Extra start check for the UG tank. "" = no objection.
 String ugStartBlock(const char* source) {
   if (!gcfg.ugEnabled) return "";

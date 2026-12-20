@@ -86,6 +86,55 @@ final deviceConfigProvider =
           : DeviceConfigModel.defaults());
 });
 
+/// A node the hub heard during a scan (devices/{id}/discovery/{nodeId}).
+class DiscoveredNode {
+  const DiscoveredNode({required this.nodeId, this.rssi, required this.seenAt});
+  final String   nodeId;
+  final int?     rssi;
+  final DateTime seenAt;
+}
+
+/// How long a scan result stays in the "Nodes found" list. A scan lasts 30 s.
+const discoveredNodeMaxAge = Duration(minutes: 2);
+
+/// Nodes worth offering to pair: heard in the last [discoveredNodeMaxAge],
+/// never the node that is already paired, strongest signal first.
+List<DiscoveredNode> pairableNodes(Iterable<Map<String, dynamic>> docs,
+    {String? pairedNodeId, DateTime? now}) {
+  final cutoff = (now ?? DateTime.now()).subtract(discoveredNodeMaxAge);
+  final paired = pairedNodeId?.toUpperCase();
+  final out = <DiscoveredNode>[];
+  for (final d in docs) {
+    final id = (d['nodeId'] as String?) ?? '';
+    final t  = (d['seenAt'] as Timestamp?)?.toDate();
+    if (id.isEmpty || t == null || !t.isAfter(cutoff)) continue;
+    if (paired != null && id.toUpperCase() == paired) continue;
+    out.add(DiscoveredNode(nodeId: id, rssi: (d['rssi'] as num?)?.toInt(), seenAt: t));
+  }
+  out.sort((a, b) => (b.rssi ?? -200).compareTo(a.rssi ?? -200));
+  return out;
+}
+
+final _pairedNodeIdProvider =
+    StreamProvider.autoDispose.family<String?, String>((ref, deviceId) => _db
+        .collection(AppConstants.colDevices).doc(deviceId).snapshots()
+        .map((d) => d.data()?['pairedNodeId'] as String?));
+
+/// Live "Nodes found" list for the pairing card (see [pairableNodes]).
+/// Pairing one while another node is paired REPLACES it (one node per hub):
+/// the UI must ask "Replace node X?" first when device.pairedNodeId is set.
+final pairableNodesProvider = StreamProvider.autoDispose
+    .family<List<DiscoveredNode>, String>((ref, deviceId) {
+  final paired = ref.watch(_pairedNodeIdProvider(deviceId)).valueOrNull;
+  return _db
+      .collection(AppConstants.colDevices)
+      .doc(deviceId)
+      .collection('discovery')
+      .snapshots()
+      .map((q) => pairableNodes(q.docs.map((d) => d.data()),
+          pairedNodeId: paired));
+});
+
 /// Save full device config to Firestore.
 Future<void> saveDeviceConfig(String deviceId, {
   required String   operatingMode,
@@ -145,6 +194,11 @@ Future<void> saveDeviceConfig(String deviceId, {
   if (sourceType != null)            data['sourceType']            = sourceType;
   if (sourceName != null)            data['sourceName']            = sourceName;
   if (ugTankEnabled != null)           data['ugTankEnabled']           = ugTankEnabled;
+  // UG floats belong to the UG tank source only: any other source turns UG
+  // monitoring off, so an old setting can't show UG data or stop the motor.
+  if (sourceType != null && sourceType != AppConstants.sourceUgTank) {
+    data['ugTankEnabled'] = false;
+  }
   if (ugTankCapacityLitres != null)    data['ugTankCapacityLitres']    = ugTankCapacityLitres;
   if (ugLevelPercentages != null && ugLevelPercentages.length == 3) {
     data['ugLevelPercentages'] = ugLevelPercentages;

@@ -899,6 +899,17 @@ TEST(t60_dry_run_unchanged) {
   CHECK(gs.hLearnN == 3, "the dry run is not learned");
 }
 
+TEST(t61_ug_only_for_ug_tank_source) {          // 2.6.1: config rule in pollConfig
+  CHECK(ugSourceActive(true, "ug_tank"), "UG on + source ug_tank → active");
+  CHECK(!ugSourceActive(false, "ug_tank"), "UG off → inactive");
+  CHECK(!ugSourceActive(true, "municipal"), "UG on + municipal → inactive");
+  CHECK(!ugSourceActive(true, "open_well"), "UG on + open_well → inactive");
+  CHECK(!ugSourceActive(true, nullptr), "no source → inactive");
+  // inactive UG never blocks the motor, even with an empty UG tank
+  fresh(); gcfg.ugEnabled = ugSourceActive(true, "borewell"); P.ug = 5; P.oht = 10; settle();
+  CHECK(ugStartBlock("auto").isEmpty() && !gs.ugEmpty, "empty UG floats ignored for a borewell source");
+}
+
 // ═══════════════════════════════════════════════════════════════════
 int main(int argc, char** argv) {
   g_verbose = argc > 1 && strcmp(argv[1], "-v") == 0;

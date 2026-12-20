@@ -5,7 +5,7 @@ Source of truth for values is `firmware/hub/hub_firmware/hub_config.h`.
 
 | | |
 |---|---|
-| Firmware version | **2.6.0** (node **1.2.0**) — flash both together |
+| Firmware version | **2.6.1** (node **1.2.0**) — flash both together |
 | Branch | `feature/hub-wifi-provisioning` (merged into `ui/owner-approval-ui`) |
 | Last commit | `75e8fae` (safety audit fixes), OTA `c058bf6`, rules `0d95d06` |
 | Board | ESP32 DevKit / ESP32-WROOM-32 (not WROVER: GPIO16 used) |
@@ -75,7 +75,7 @@ The reset button is on the PCF8574 (not GPIO 0) because holding GPIO 0 during a 
 
 Node behaviour:
 - Unpaired: sends DISCOVERY with its ID every ~3 s (+ random 0–0.5 s). LED blinks 1 Hz.
-- Owner taps "Node search" in the app → hub scans 30 s → owner adds the node → hub sends PAIR_CMD → node stores hub ID, replies PAIR_ACK, stops discovery.
+- Owner taps "Node search" in the app → hub scans 30 s → owner adds the node → hub sends PAIR_CMD → node stores hub ID, replies PAIR_ACK, stops discovery. **One node per hub:** the hub keeps one node ID and ignores DATA from any other; pairing a different node replaces the old one (app asks first). 2.6.1: after a successful pair the hub deletes `discovery/{nodeId}`; the app lists only nodes heard in the last 2 min and never the paired one.
 - Paired node accepts only its own hub; another hub cannot take it until it is reset.
 - **Mains:** DATA every 10 s and at once on any change. Debounce: floats 2 s, inlet 1 s. Waits 0.5 s for the hub's DATA_ACK, up to 3 tries.
 - **Battery:** wakes every 20 s, reads (3 reads, majority), sends DATA, deep-sleeps. When the hub's DATA_ACK says the motor is ON, the node **stays awake** and reports like a mains node (instant on change + every 10 s) until the ACK says OFF or 3 reports go unanswered. A sleeping node learns the motor started at its next wake (≤ 20 s), so set the inlet wait ≥ 30 s for battery nodes. After power-on it stays awake 15 min to be found; later unpaired wakes: 30 s awake / 30 s asleep. Reset: hold the button until the LED blinks fast (up to ~30 s). Use a bare module or low-quiescent regulator (NodeMCU USB chip drains a battery).
@@ -141,7 +141,7 @@ Modes: `auto`, `manual`, `status_only`.
 - Single-phasing and dry run are NOT new rules: the existing trips (phase < 30 % / 2 s; dry run < 60 % / 5 s, alert `dry_run_detected`) are stricter than the asked 20 % / 50 %-20 s and stay as they are. The 30 % imbalance trip also stays.
 - **Start surge is not measured:** the CTs give one 100 ms RMS window every 500 ms, so a DOL inrush (~0.1–0.5 s) is caught only by chance and under-read. `peakCurrentAmps` (whole run) may include part of it.
 
-**UG tank (hub floats):** debounce 3 s. **Bottom float dry → empty, always** (even with an impossible pattern): start refused / running motor stopped (`ug_empty`), alert `ug_tank_empty`. Auto restarts only once the middle float is wet again. Impossible pattern with the bottom wet → validity "fault": AUTO waits, manual allowed. UG off → all UG checks skipped.
+**UG tank (hub floats):** debounce 3 s. **Bottom float dry → empty, always** (even with an impossible pattern): start refused / running motor stopped (`ug_empty`), alert `ug_tank_empty`. Auto restarts only once the middle float is wet again. Impossible pattern with the bottom wet → validity "fault": AUTO waits, manual allowed. UG off → all UG checks skipped. **2.6.1: UG monitoring is active only when `ugTankEnabled` is true AND `sourceType` is `"ug_tank"`** (`ugSourceActive()`); any other source, or no sourceType, = off. The app also writes `ugTankEnabled=false` when the owner saves another source.
 
 **Settings check (hub `sanitizeConfig`, also in the app save):** overload must be 0.5–200 A, level percentages rising 1–100, 0 ≤ min < max ≤ 100, else the previous value is kept. Cooldown at least 2 min. Other values clamped to their range.
 
@@ -205,12 +205,14 @@ STATUS (incl. "Floats: highest seen wet N/4", "Health: …"), HELP, SCAN, PAIR, 
 
 ## 11. PC logic tests (`firmware/test`)
 
-`bash firmware/test/run_tests.sh` builds the **real** `control.ino`, `ug_tank.ino`, `motor_button.ino` and the node's `float_logic.h` on the PC (LLVM MinGW clang++, Arduino stand-ins in `stub/`) and runs them against a plant model (motor current, overhead tank, UG tank, node). 61 hub scenarios (UG on/off, every protection, power cuts, flicker, stuck contactor, bad settings, commands, button, 24 h day) + node decoding of all 256 float patterns. `-v <test>` prints the hub's Serial log. fw 2.6.0 / node 1.2.0: all pass (181 hub checks incl. motor health t54–t60, 3076 node checks); the 2.5.0 scenarios on 2.4.0 fail 20.
+2.6.1: 187 hub checks (t61 = UG only for the UG tank source). `bash firmware/test/run_tests.sh` builds the **real** `control.ino`, `ug_tank.ino`, `motor_button.ino` and the node's `float_logic.h` on the PC (LLVM MinGW clang++, Arduino stand-ins in `stub/`) and runs them against a plant model (motor current, overhead tank, UG tank, node). 61 hub scenarios (UG on/off, every protection, power cuts, flicker, stuck contactor, bad settings, commands, button, 24 h day) + node decoding of all 256 float patterns. `-v <test>` prints the hub's Serial log. fw 2.6.0 / node 1.2.0: all pass (181 hub checks incl. motor health t54–t60, 3076 node checks); the 2.5.0 scenarios on 2.4.0 fail 20.
 The tests prove the decisions, not the hardware.
 
 ## 12. Not yet verified on hardware
 
 **Bench, 2026-12-20 (hub 2.5.2, motor disconnected):** flashed over USB, boots, Wi-Fi via hotspot setup, Firebase sign-in, registered as its real MAC `devices/E0:8C:FE:32:F3:70`, online, flash queue writes without error, power-on wait 600 s.
+**Bench, 2026-12-20 (node 1.2.0 + hub 2.6.0):** node flashed by USB, boots "PCF8574 OK, LoRa OK"; paired from the app (pair_node succeeded), DATA reached Firestore (valid level, RSSI about -90 dBm on the bench: check antennas). Commands only reach the hub since the `commands (status, createdAt)` index was added the same day. Hub 2.6.1 compiled + PC tests only, not flashed yet.
+
 **Bench, 2026-12-20 (hub 2.6.0, USB flash, motor disconnected):** boots, signed in, online, status doc has motorHealth "unknown" ("Learning the normal current (0 of 3 runs)") and the other health fields null / 0, flash queue OK, no alerts. OTA not used: Firebase Storage is not enabled (needs Blaze), so `publish_firmware.js` cannot upload; `firmware/latest` does not exist yet.
 **Device ID:** taken from the chip with `esp_read_mac` (2.5.2). Before, `WiFi.macAddress()` on core 3.x returned 00:00:00:00:00:00 at boot, so hubs registered as `devices/00:00:00:00:00:00` (delete that leftover doc and its claims code).
 

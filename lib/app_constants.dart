@@ -64,6 +64,10 @@ abstract final class AppConstants {
   static const String cmdReturnToAuto    = 'return_to_auto';
   static const String cmdScanStart       = 'scan_start';        // hub enters 30s discovery scan
   static const String cmdPairNode        = 'pair_node';         // hub sends PKT_PAIR_CMD to node
+
+  // Water source (config sourceType). The UG floats belong to the UG tank
+  // source only: UG monitoring is active only when sourceType is ug_tank.
+  static const String sourceUgTank       = 'ug_tank';
   static const String cmdMotorFaultClear = 'motor_fault_clear'; // reset fault → idle
   static const String cmdOtaUpdate       = 'ota_update';        // hub installs firmware/latest (motor must be off)
 
