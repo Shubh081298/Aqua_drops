@@ -349,56 +349,17 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
 
   // 2×2 status cards
   Widget _statusGrid(DeviceStatusModel status) {
-    final motorColor = AppColors.forMotorState(
-        status.motorState, status.motorConfirmedRunning);
-    final ctAmps  = status.motorCurrentAmps;
-    final ctColor = ctAmps != null
-        ? AppColors.forCurrent(ctAmps) : AppColors.textDisabled;
-    final isAuto  = status.motorMode == AppConstants.motorModeAuto;
-
     return Column(children: [
-      Row(children: [
-        Expanded(child: _CompactStatusCard(
-          icon: Icons.power_settings_new_outlined,
-          label: 'Motor',
-          value: _motorLabel(status.motorState, status.motorConfirmedRunning),
-          valueColor: motorColor,
-          subtitle: status.motorConfirmedRunning ? 'CT confirmed' : null,
-          iconColor: motorColor,
-        )),
-        const SizedBox(width: 10),
-        Expanded(child: _CompactStatusCard(
-          icon: Icons.router_outlined,
-          label: 'Hub',
-          value: status.isOnline ? 'Online' : 'Offline',
-          valueColor: status.isOnline ? AppColors.success : AppColors.textDisabled,
-          subtitle: status.rssi != null ? '${status.rssi} dBm' : null,
-          iconColor: status.isOnline ? AppColors.success : AppColors.textDisabled,
-        )),
-      ]),
+      _MotorCurrentCard(status: status),
       const SizedBox(height: 10),
-      Row(children: [
-        Expanded(child: _CompactStatusCard(
-          icon: Icons.bolt_outlined,
-          label: 'Motor Current',
-          value: ctAmps != null ? '${ctAmps.toStringAsFixed(1)} A' : '— A',
-          valueColor: ctColor,
-          subtitle: ctAmps != null
-              ? (ctAmps >= AppConstants.ctOverloadThresholdAmps
-                  ? '⚠ Overload' : 'Normal')
-              : 'Awaiting',
-          iconColor: ctColor,
-        )),
-        const SizedBox(width: 10),
-        Expanded(child: _CompactStatusCard(
-          icon: Icons.tune,
-          label: 'Mode',
-          value: isAuto ? 'Auto' : 'Manual',
-          valueColor: isAuto ? AppColors.success : AppColors.warning,
-          subtitle: isAuto ? 'Level-based' : 'Override',
-          iconColor: isAuto ? AppColors.success : AppColors.warning,
-        )),
-      ]),
+      _CompactStatusCard(
+        icon: Icons.router_outlined,
+        label: 'Hub',
+        value: status.isOnline ? 'Online' : 'Offline',
+        valueColor: status.isOnline ? AppColors.success : AppColors.textDisabled,
+        subtitle: status.rssi != null ? 'Node signal ${status.rssi} dBm' : null,
+        iconColor: status.isOnline ? AppColors.success : AppColors.textDisabled,
+      ),
     ]);
   }
 
@@ -448,16 +409,6 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
 
 
   // ── Helpers ───────────────────────────────────────────────────────────────
-  String _motorLabel(String s, bool c) => switch (s) {
-    AppConstants.motorIdle      => 'Idle',
-    AppConstants.motorRequested => 'Starting…',
-    AppConstants.motorRunning   => c ? 'Running' : 'Starting…',
-    AppConstants.motorStopping  => 'Stopping',
-    AppConstants.motorCooldown  => 'Cooldown',
-    AppConstants.motorFault     => 'Fault ⚠',
-    _                           => 'Unknown',
-  };
-
   Future<void> _sendCmd(String deviceId, String cmdType) async {
     try {
       final id = await sendMotorCommand(deviceId, cmdType);
@@ -1281,7 +1232,8 @@ class _CompactStatusCard extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// MOTOR CONTROL CARD
+// MOTOR MODE CARD — plain-language status + Auto / Manual explanation.
+// (START / STOP and the motor state live in the quick bar under the tank.)
 // ═══════════════════════════════════════════════════════════════════════════════
 class _MotorCard extends StatelessWidget {
   const _MotorCard({
@@ -1295,22 +1247,17 @@ class _MotorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state      = status.motorState;
-    final confirmed  = status.motorConfirmedRunning;
-    final amps       = status.motorCurrentAmps;
-    final isAuto     = status.motorMode == AppConstants.motorModeAuto;
-    final stateColor = AppColors.forMotorState(state, confirmed);
-    final stateLabel = _stateLabel(state, confirmed);
-    final stateIcon  = _stateIcon(state, confirmed);
+    final state  = status.motorState;
+    final isAuto = status.motorMode == AppConstants.motorModeAuto;
+    final running = state == AppConstants.motorRunning ||
+        state == AppConstants.motorRequested;
 
     return _SaasCard(child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      // Header
       Row(children: [
-        Icon(Icons.electric_bolt_outlined, size: 14,
-            color: AppColors.textSecondary),
+        Icon(Icons.tune_rounded, size: 14, color: AppColors.textSecondary),
         const SizedBox(width: 6),
-        Text('MOTOR CONTROL',
+        Text('MOTOR MODE',
             style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                 color: AppColors.textSecondary, letterSpacing: 1.0)),
         const Spacer(),
@@ -1320,79 +1267,46 @@ class _MotorCard extends StatelessWidget {
       Divider(height: 1, color: AppColors.border),
       const SizedBox(height: 12),
 
-      // State pill
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: stateColor.withValues(alpha: 0.07),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: stateColor.withValues(alpha: 0.25))),
-        child: Row(children: [
-          Container(padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-                color: stateColor.withValues(alpha: 0.12), shape: BoxShape.circle),
-            child: Icon(stateIcon, color: stateColor, size: 18)),
-          const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-            Text(stateLabel, style: TextStyle(fontWeight: FontWeight.w700,
-                color: stateColor, fontSize: 14)),
-            if (state == AppConstants.motorRequested)
-              Text('Waiting for CT sensor…',
-                  style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-            if (state == AppConstants.motorStopping)
-              Text('Motor is stopping — start available after cooldown',
-                  style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-            if (state == AppConstants.motorCooldown)
-              _CooldownText(since: status.motorStateSince,
-                  seconds: status.cooldownSeconds),
-            if (state == AppConstants.motorFault)
-              Text((status.faultReason ?? '').isNotEmpty
-                      ? status.faultReason! : 'Check motor and wiring',
-                  style: const TextStyle(fontSize: 11,
-                      color: AppColors.critical)),
-          ])),
-          if (confirmed)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                  color: AppColors.success.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8)),
-              child: Row(children: const [
-                Icon(Icons.verified_outlined, size: 12, color: AppColors.success),
-                SizedBox(width: 3),
-                Text('CT ✓', style: TextStyle(fontSize: 11,
-                    fontWeight: FontWeight.w700, color: AppColors.success)),
-              ]),
-            ),
-        ]),
-      ),
-
-      const SizedBox(height: 12),
-      if (status.motorPhases == 3 && status.ctAmps.length >= 3)
-        _CtPhaseGauges(amps: status.ctAmps, confirmed: confirmed)
-      else
-        _CtGauge(amps: amps, confirmed: confirmed),
-
-      if (status.motorRunningSince != null &&
-          (state == AppConstants.motorRunning ||
-              state == AppConstants.motorRequested)) ...[
-        const SizedBox(height: 8),
-        Row(children: [
-          Icon(Icons.timer_outlined, size: 13, color: AppColors.textSecondary),
-          const SizedBox(width: 5),
-          Text('Running: ${_dur(DateTime.now().difference(status.motorRunningSince!))}',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w500)),
-        ]),
+      // Live situation message (only when something needs explaining)
+      if (state == AppConstants.motorCooldown) ...[
+        _InfoBox(
+          icon: Icons.ac_unit_rounded, color: AppColors.info,
+          title: 'Motor is resting',
+          child: _CooldownText(
+              since: status.motorStateSince, seconds: status.cooldownSeconds),
+          note: 'After every run the motor takes a short rest. This protects '
+              'it from overheating and from starting again and again.',
+        ),
+        const SizedBox(height: 12),
       ],
-
-      const SizedBox(height: 12),
-      Divider(height: 1, color: AppColors.border),
-      const SizedBox(height: 12),
-
-      // Clear Fault — shown in any mode while the motor is in fault
+      if (state == AppConstants.motorRequested ||
+          (state == AppConstants.motorRunning &&
+              !status.motorConfirmedRunning)) ...[
+        _InfoBox(
+          icon: Icons.hourglass_top_rounded, color: AppColors.warning,
+          title: 'Motor is starting',
+          note: 'Waiting for the motor to draw current. This takes a few seconds.',
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (state == AppConstants.motorStopping) ...[
+        _InfoBox(
+          icon: Icons.stop_circle_outlined, color: AppColors.warning,
+          title: 'Motor is stopping',
+          note: 'It will rest for a short time before it can start again.',
+        ),
+        const SizedBox(height: 12),
+      ],
       if (state == AppConstants.motorFault) ...[
+        _InfoBox(
+          icon: Icons.error_outline_rounded, color: AppColors.critical,
+          title: 'Motor fault',
+          note: (status.faultReason ?? '').isNotEmpty
+              ? status.faultReason!
+              : 'The hub stopped the motor to keep it safe. Check the motor '
+                'and wiring, then clear the fault.',
+        ),
+        const SizedBox(height: 10),
         FilledButton.icon(
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.critical,
@@ -1403,215 +1317,224 @@ class _MotorCard extends StatelessWidget {
           icon: const Icon(Icons.build_circle_outlined, size: 17),
           label: const Text('Clear Fault',
               style: TextStyle(fontWeight: FontWeight.w700))),
-        const SizedBox(height: 4),
-        Text('Check the motor and wiring first, then clear the fault.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
         const SizedBox(height: 12),
       ],
 
-      if (!isAuto)
-        _ManualButtons(deviceId: deviceId, motorState: state, onCommand: onCommand)
-      else
+      if (status.motorRunningSince != null && running) ...[
         Row(children: [
-          Icon(Icons.info_outline_rounded, size: 14, color: AppColors.textSecondary),
-          SizedBox(width: 6),
-          Expanded(child: Text('Auto mode — motor controlled by level thresholds.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary))),
+          Icon(Icons.timer_outlined, size: 14, color: AppColors.textSecondary),
+          const SizedBox(width: 6),
+          Text('Running for ${_dur(DateTime.now().difference(status.motorRunningSince!))}',
+              style: TextStyle(fontSize: 13, color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600)),
         ]),
+        const SizedBox(height: 12),
+      ],
+
+      // Mode explanation
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(isAuto ? Icons.smart_toy_outlined : Icons.touch_app_outlined,
+            size: 18, color: isAuto ? AppColors.success : AppColors.warning),
+        const SizedBox(width: 10),
+        Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(isAuto ? 'Auto mode' : 'Manual mode',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary)),
+          const SizedBox(height: 3),
+          Text(isAuto
+                  ? 'The system starts and stops the motor by itself, based on '
+                    'the tank water level. You don\u2019t need to do anything.'
+                  : 'You are controlling the motor with START and STOP. '
+                    'Automatic control is paused until you switch back.',
+              style: TextStyle(fontSize: 12, height: 1.4,
+                  color: AppColors.textSecondary)),
+        ])),
+      ]),
+
+      if (!isAuto) ...[
+        const SizedBox(height: 12),
+        _CmdButton(
+          label: 'Switch back to Auto mode', icon: Icons.autorenew_rounded,
+          color: AppColors.primary, enabled: true, outline: true,
+          onTap: () => onCommand(deviceId, AppConstants.cmdReturnToAuto)),
+      ],
     ]));
   }
 
-  String _stateLabel(String s, bool c) => switch (s) {
-    AppConstants.motorIdle      => 'Motor Idle',
-    AppConstants.motorRequested => 'Starting…',
-    AppConstants.motorRunning   => c ? 'Motor Running' : 'Starting…',
-    AppConstants.motorStopping  => 'Stopping…',
-    AppConstants.motorCooldown  => 'Cooldown',
-    AppConstants.motorFault     => 'Motor Fault',
-    _                           => 'Unknown',
-  };
-
-  IconData _stateIcon(String s, bool c) => switch (s) {
-    AppConstants.motorIdle      => Icons.power_settings_new_outlined,
-    AppConstants.motorRequested => Icons.hourglass_top_outlined,
-    AppConstants.motorRunning   => c
-        ? Icons.check_circle_outline_rounded : Icons.hourglass_top_outlined,
-    AppConstants.motorStopping  => Icons.stop_circle_outlined,
-    AppConstants.motorCooldown  => Icons.ac_unit_outlined,
-    AppConstants.motorFault     => Icons.error_outline_rounded,
-    _                           => Icons.help_outline_rounded,
-  };
-
   String _dur(Duration d) {
-    final m = d.inMinutes; final s = d.inSeconds % 60;
+    final h = d.inHours; final m = d.inMinutes % 60; final s = d.inSeconds % 60;
+    if (h > 0) return '${h}h ${m}m';
     return m == 0 ? '${s}s' : '${m}m ${s}s';
   }
 }
 
-// ── 3-phase CT gauges (L1 / L2 / L3) ──────────────────────────────────────────
-class _CtPhaseGauges extends StatelessWidget {
-  const _CtPhaseGauges({required this.amps, required this.confirmed});
-  final List<double> amps;
-  final bool         confirmed;
+/// Small tinted message box (title + optional live child + note).
+class _InfoBox extends StatelessWidget {
+  const _InfoBox({
+    required this.icon, required this.color,
+    required this.title, this.child, this.note,
+  });
+  final IconData icon;
+  final Color    color;
+  final String   title;
+  final Widget?  child;
+  final String?  note;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Row(children: [
-          Icon(Icons.bolt, size: 13, color: AppColors.textSecondary),
-          SizedBox(width: 4),
-          Text('Motor Current · 3-phase',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-        ]),
-        Text(confirmed ? '✓ Running' : 'Below threshold',
-            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                color: confirmed ? AppColors.success : AppColors.textSecondary)),
-      ]),
-      const SizedBox(height: 8),
-      for (var i = 0; i < 3; i++) ...[
-        _phaseRow('L${i + 1}', amps[i]),
-        if (i < 2) const SizedBox(height: 7),
-      ],
-    ]);
-  }
-
-  Widget _phaseRow(String label, double a) {
-    final color = AppColors.forCurrent(a);
-    final pct   = (a / AppConstants.ctDisplayMaxAmps).clamp(0.0, 1.0);
-    return Row(children: [
-      SizedBox(width: 24, child: Text(label,
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
-              color: AppColors.primary))),
-      Expanded(child: ClipRRect(
-        borderRadius: BorderRadius.circular(5),
-        child: LinearProgressIndicator(
-          value: pct, minHeight: 9,
-          backgroundColor: AppColors.border,
-          valueColor: AlwaysStoppedAnimation<Color>(color)),
-      )),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.09),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: color.withValues(alpha: 0.30)),
+    ),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, size: 20, color: color),
       const SizedBox(width: 10),
-      SizedBox(width: 52, child: Text('${a.toStringAsFixed(1)} A',
-          textAlign: TextAlign.right,
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
-              color: color))),
-    ]);
-  }
+      Expanded(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: TextStyle(fontSize: 14,
+            fontWeight: FontWeight.w800, color: color)),
+        if (child != null) ...[const SizedBox(height: 3), child!],
+        if (note != null) ...[
+          const SizedBox(height: 4),
+          Text(note!, style: TextStyle(fontSize: 12, height: 1.4,
+              color: AppColors.textSecondary)),
+        ],
+      ])),
+    ]),
+  );
 }
 
-// ── CT Current Gauge ──────────────────────────────────────────────────────────
-class _CtGauge extends StatelessWidget {
-  const _CtGauge({required this.amps, required this.confirmed});
+// ── Round motor-current gauge ─────────────────────────────────────────────────
+class _AmpRing extends StatelessWidget {
+  const _AmpRing({required this.amps, required this.size, this.label});
   final double? amps;
-  final bool    confirmed;
+  final double  size;
+  final String? label;      // e.g. L1
 
   @override
   Widget build(BuildContext context) {
-    if (amps == null) {
-      return Row(children: [
-        Icon(Icons.bolt_outlined, size: 13, color: AppColors.textDisabled),
-        SizedBox(width: 5),
-        Text('CT sensor: awaiting reading',
-            style: TextStyle(fontSize: 12, color: AppColors.textDisabled)),
-      ]);
-    }
-    final pct   = (amps! / AppConstants.ctDisplayMaxAmps).clamp(0.0, 1.0);
-    final color = AppColors.forCurrent(amps!);
-    final over  = amps! >= AppConstants.ctOverloadThresholdAmps;
-
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Row(children: [
-          Icon(Icons.bolt, size: 13, color: color),
-          const SizedBox(width: 4),
-          Text('Motor Current',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-        ]),
-        Row(children: [
-          Text('${amps!.toStringAsFixed(1)} A',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
-                  color: color)),
-          if (over) ...[
-            const SizedBox(width: 4),
-            const Icon(Icons.warning_rounded, size: 13, color: AppColors.critical),
-          ],
-        ]),
-      ]),
-      const SizedBox(height: 6),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(5),
-        child: LinearProgressIndicator(
-          value: pct,
-          backgroundColor: AppColors.border,
-          valueColor: AlwaysStoppedAnimation<Color>(color),
-          minHeight: 9,
+    final a     = amps;
+    final color = a == null ? AppColors.textDisabled : AppColors.forCurrent(a);
+    final frac  = a == null
+        ? 0.0 : (a / AppConstants.ctDisplayMaxAmps).clamp(0.0, 1.0);
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      SizedBox(
+        width: size, height: size,
+        child: CustomPaint(
+          painter: _RingPainter(
+              fraction: frac, color: color, track: AppColors.border,
+              stroke: size * 0.11),
+          child: Center(child: Column(
+              mainAxisSize: MainAxisSize.min, children: [
+            Text(a == null ? '\u2014' : a.toStringAsFixed(1),
+                style: TextStyle(fontSize: size * 0.27,
+                    fontWeight: FontWeight.w900, color: color, height: 1.0)),
+            Text('A', style: TextStyle(fontSize: size * 0.14,
+                fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+          ])),
         ),
       ),
-      const SizedBox(height: 4),
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text('0 A', style: TextStyle(fontSize: 9, color: AppColors.textDisabled)),
-        Text(confirmed ? '✓ Confirmed running' : 'Below threshold',
-            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600,
-                color: confirmed ? AppColors.success : AppColors.textDisabled)),
-        Text('${AppConstants.ctDisplayMaxAmps.toInt()} A',
-            style: TextStyle(fontSize: 9, color: AppColors.textDisabled)),
-      ]),
+      if (label != null) ...[
+        const SizedBox(height: 4),
+        Text(label!, style: TextStyle(fontSize: 12,
+            fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
+      ],
     ]);
   }
 }
 
-// ── Manual control buttons ────────────────────────────────────────────────────
-class _ManualButtons extends StatelessWidget {
-  const _ManualButtons({
-    required this.deviceId,
-    required this.motorState,
-    required this.onCommand,
-  });
-  final String   deviceId;
-  final String   motorState;
-  final Future<void> Function(String, String) onCommand;
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.fraction, required this.color,
+      required this.track, required this.stroke});
+  final double fraction, stroke;
+  final Color  color, track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset(stroke / 2, stroke / 2) &
+        Size(size.width - stroke, size.height - stroke);
+    final base = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..color = track;
+    canvas.drawArc(rect, 0, 6.2831853, false, base);        // full circle
+    if (fraction > 0) {
+      final arc = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..color = color;
+      canvas.drawArc(rect, -1.5707963, 6.2831853 * fraction, false, arc);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter o) =>
+      o.fraction != fraction || o.color != color || o.track != track;
+}
+
+/// Motor current card: round gauge(s) + a plain sentence.
+class _MotorCurrentCard extends StatelessWidget {
+  const _MotorCurrentCard({required this.status});
+  final DeviceStatusModel status;
 
   @override
   Widget build(BuildContext context) {
-    final running = motorState == AppConstants.motorRunning ||
-        motorState == AppConstants.motorRequested;
-    // Start would be refused by the hub in these states — disable it and say why.
-    final blockedReason = switch (motorState) {
-      AppConstants.motorStopping => 'Motor is stopping — please wait.',
-      AppConstants.motorCooldown => 'Cooling down — Start is available after the cooldown.',
-      AppConstants.motorFault    => 'Motor fault — clear the fault to start again.',
-      _                          => null,
-    };
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (blockedReason != null) ...[
+    final three = status.motorPhases == 3 && status.ctAmps.length >= 3;
+    final amps  = three
+        ? status.ctAmps.take(3).reduce((a, b) => a > b ? a : b)
+        : status.motorCurrentAmps;
+    final over  = amps != null && amps >= AppConstants.ctOverloadThresholdAmps;
+    final color = amps == null ? AppColors.textDisabled : AppColors.forCurrent(amps);
+
+    final String msg;
+    if (amps == null)      { msg = 'Waiting for the current sensor'; }
+    else if (over)         { msg = 'High current \u2014 motor is overloaded'; }
+    else if (status.motorConfirmedRunning) { msg = 'Motor is running normally'; }
+    else if (amps < 0.5)   { msg = 'Motor is off \u2014 no current'; }
+    else                   { msg = 'Low current'; }
+
+    return _SaasCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Icon(Icons.info_outline_rounded, size: 14,
-              color: AppColors.warning),
+          Icon(Icons.bolt_rounded, size: 14, color: AppColors.textSecondary),
           const SizedBox(width: 6),
-          Expanded(child: Text(blockedReason,
-              style: TextStyle(fontSize: 12,
-                  color: AppColors.textSecondary))),
+          Text(three ? 'MOTOR CURRENT \u00b7 3 PHASE' : 'MOTOR CURRENT',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary, letterSpacing: 1.0)),
         ]),
-        const SizedBox(height: 10),
-      ],
-      Row(children: [
-        Expanded(child: _CmdButton(
-          label: 'Start', icon: Icons.play_arrow_rounded,
-          color: AppColors.success, enabled: !running && blockedReason == null,
-          onTap: () => onCommand(deviceId, AppConstants.cmdMotorOn))),
-        const SizedBox(width: 10),
-        Expanded(child: _CmdButton(
-          label: 'Stop', icon: Icons.stop_rounded,
-          color: AppColors.critical, enabled: running,
-          onTap: () => onCommand(deviceId, AppConstants.cmdMotorOff))),
+        const SizedBox(height: 14),
+        if (three)
+          Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+            for (var i = 0; i < 3; i++)
+              _AmpRing(amps: status.ctAmps[i], size: 78, label: 'L${i + 1}'),
+          ])
+        else
+          Row(children: [
+            _AmpRing(amps: amps, size: 104),
+            const SizedBox(width: 18),
+            Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(msg, style: TextStyle(fontSize: 14,
+                  fontWeight: FontWeight.w700, color: color)),
+              const SizedBox(height: 6),
+              Text('Safe limit: below '
+                  '${AppConstants.ctOverloadThresholdAmps.toStringAsFixed(0)} A',
+                  style: TextStyle(fontSize: 12,
+                      color: AppColors.textSecondary)),
+            ])),
+          ]),
+        if (three) ...[
+          const SizedBox(height: 12),
+          Center(child: Text(msg, style: TextStyle(fontSize: 13,
+              fontWeight: FontWeight.w700, color: color))),
+        ],
       ]),
-      const SizedBox(height: 8),
-      _CmdButton(
-        label: 'Return to Auto', icon: Icons.autorenew_rounded,
-        color: AppColors.primary, enabled: true, outline: true,
-        onTap: () => onCommand(deviceId, AppConstants.cmdReturnToAuto)),
-    ]);
+    );
   }
 }
 
@@ -1676,16 +1599,17 @@ class _CooldownTextState extends State<_CooldownText> {
 
   @override
   Widget build(BuildContext context) {
-    String text = 'Cooling down before next start';
+    String text = 'Ready to start again shortly';
     if (widget.since != null && widget.seconds != null) {
       final left = widget.seconds! -
           DateTime.now().difference(widget.since!).inSeconds;
       if (left > 0) {
-        text = 'Start available in ${left ~/ 60}m ${(left % 60).toString().padLeft(2, '0')}s';
+        text = 'Ready to start in ${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')}';
       }
     }
     return Text(text, style: TextStyle(
-        fontSize: 11, color: AppColors.textSecondary));
+        fontSize: 15, fontWeight: FontWeight.w800,
+        color: AppColors.textPrimary));
   }
 }
 
@@ -1978,7 +1902,7 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
       AppConstants.motorRequested => 'Starting\u2026',
       AppConstants.motorRunning   => confirmed ? 'Motor running' : 'Starting\u2026',
       AppConstants.motorStopping  => 'Stopping\u2026',
-      AppConstants.motorCooldown  => 'Cooldown',
+      AppConstants.motorCooldown  => 'Motor resting',
       AppConstants.motorFault     => 'Motor fault',
       _                           => 'Unknown',
     };
@@ -1994,8 +1918,8 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
     } else {
       lockReason = switch (state) {
         AppConstants.motorStopping => 'Stopping \u2014 please wait',
-        AppConstants.motorCooldown => 'Cooling down',
-        AppConstants.motorFault    => 'Fault \u2014 clear it in Motor Control below',
+        AppConstants.motorCooldown => 'Resting \u2014 ready to start soon',
+        AppConstants.motorFault    => 'Fault \u2014 see Motor Mode below',
         _                          => null,
       };
     }
