@@ -211,6 +211,7 @@ The tests prove the decisions, not the hardware.
 ## 12. Not yet verified on hardware
 
 **Bench, 2026-12-20 (hub 2.5.2, motor disconnected):** flashed over USB, boots, Wi-Fi via hotspot setup, Firebase sign-in, registered as its real MAC `devices/E0:8C:FE:32:F3:70`, online, flash queue writes without error, power-on wait 600 s.
+**Bench, 2026-12-20 (hub 2.6.0, USB flash, motor disconnected):** boots, signed in, online, status doc has motorHealth "unknown" ("Learning the normal current (0 of 3 runs)") and the other health fields null / 0, flash queue OK, no alerts. OTA not used: Firebase Storage is not enabled (needs Blaze), so `publish_firmware.js` cannot upload; `firmware/latest` does not exist yet.
 **Device ID:** taken from the chip with `esp_read_mac` (2.5.2). Before, `WiFi.macAddress()` on core 3.x returned 00:00:00:00:00:00 at boot, so hubs registered as `devices/00:00:00:00:00:00` (delete that leftover doc and its claims code).
 
 Compiled only (node 1.2.0 for NodeMCU) and PC logic tests. Not yet tested on real hardware: LoRa link hub ⇄ node (incl. the 1 s RX window), pairing, relay + contactor, real CT readings and calibration, start grace with the real starter, UG floats, motor button, inlet probe, battery deep sleep, flash event queue + power-cut recovery, OTA + rollback, motor health with a real motor (2.6.0), phone push (functions not deployed).
