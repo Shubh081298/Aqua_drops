@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../services/notification_service.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository(
@@ -72,6 +73,7 @@ class AuthRepository {
       .map((d) => d.exists ? d.data() : null);
 
   Future<void> signOut() async {
+    await NotificationService.clearTokenForSignOut();   // this phone stops getting my alerts
     await auth.signOut();
   }
 

@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════
 #pragma once
 
-#define FW_VERSION         "2.5.2"
+#define FW_VERSION         "2.6.0"
 
 // ── Firebase (FB_API_KEY + FB_HUB_PASS live in git-ignored secrets.h) ──
 #define FB_PROJECT_ID      "water-level-moinitoring"   // typo is in the real project name
@@ -119,6 +119,24 @@
 #define BTN_DEBOUNCE_MS       50UL
 #define UG_RESTART_LEVEL      2         // after a "UG empty" stop, AUTO restarts only once the
                                         //   middle float is wet again (stops on/off cycling)
+
+// ═══════════════════════════════════════════════════════════════════
+//  MOTOR HEALTH (motor_health.ino) — advice + alerts only, never stops the motor.
+//  Single-phasing and dry run already trip through the protection above.
+// ═══════════════════════════════════════════════════════════════════
+#define HEALTH_SETTLE_MS         30000UL  // samples count from 30 s after "running" (past any start)
+#define HEALTH_MIN_SAMPLES       10       // a run needs ≥ 10 settled samples (5 s) to count
+#define HEALTH_LEARN_RUNS        5        // baseline = average of the first 5 good runs, then frozen
+#define HEALTH_MIN_RUNS          3        // fewer learned runs → "unknown"
+#define HEALTH_DRIFT_RUNS        7        // drift = average of the last 7 good runs vs the baseline
+#define HEALTH_DRIFT_WATCH_PCT   115
+#define HEALTH_DRIFT_SERVICE_PCT 130      // → "service" + alert current_drift
+#define HEALTH_IMB_WATCH_PCT     10.0f    // 3-phase (max - avg) / avg
+#define HEALTH_IMB_SERVICE_PCT   20.0f    // → "service" + alert current_imbalance
+#define HEALTH_IMB_ALERT_MS      10000UL  //   above 20 % this long while running
+#define HEALTH_IMB_CLEAR_MS      60000UL  //   alert resolves after ≤ 10 % this long while running
+#define HEALTH_STARTS_MAX        6        // > 6 starts in 1 h → "watch" + alert short_cycling
+#define HEALTH_STARTS_WINDOW_MS  (60UL * 60UL * 1000UL)
 
 // ═══════════════════════════════════════════════════════════════════
 //  TIMING

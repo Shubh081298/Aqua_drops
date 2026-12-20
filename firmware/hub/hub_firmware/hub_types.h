@@ -11,13 +11,17 @@ static const char* const MOTOR_ST_NAME[] = { "idle", "requested", "running", "st
 enum AlertType : uint8_t {
   A_LOW_WATER, A_AUTO_START, A_TANK_FULL, A_DRY_RUN, A_NODE_OFFLINE, A_OVERLOAD, A_MOTOR_FAULT,
   A_UG_EMPTY, A_RELAY_OFF_RUN,
+  A_SINGLE_PHASE, A_IMBALANCE, A_DRIFT, A_SHORT_CYCLE,      // 2.6.0 motor health (activeAlerts is 16 bits)
   A_COUNT
 };
 static const char* const ALERT_NAME[A_COUNT] = {
   "critical_low_water", "motor_auto_start", "tank_full", "dry_run_detected",
   "node_offline", "motor_overload", "motor_fault", "ug_tank_empty",
-  "motor_running_relay_off"
+  "motor_running_relay_off", "single_phase", "current_imbalance", "current_drift", "short_cycling"
 };
+// Motor health (status motorHealth)
+enum Health : uint8_t { H_UNKNOWN, H_GOOD, H_WATCH, H_SERVICE };
+static const char* const HEALTH_NAME[] = { "unknown", "good", "watch", "service" };
 
 // ── Owner settings: devices/{mac}/config/settings (read-only for hub), cached in NVS ──
 struct HubConfig {
@@ -112,6 +116,27 @@ struct HubState {
   bool     stepTimed    = false;    // stepSince is the start of a whole step (can be learned)
   unsigned long autoLowSince = 0, invalidSince = 0;
 
+  // motor health (motor_health.ino). Advice only: never switches the relay.
+  uint8_t  health       = H_UNKNOWN;
+  char     healthReason[72] = "";
+  float    hBase        = 0;        // baseline running current (phase average), NVS "h_base"
+  float    hBasePh[3]   = {0, 0, 0};//   per phase (3-phase), NVS "h_ph"
+  uint8_t  hLearnN      = 0;        // good runs learned into the baseline (0..HEALTH_LEARN_RUNS), NVS "h_n"
+  float    hHist[HEALTH_DRIFT_RUNS] = {0};   // run averages of the last good runs, oldest first, NVS "h_hist"
+  uint8_t  hHistN       = 0;
+  float    hImbPct      = -1;       // (max-avg)/avg %: live while running, else last run; -1 = none
+  float    hVsBasePct   = -1;       // running amps / baseline %: live while running, else last run; -1 = none
+  float    hLastAvg     = 0;        // average current of the last counted run
+  double   hRunSum      = 0;        // this run, settled samples only
+  double   hRunPhSum[3] = {0, 0, 0};
+  double   hRunImbSum   = 0;
+  uint32_t hRunN        = 0;
+  float    hRunPeak     = 0;        // highest settled sample this run
+  unsigned long hLastSample = 0;
+  unsigned long hImbHighSince = 0, hImbOkSince = 0;
+  unsigned long hStarts[HEALTH_STARTS_MAX + 1] = {0};   // confirmed starts, oldest first
+  uint8_t  hStartsN     = 0;
+
   // alerts raised by this hub and not yet resolved (bit per AlertType)
   uint16_t activeAlerts = 0;
 
@@ -147,6 +172,7 @@ struct HubEvent {
   time_t   epoch2;  uint32_t ms2;   // motor log: start time
   int16_t  level;  int16_t level2;  // level %, motor log: start level
   float    amps;                    // amps, motor log: peak amps
+  float    runAvg, runPeak;         // motor log: settled run average / peak (0 = run too short)
   bool     inlet;
   uint8_t  motorSt;
   char     validity[8];
@@ -166,6 +192,7 @@ struct __attribute__((packed)) EvRec {
   uint16_t boot;           // boot counter when recorded
   int16_t  level, level2;
   float    amps;
+  float    runAvg, runPeak;  // 2.6.0 (record size changed → queue file recreated once)
   uint8_t  inlet, motorSt;
   char     validity[8];
   char     text[72];
@@ -193,3 +220,10 @@ time_t eventEpoch(time_t epoch, uint32_t ms);
 bool   timeSynced();
 String jsonEscape(const String& in);
 String nodeHex(uint32_t id);
+// motor_health.ino
+void healthBoot();
+void healthReset();
+void healthRunStart(unsigned long now);
+void healthSample(unsigned long now);
+void healthRunEnd(bool fault, HubEvent* log);
+void healthEval(unsigned long now);

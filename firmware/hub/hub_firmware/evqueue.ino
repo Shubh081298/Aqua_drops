@@ -21,7 +21,7 @@
 #include <LittleFS.h>
 
 #define EVQ_FILE   "/evq.bin"
-#define EVQ_MAGIC  0xE7A1
+#define EVQ_MAGIC  0xE7A2   // 2.6.0: record grew (runAvg, runPeak)
 
 bool            g_evqOk   = false;
 static uint32_t g_evqN    = 0;       // slots in the file
@@ -111,6 +111,7 @@ static void evqAppend(const HubEvent& e) {
   else if (timeSynced()) r.epoch = (uint32_t)(time(nullptr) - (time_t)((millis() - e.ms) / 1000UL));
   r.approx = r.epoch ? r.epoch : (g_lastEpBoot ? g_lastEpBoot + e.ms / 1000UL : 0);
   r.level = e.level; r.level2 = e.level2; r.amps = e.amps;
+  r.runAvg = e.runAvg; r.runPeak = e.runPeak;
   r.inlet = e.inlet; r.motorSt = e.motorSt;
   memcpy(r.validity, e.validity, sizeof(r.validity));
   memcpy(r.text, e.text, sizeof(r.text));
@@ -153,6 +154,7 @@ bool evqPeek(HubEvent& e, time_t& t, bool& approx) {
       e.kind = (EvKind)r.kind; e.alert = r.alert;
       e.ms = r.ms; e.ms2 = r.ms2;
       e.level = r.level; e.level2 = r.level2; e.amps = r.amps;
+      e.runAvg = r.runAvg; e.runPeak = r.runPeak;
       e.inlet = r.inlet; e.motorSt = r.motorSt;
       memcpy(e.validity, r.validity, sizeof(e.validity)); e.validity[sizeof(e.validity) - 1] = 0;
       memcpy(e.text, r.text, sizeof(e.text));             e.text[sizeof(e.text) - 1] = 0;

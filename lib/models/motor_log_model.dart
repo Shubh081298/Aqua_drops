@@ -13,6 +13,8 @@ class MotorLogModel {
     this.endLevel = 0,
     this.peakCurrentAmps = 0.0,
     this.timeApprox = false,
+    this.runAvgAmps,
+    this.runPeakAmps,
   });
 
   final String   id;
@@ -25,6 +27,10 @@ class MotorLogModel {
   final int      endLevel;         // tank level % when motor stopped
   final double   peakCurrentAmps;
   final bool     timeApprox;       // hub clock was a guess when recorded
+  /// Hub fw 2.6.0+: average / peak current from 30 s after the start to the stop.
+  /// null for runs too short to measure (< 35 s) and for older hubs.
+  final double?  runAvgAmps;
+  final double?  runPeakAmps;
 
   Duration get duration => Duration(seconds: durationSeconds);
 
@@ -54,6 +60,8 @@ class MotorLogModel {
       endLevel:        (d['endLevel']        as num?)?.toInt()    ?? 0,
       peakCurrentAmps: (d['peakCurrentAmps'] as num?)?.toDouble() ?? 0.0,
       timeApprox:      d['timeApprox'] as bool? ?? false,
+      runAvgAmps:      (d['runAvgAmps']  as num?)?.toDouble(),
+      runPeakAmps:     (d['runPeakAmps'] as num?)?.toDouble(),
     );
   }
 }

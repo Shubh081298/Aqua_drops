@@ -110,6 +110,10 @@ class Preferences {
   void putString(const char* k, const char* v) { g_nvs[k] = v; }
   void putString(const char* k, const String& v) { g_nvs[k] = v.s; }
   String getString(const char* k, const String& d = String()) { return has(k) ? String(g_nvs[k]) : d; }
+  void putBytes(const char* k, const void* v, size_t n) { g_nvs[k] = std::string((const char*)v, n); }
+  size_t getBytesLength(const char* k) { return has(k) ? g_nvs[k].size() : 0; }
+  size_t getBytes(const char* k, void* out, size_t n) {
+    if (!has(k)) return 0; size_t m = std::min(n, g_nvs[k].size()); memcpy(out, g_nvs[k].data(), m); return m; }
   bool isKey(const char* k) { return has(k); }
   void remove(const char* k) { g_nvs.erase(k); }
  private:
