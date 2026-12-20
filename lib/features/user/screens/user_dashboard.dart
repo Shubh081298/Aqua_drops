@@ -212,26 +212,11 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
       titleSpacing: 14,
       bottom: widget.hubTabs,
       title: Row(children: [
-        // Source-based icon
-        Container(
-          width: 34, height: 34,
-          decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: sourceType == 'custom' && sourceName.isNotEmpty
-              ? Center(child: Text(
-                  sourceName.substring(0, 1).toUpperCase(),
-                  style: TextStyle(color: AppColors.primary,
-                      fontWeight: FontWeight.w900, fontSize: 15)))
-              : Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: Image.asset(sourceAsset(src.id),
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => Icon(src.icon,
-                          size: 17, color: AppColors.primary))),
-        ),
+        // Aqua Drops logo
+        Image.asset('assets/images/aqua_drops_favicon_borderless.png',
+            width: 36, height: 36, fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => Icon(Icons.water_drop_rounded,
+                size: 28, color: AppColors.primary)),
         const SizedBox(width: 10),
         Expanded(child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -563,13 +548,15 @@ class _WaterSystemPanel extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
         child: Column(children: [
           // ── OVERHEAD TANK label ───────────────────────────────
-          Row(mainAxisAlignment: MainAxisAlignment.start, children: [
+          Row(children: [
             Icon(Icons.water_damage_outlined, size: 11,
                 color: AppColors.textSecondary),
             SizedBox(width: 4),
             Text('OVERHEAD TANK', style: TextStyle(fontSize: 9,
                 fontWeight: FontWeight.w700, color: AppColors.textSecondary,
                 letterSpacing: 0.8)),
+            const Spacer(),
+            _NodeChip(status: status),
           ]),
           const SizedBox(height: 8),
 
@@ -1938,7 +1925,7 @@ class _OnlineBadge extends StatelessWidget {
 //   Manual mode → Start / Stop button; every press asks Yes / No first.
 // Uses the same commands as the Motor Control card (nothing new is sent).
 // ═══════════════════════════════════════════════════════════════════════════════
-class _MotorQuickBar extends StatelessWidget {
+class _MotorQuickBar extends StatefulWidget {
   const _MotorQuickBar({
     required this.deviceId,
     required this.status,
@@ -1951,98 +1938,185 @@ class _MotorQuickBar extends StatelessWidget {
   final Future<void> Function(String, String) onCommand;
 
   @override
+  State<_MotorQuickBar> createState() => _MotorQuickBarState();
+}
+
+class _MotorQuickBarState extends State<_MotorQuickBar>
+    with SingleTickerProviderStateMixin {
+  // Slow pulse for the red STOP button while the motor is on.
+  late final AnimationController _pulse = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1600));
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  void _syncPulse(bool running) {
+    if (running && !_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    } else if (!running && _pulse.isAnimating) {
+      _pulse.stop();
+      _pulse.value = 0;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final status = widget.status, config = widget.config;
     final state     = status.motorState;
     final confirmed = status.motorConfirmedRunning;
     final isAuto    = status.motorMode == AppConstants.motorModeAuto;
     final running   = state == AppConstants.motorRunning ||
         state == AppConstants.motorRequested;
+    _syncPulse(running);
+
     final stateColor = AppColors.forMotorState(state, confirmed);
     final stateLabel = switch (state) {
       AppConstants.motorIdle      => 'Motor idle',
-      AppConstants.motorRequested => 'Starting…',
-      AppConstants.motorRunning   => confirmed ? 'Motor running' : 'Starting…',
-      AppConstants.motorStopping  => 'Stopping…',
+      AppConstants.motorRequested => 'Starting\u2026',
+      AppConstants.motorRunning   => confirmed ? 'Motor running' : 'Starting\u2026',
+      AppConstants.motorStopping  => 'Stopping\u2026',
       AppConstants.motorCooldown  => 'Cooldown',
       AppConstants.motorFault     => 'Motor fault',
       _                           => 'Unknown',
     };
 
-    // Why the button is locked (null = it can be used).
+    // Why the buttons are locked (null = usable).
     final String? lockReason;
-    if (config != null && !config!.motorEnabled) {
-      lockReason = 'Motor control is turned off in Settings';
+    if (config != null && !config.motorEnabled) {
+      lockReason = 'Motor control is off in Settings';
     } else if (status.isStale) {
       lockReason = 'Hub is offline';
     } else if (isAuto) {
       lockReason = 'Auto mode \u2014 level-based control';
     } else {
       lockReason = switch (state) {
-        AppConstants.motorStopping => 'Motor is stopping \u2014 please wait',
-        AppConstants.motorCooldown => 'Cooling down \u2014 start available soon',
+        AppConstants.motorStopping => 'Stopping \u2014 please wait',
+        AppConstants.motorCooldown => 'Cooling down',
         AppConstants.motorFault    => 'Fault \u2014 clear it in Motor Control below',
         _                          => null,
       };
     }
     final locked = lockReason != null;
-    final btnColor = locked
-        ? AppColors.textDisabled
-        : running ? AppColors.critical : AppColors.success;
+    final canStart = !locked && !running;
+    final canStop  = !locked && running;
 
     return _SaasCard(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Row(children: [
-        Container(
-          padding: const EdgeInsets.all(9),
-          decoration: BoxDecoration(
-              color: stateColor.withValues(alpha: 0.12), shape: BoxShape.circle),
-          child: Icon(Icons.electric_bolt_rounded, size: 18, color: stateColor)),
-        const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
+            Container(width: 9, height: 9,
+                decoration: BoxDecoration(
+                    color: stateColor, shape: BoxShape.circle)),
+            const SizedBox(width: 7),
             Flexible(child: Text(stateLabel,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800,
                     color: stateColor))),
-            const SizedBox(width: 8),
-            _ModePill(isAuto: isAuto),
           ]),
-          const SizedBox(height: 2),
-          Text(lockReason ?? (running
-                  ? 'Tap Stop to switch the motor off'
-                  : 'Manual mode \u2014 tap Start to switch the motor on'),
-              maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          const SizedBox(height: 6),
+          _ModePill(isAuto: isAuto),
+          const SizedBox(height: 6),
+          Row(children: [
+            if (locked) ...[
+              Icon(Icons.lock_outline_rounded, size: 12,
+                  color: AppColors.textSecondary),
+              const SizedBox(width: 4),
+            ],
+            Expanded(child: Text(
+                lockReason ?? (running
+                    ? 'Press STOP to switch the motor off'
+                    : 'Press START to switch the motor on'),
+                maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, height: 1.3,
+                    color: AppColors.textSecondary))),
+          ]),
         ])),
-        const SizedBox(width: 10),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: btnColor.withValues(alpha: locked ? 0.14 : 1),
-            foregroundColor: locked ? AppColors.textSecondary : Colors.white,
-            disabledBackgroundColor: AppColors.textDisabled.withValues(alpha: 0.14),
-            disabledForegroundColor: AppColors.textSecondary,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-          onPressed: locked ? null : () => _confirm(context, running),
-          icon: Icon(locked
-              ? Icons.lock_outline_rounded
-              : running ? Icons.stop_rounded : Icons.play_arrow_rounded,
-              size: 18),
-          label: Text(locked ? 'Locked' : running ? 'Stop' : 'Start',
-              style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(width: 12),
+        _roundButton(
+          label: 'START', icon: Icons.play_arrow_rounded,
+          color: AppColors.success, enabled: canStart, locked: locked,
+          blink: false,
+          onTap: () => _confirm(context, false)),
+        const SizedBox(width: 14),
+        _roundButton(
+          label: 'STOP', icon: Icons.stop_rounded,
+          color: AppColors.critical, enabled: canStop, locked: locked,
+          blink: running,
+          onTap: () => _confirm(context, true)),
       ]),
     );
   }
 
-  Future<void> _confirm(BuildContext context, bool running) async {
+  /// Round starter-style push button. Lit when usable, dim when not.
+  /// [blink] = slow pulsing glow (STOP while the motor is on).
+  Widget _roundButton({
+    required String label,
+    required IconData icon,
+    required Color color,
+    required bool enabled,
+    required bool locked,
+    required bool blink,
+    required VoidCallback onTap,
+  }) {
+    final base = enabled ? color : AppColors.textDisabled;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      AnimatedBuilder(
+        animation: _pulse,
+        builder: (context, _) {
+          final t = blink ? Curves.easeInOut.transform(_pulse.value) : 0.0;
+          return Opacity(
+            opacity: blink ? 1.0 - 0.45 * t : 1.0,
+            child: Container(
+              width: 60, height: 60,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: enabled || blink
+                    ? [BoxShadow(
+                        color: color.withValues(alpha: 0.30 + 0.30 * (1 - t)),
+                        blurRadius: 10 + 8 * (1 - t), spreadRadius: 1)]
+                    : null,
+              ),
+              child: Material(
+                color: enabled || blink
+                    ? color
+                    : base.withValues(alpha: 0.18),
+                shape: CircleBorder(side: BorderSide(
+                    color: Colors.white.withValues(alpha: enabled || blink ? 0.45 : 0.0),
+                    width: 3)),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: enabled ? onTap : null,
+                  child: Center(child: Icon(
+                      locked && !blink ? Icons.lock_outline_rounded : icon,
+                      size: 30,
+                      color: enabled || blink
+                          ? Colors.white : AppColors.textDisabled)),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+      const SizedBox(height: 5),
+      Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800,
+          letterSpacing: 0.8,
+          color: enabled || blink ? color : AppColors.textDisabled)),
+    ]);
+  }
+
+  Future<void> _confirm(BuildContext context, bool stop) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(running ? 'Stop the motor?' : 'Start the motor?',
+        title: Text(stop ? 'Stop the motor?' : 'Start the motor?',
             style: const TextStyle(fontWeight: FontWeight.w800)),
-        content: Text(running
+        content: Text(stop
             ? 'The motor will be switched off now.'
             : 'Make sure the source has water. The motor will be switched on now.'),
         actions: [
@@ -2052,16 +2126,57 @@ class _MotorQuickBar extends StatelessWidget {
           FilledButton(
               style: FilledButton.styleFrom(
                   backgroundColor:
-                      running ? AppColors.critical : AppColors.success),
+                      stop ? AppColors.critical : AppColors.success),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Yes')),
         ],
       ),
     );
     if (ok == true) {
-      await onCommand(deviceId,
-          running ? AppConstants.cmdMotorOff : AppConstants.cmdMotorOn);
+      await widget.onCommand(widget.deviceId,
+          stop ? AppConstants.cmdMotorOff : AppConstants.cmdMotorOn);
     }
+  }
+}
+
+/// Node link status shown above the overhead tank.
+/// The hub does not send a separate "node online" flag, so it is read from the
+/// level validity: valid = node is talking, fault = node talking but a float is
+/// wrong, anything else = no fresh data from the node.
+class _NodeChip extends StatelessWidget {
+  const _NodeChip({required this.status});
+  final DeviceStatusModel status;
+
+  @override
+  Widget build(BuildContext context) {
+    final String label;
+    final Color color;
+    if (status.nodePaired == false) {
+      label = 'No node paired'; color = AppColors.textDisabled;
+    } else if (status.isStale) {
+      label = 'Node unknown';   color = AppColors.textDisabled;
+    } else if (status.levelValidity == 'valid') {
+      label = 'Node online';    color = AppColors.success;
+    } else if (status.levelValidity == 'fault') {
+      label = 'Node float fault'; color = AppColors.warning;
+    } else {
+      label = 'Node offline';   color = AppColors.critical;
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 7, height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 5),
+        Text(label, style: TextStyle(fontSize: 10,
+            fontWeight: FontWeight.w700, color: color)),
+      ]),
+    );
   }
 }
 
