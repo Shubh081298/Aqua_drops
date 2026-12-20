@@ -374,6 +374,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
       data: (config) => _DeviceSettingsEditor(
         deviceId: deviceId,
         config: config,
+        active: _currentTab == 3,
         onSignOut: () async {
           await ref.read(authRepositoryProvider).signOut();
           if (mounted) Navigator.pushReplacementNamed(context, '/login');
@@ -2179,10 +2180,14 @@ class _DeviceSettingsEditor extends ConsumerStatefulWidget {
     required this.deviceId,
     required this.config,
     required this.onSignOut,
+    this.active = true,
   });
   final String            deviceId;
   final DeviceConfigModel config;
   final VoidCallback      onSignOut;
+  /// True while the Settings tab is on screen. Leaving it folds every
+  /// section again so it opens fresh next time.
+  final bool              active;
 
   @override
   ConsumerState<_DeviceSettingsEditor> createState() =>
@@ -2230,9 +2235,6 @@ class _DeviceSettingsEditorState
   late int _motorOnIdx;    // which level index triggers motor ON
   late int _motorOffIdx;   // which level index triggers motor OFF
 
-  bool _saving = false;
-  bool _saved  = false;
-
   // Derived
   int get _levelCount       => _levelPercentages.length;
   int get _minLevel         => _levelPercentages[_motorOnIdx.clamp(0, _levelCount - 1)];
@@ -2247,57 +2249,76 @@ class _DeviceSettingsEditorState
   /// UG floats: bottom < middle < top (top is always 100%).
   bool get _ugLevelsValid => _ugBot > 0 && _ugBot < _ugMid && _ugMid < 100;
 
+  static const _saveGroups = ['source', 'oht', 'ug', 'mode', 'motor', 'alerts'];
+
   @override
   void initState() {
     super.initState();
-    _initFromConfig(widget.config);
-    _customNameCtrl    = TextEditingController(text: widget.config.sourceName);
-    _capacityCtrl      = TextEditingController(
-        text: widget.config.tankCapacityLitres.toString());
-    _ugCapacityCtrl    = TextEditingController(
-        text: widget.config.ugTankCapacityLitres.toString());
-    _ugBotCtrl         = TextEditingController(
-        text: widget.config.ugLevelPercentages[0].toString());
-    _ugMidCtrl         = TextEditingController(
-        text: widget.config.ugLevelPercentages[1].toString());
-    _alertLowCtrl      = TextEditingController(
-        text: widget.config.alertLowLevelPct.toString());
-    _alertAmpsCtrl     = TextEditingController(
-        text: widget.config.alertMotorOverloadAmps.toStringAsFixed(1));
-    _alertOfflineCtrl  = TextEditingController(
-        text: widget.config.alertOfflineMinutes.toString());
+    _customNameCtrl   = TextEditingController();
+    _capacityCtrl     = TextEditingController();
+    _ugCapacityCtrl   = TextEditingController();
+    _ugBotCtrl        = TextEditingController();
+    _ugMidCtrl        = TextEditingController();
+    _alertLowCtrl     = TextEditingController();
+    _alertAmpsCtrl    = TextEditingController();
+    _alertOfflineCtrl = TextEditingController();
+    for (final c in [_customNameCtrl, _capacityCtrl, _ugCapacityCtrl,
+        _ugBotCtrl, _ugMidCtrl, _alertLowCtrl, _alertAmpsCtrl,
+        _alertOfflineCtrl]) {
+      c.addListener(_refresh);          // keeps the "Save" buttons up to date
+    }
+    for (final g in _saveGroups) { _loadGroup(g, widget.config); }
+    _captureBase();
   }
 
-  void _initFromConfig(DeviceConfigModel c) {
-    _mode             = c.operatingMode;
-    _motorEnabled     = c.motorEnabled;
-    _cooldown         = c.cooldownMinutes
-        .clamp(DeviceConfigModel.cooldownMinMinutes, 30);
-    _maxRun           = c.maxRunMinutes
-        .clamp(DeviceConfigModel.maxRunMinMinutes, DeviceConfigModel.maxRunMaxMinutes);
-    _noRiseAuto       = c.noRiseMinutes == 0;
-    _noRiseMin        = c.noRiseMinutes == 0
-        ? 60
-        : c.noRiseMinutes.clamp(DeviceConfigModel.noRiseMinMinutes,
-            DeviceConfigModel.noRiseMaxMinutes);
-    _startGrace       = c.startGraceSeconds
-        .clamp(0, DeviceConfigModel.startGraceMaxSeconds);
-    _inletWait        = c.inletWaitSeconds == 0
-        ? 0
-        : c.inletWaitSeconds.clamp(DeviceConfigModel.inletWaitMinSeconds,
-            DeviceConfigModel.inletWaitMaxSeconds);
-    _motorPhases      = c.motorPhases;
-    _sourceType       = c.sourceType;
-    _levelPercentages = List<int>.from(c.levelPercentages);
-    _motorOnIdx          = _closestIdx(_levelPercentages, c.minLevelPercent);
-    _motorOffIdx         = _closestIdx(_levelPercentages, c.maxLevelPercent);
-    _ugTankEnabled       = c.ugTankEnabled;
-    _alertLowLevel       = c.alertLowLevelPct;
-    _alertOverloadAmps   = c.alertMotorOverloadAmps;
-    _alertOfflineMin     = c.alertOfflineMinutes;
-    // Ensure OFF > ON
-    if (_motorOffIdx <= _motorOnIdx) {
-      _motorOffIdx = (_motorOnIdx + 1).clamp(0, _levelCount - 1);
+  void _refresh() { if (mounted) setState(() {}); }
+
+  /// Copies one settings block from the saved config into the editor fields.
+  void _loadGroup(String id, DeviceConfigModel c) {
+    switch (id) {
+      case 'source':
+        _sourceType = c.sourceType;
+        _customNameCtrl.text = c.sourceName;
+        _capacityCtrl.text = c.tankCapacityLitres.toString();
+      case 'oht':
+        _levelPercentages = List<int>.from(c.levelPercentages);
+        _motorOnIdx  = _closestIdx(_levelPercentages, c.minLevelPercent);
+        _motorOffIdx = _closestIdx(_levelPercentages, c.maxLevelPercent);
+        if (_motorOffIdx <= _motorOnIdx) {
+          _motorOffIdx = (_motorOnIdx + 1).clamp(0, _levelCount - 1);
+        }
+      case 'ug':
+        _ugTankEnabled = c.ugTankEnabled;
+        _ugCapacityCtrl.text = c.ugTankCapacityLitres.toString();
+        _ugBotCtrl.text = c.ugLevelPercentages[0].toString();
+        _ugMidCtrl.text = c.ugLevelPercentages[1].toString();
+      case 'mode':
+        _mode = c.operatingMode;
+      case 'motor':
+        _motorEnabled = c.motorEnabled;
+        _cooldown = c.cooldownMinutes
+            .clamp(DeviceConfigModel.cooldownMinMinutes, 30);
+        _maxRun = c.maxRunMinutes.clamp(
+            DeviceConfigModel.maxRunMinMinutes, DeviceConfigModel.maxRunMaxMinutes);
+        _noRiseAuto = c.noRiseMinutes == 0;
+        _noRiseMin = c.noRiseMinutes == 0
+            ? 60
+            : c.noRiseMinutes.clamp(DeviceConfigModel.noRiseMinMinutes,
+                DeviceConfigModel.noRiseMaxMinutes);
+        _startGrace = c.startGraceSeconds
+            .clamp(0, DeviceConfigModel.startGraceMaxSeconds);
+        _inletWait = c.inletWaitSeconds == 0
+            ? 0
+            : c.inletWaitSeconds.clamp(DeviceConfigModel.inletWaitMinSeconds,
+                DeviceConfigModel.inletWaitMaxSeconds);
+        _motorPhases = c.motorPhases;
+      case 'alerts':
+        _alertLowLevel     = c.alertLowLevelPct;
+        _alertOverloadAmps = c.alertMotorOverloadAmps;
+        _alertOfflineMin   = c.alertOfflineMinutes;
+        _alertLowCtrl.text     = c.alertLowLevelPct.toString();
+        _alertAmpsCtrl.text    = c.alertMotorOverloadAmps.toStringAsFixed(1);
+        _alertOfflineCtrl.text = c.alertOfflineMinutes.toString();
     }
   }
 
@@ -2311,20 +2332,45 @@ class _DeviceSettingsEditorState
     return best;
   }
 
+  // ── "Has this block changed?" — drives the per-section Save buttons ────────
+  final Map<String, String> _base = {};
+  String? _savingId;     // block being saved right now
+  String? _savedId;      // block that just saved (shows a green tick)
+
+  String _sig(String id) => switch (id) {
+    'source' => '$_sourceType|${_customNameCtrl.text.trim()}|'
+                '${_capacityCtrl.text.trim()}',
+    'oht'    => '${_levelPercentages.join(",")}|$_motorOnIdx|$_motorOffIdx',
+    'ug'     => '$_ugTankEnabled|${_ugCapacityCtrl.text.trim()}|'
+                '${_ugBotCtrl.text.trim()}|${_ugMidCtrl.text.trim()}',
+    'mode'   => _mode,
+    'motor'  => '$_motorEnabled|$_cooldown|$_maxRun|$_noRiseAuto|'
+                '${_noRiseAuto ? 0 : _noRiseMin}|$_startGrace|$_inletWait|'
+                '$_motorPhases',
+    'alerts' => '${_alertLowCtrl.text.trim()}|${_alertAmpsCtrl.text.trim()}|'
+                '${_alertOfflineCtrl.text.trim()}',
+    _        => '',
+  };
+
+  void _captureBase([Iterable<String>? ids]) {
+    for (final g in ids ?? _saveGroups) { _base[g] = _sig(g); }
+  }
+
+  bool _dirty(String id) => _base[id] != null && _base[id] != _sig(id);
+
   @override
   void didUpdateWidget(_DeviceSettingsEditor old) {
     super.didUpdateWidget(old);
+    if (old.active && !widget.active && _openGroups.isNotEmpty) {
+      setState(() => _openGroups.clear());
+    }
     if (old.config != widget.config) {
+      // Refresh only the blocks the user is not editing, so saving one
+      // section never wipes unsaved changes in another.
+      final clean = _saveGroups.where((g) => !_dirty(g)).toList();
       setState(() {
-        _initFromConfig(widget.config);
-        _customNameCtrl.text   = widget.config.sourceName;
-        _capacityCtrl.text     = widget.config.tankCapacityLitres.toString();
-        _ugCapacityCtrl.text   = widget.config.ugTankCapacityLitres.toString();
-        _ugBotCtrl.text        = widget.config.ugLevelPercentages[0].toString();
-        _ugMidCtrl.text        = widget.config.ugLevelPercentages[1].toString();
-        _alertLowCtrl.text     = widget.config.alertLowLevelPct.toString();
-        _alertAmpsCtrl.text    = widget.config.alertMotorOverloadAmps.toStringAsFixed(1);
-        _alertOfflineCtrl.text = widget.config.alertOfflineMinutes.toString();
+        for (final g in clean) { _loadGroup(g, widget.config); }
+        _captureBase(clean);
       });
     }
   }
@@ -2352,83 +2398,130 @@ class _DeviceSettingsEditorState
     });
   }
 
-  Future<void> _save() async {
-    final cap = _capacityLitres;
-    if (cap <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Tank capacity must be greater than 0'),
-        backgroundColor: AppColors.warning, behavior: SnackBarBehavior.floating));
-      return;
+  void _warn(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(m), backgroundColor: AppColors.warning,
+      behavior: SnackBarBehavior.floating));
+
+  /// Saves ONE settings block. Every other block keeps the value that is
+  /// already saved, so unsaved edits elsewhere are never written by accident.
+  Future<void> _saveGroup(String id) async {
+    final c = widget.config;
+    final src = id == 'source', oht = id == 'oht', ug = id == 'ug';
+    final mode = id == 'mode', motor = id == 'motor', al = id == 'alerts';
+
+    if (src) {
+      if (_capacityLitres <= 0) {
+        _warn('Tank capacity must be greater than 0'); return;
+      }
+      if (_sourceType == 'custom' && _customNameCtrl.text.trim().isEmpty) {
+        _warn('Enter a custom source name'); return;
+      }
     }
-    if (_sourceType == 'custom' && _customNameCtrl.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Enter a custom source name'),
-        backgroundColor: AppColors.warning, behavior: SnackBarBehavior.floating));
-      return;
+    if (ug && _ugTankEnabled && !_ugLevelsValid) {
+      _warn('UG levels: bottom < middle < 100 (e.g. 20 / 50 / 100)'); return;
     }
-    if (_ugTankEnabled && !_ugLevelsValid) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('UG levels: bottom < middle < 100 (e.g. 20 / 50 / 100)'),
-        backgroundColor: AppColors.warning, behavior: SnackBarBehavior.floating));
-      return;
-    }
-    final amps = double.tryParse(_alertAmpsCtrl.text.trim());
-    if (amps == null ||
-        amps < DeviceConfigModel.overloadMinAmps ||
-        amps > DeviceConfigModel.overloadMaxAmps) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Motor overload must be between '
+    if (al) {
+      final amps = double.tryParse(_alertAmpsCtrl.text.trim());
+      if (amps == null ||
+          amps < DeviceConfigModel.overloadMinAmps ||
+          amps > DeviceConfigModel.overloadMaxAmps) {
+        _warn('Motor overload must be between '
             '${DeviceConfigModel.overloadMinAmps} and '
-            '${DeviceConfigModel.overloadMaxAmps.toStringAsFixed(0)} A'),
-        backgroundColor: AppColors.warning, behavior: SnackBarBehavior.floating));
-      return;
+            '${DeviceConfigModel.overloadMaxAmps.toStringAsFixed(0)} A');
+        return;
+      }
     }
-    if (_minLevel >= _maxLevel) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Motor ON level must be below the motor OFF level'),
-        backgroundColor: AppColors.warning, behavior: SnackBarBehavior.floating));
-      return;
+    if (oht && _minLevel >= _maxLevel) {
+      _warn('Motor ON level must be below the motor OFF level'); return;
     }
-    setState(() { _saving = true; _saved = false; });
+
+    setState(() { _savingId = id; _savedId = null; });
     try {
       await saveDeviceConfig(
         widget.deviceId,
-        operatingMode:        _mode,
-        minLevelPercent:      _minLevel,
-        maxLevelPercent:      _maxLevel,
-        motorEnabled:         _motorEnabled,
-        cooldownMinutes:      _cooldown,
-        tankCapacityLitres:   cap,
-        levelPercentages:     _levelPercentages,
-        sourceType:           _sourceType,
-        sourceName:           _customNameCtrl.text.trim(),
-        ugTankEnabled:          _ugTankEnabled,
-        ugTankCapacityLitres:   _ugCapacityLitres,
-        ugLevelPercentages:     _ugTankEnabled ? [_ugBot, _ugMid, 100] : null,
-        alertLowLevelPct:       int.tryParse(_alertLowCtrl.text) ?? _alertLowLevel,
-        alertMotorOverloadAmps: double.tryParse(_alertAmpsCtrl.text) ?? _alertOverloadAmps,
-        alertOfflineMinutes:    int.tryParse(_alertOfflineCtrl.text) ?? _alertOfflineMin,
-        inletWaitSeconds:       _inletWait,
-        maxRunMinutes:          _maxRun,
-        noRiseMinutes:          _noRiseAuto ? 0 : _noRiseMin,
-        startGraceSeconds:      _startGrace,
+        operatingMode:        mode  ? _mode          : c.operatingMode,
+        minLevelPercent:      oht   ? _minLevel      : c.minLevelPercent,
+        maxLevelPercent:      oht   ? _maxLevel      : c.maxLevelPercent,
+        motorEnabled:         motor ? _motorEnabled  : c.motorEnabled,
+        cooldownMinutes:      motor ? _cooldown      : c.cooldownMinutes,
+        tankCapacityLitres:   src   ? _capacityLitres : c.tankCapacityLitres,
+        levelPercentages:     oht   ? _levelPercentages : c.levelPercentages,
+        sourceType:           src   ? _sourceType    : c.sourceType,
+        sourceName:           src   ? _customNameCtrl.text.trim() : c.sourceName,
+        ugTankEnabled:          ug ? _ugTankEnabled      : c.ugTankEnabled,
+        ugTankCapacityLitres:   ug ? _ugCapacityLitres   : c.ugTankCapacityLitres,
+        ugLevelPercentages:     ug
+            ? (_ugTankEnabled ? [_ugBot, _ugMid, 100] : null)
+            : c.ugLevelPercentages,
+        alertLowLevelPct:       al
+            ? (int.tryParse(_alertLowCtrl.text) ?? _alertLowLevel)
+            : c.alertLowLevelPct,
+        alertMotorOverloadAmps: al
+            ? (double.tryParse(_alertAmpsCtrl.text) ?? _alertOverloadAmps)
+            : c.alertMotorOverloadAmps,
+        alertOfflineMinutes:    al
+            ? (int.tryParse(_alertOfflineCtrl.text) ?? _alertOfflineMin)
+            : c.alertOfflineMinutes,
+        inletWaitSeconds:       motor ? _inletWait : c.inletWaitSeconds,
+        maxRunMinutes:          motor ? _maxRun    : c.maxRunMinutes,
+        noRiseMinutes:          motor
+            ? (_noRiseAuto ? 0 : _noRiseMin) : c.noRiseMinutes,
+        startGraceSeconds:      motor ? _startGrace : c.startGraceSeconds,
       );
-      // Motor type (1 or 3 CTs) — saved next to the other settings.
-      await FirebaseFirestore.instance
-          .collection(AppConstants.colDevices).doc(widget.deviceId)
-          .collection(AppConstants.colConfig).doc(AppConstants.docSettings)
-          .set({'motorPhases': _motorPhases}, SetOptions(merge: true));
-      if (mounted) setState(() { _saving = false; _saved = true; });
+      if (motor) {
+        // Motor type (1 or 3 CTs) — saved with the other motor settings.
+        await FirebaseFirestore.instance
+            .collection(AppConstants.colDevices).doc(widget.deviceId)
+            .collection(AppConstants.colConfig).doc(AppConstants.docSettings)
+            .set({'motorPhases': _motorPhases}, SetOptions(merge: true));
+      }
+      if (!mounted) return;
+      setState(() { _savingId = null; _savedId = id; _captureBase([id]); });
       await Future.delayed(const Duration(seconds: 2));
-      if (mounted) setState(() => _saved = false);
+      if (mounted && _savedId == id) setState(() => _savedId = null);
     } catch (e) {
       if (mounted) {
-        setState(() => _saving = false);
+        setState(() => _savingId = null);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Save failed: ${e is ArgumentError ? e.message : e}'),
           backgroundColor: AppColors.critical, behavior: SnackBarBehavior.floating));
       }
     }
+  }
+
+  /// Save button that sits at the bottom of each open settings block.
+  Widget _saveBar(String id) {
+    final dirty  = _dirty(id);
+    final saving = _savingId == id;
+    final saved  = _savedId == id && !dirty;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+      child: Row(children: [
+        Expanded(child: Text(
+          saving ? 'Saving\u2026'
+              : saved ? 'All changes saved'
+              : dirty ? 'You have unsaved changes' : 'No changes',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
+              color: dirty ? AppColors.warning
+                  : saved ? AppColors.success : AppColors.textDisabled))),
+        SizedBox(height: 42, child: FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: saved ? AppColors.success : AppColors.primary,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12))),
+          onPressed: (dirty && !saving) ? () => _saveGroup(id) : null,
+          icon: saving
+              ? const SizedBox(width: 16, height: 16,
+                  child: CircularProgressIndicator(
+                      color: Colors.white, strokeWidth: 2.2))
+              : Icon(saved ? Icons.check_rounded : Icons.save_outlined,
+                  size: 18),
+          label: Text(saving ? 'Saving' : saved ? 'Saved' : 'Save',
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+        )),
+      ]),
+    );
   }
 
   @override
@@ -2447,31 +2540,31 @@ class _DeviceSettingsEditorState
           const AppearanceCard(),
         ]),
         _group('source', Icons.water_drop_outlined, 'Water Source',
-            '${_srcDef(_sourceType).label} \u00b7 tank configuration', [
+            '${_srcDef(_sourceType).label} \u00b7 ${_fmtVol(_capacityLitres)} L tank', [
           _sourceSection(),
           _tankCapacitySection(),
-        ]),
+        ], saveId: 'source'),
         _group('oht', Icons.water_outlined, 'Overhead Tank',
             'Float levels and motor start / stop logic', [
           _levelConfigSection(),
           if (_mode == AppConstants.modeAuto) _thresholdSection(),
-        ]),
+        ], saveId: 'oht'),
         _group('ug', Icons.storage_rounded, 'Underground Tank',
             _ugTankEnabled ? 'Monitoring on \u00b7 3 floats' : 'Monitoring off', [
           _ugTankSection(),
-        ]),
+        ], saveId: 'ug'),
         _group('mode', Icons.tune_rounded, 'Operating Mode',
             _mode == AppConstants.modeAuto
                 ? 'Auto'
                 : _mode == AppConstants.modeManual ? 'Manual' : 'Status only', [
           _operatingModeSection(),
-        ]),
+        ], saveId: 'mode'),
         if (_mode != AppConstants.modeStatusOnly)
           _group('motor', Icons.electric_bolt_outlined, 'Motor Settings',
               'Control, protection and motor type', [
             _motorSection(),
             _motorTypeSection(),
-          ]),
+          ], saveId: 'motor'),
         _group('node', Icons.sensors_rounded, 'Tank Node',
             'Scan and pair the tank node', [
           _NodeCard(deviceId: widget.deviceId),
@@ -2484,27 +2577,9 @@ class _DeviceSettingsEditorState
         _group('alerts', Icons.notifications_active_outlined, 'Alert Rules',
             'What you get notified about', [
           _alertRulesSection(),
-        ]),
+        ], saveId: 'alerts'),
 
-        // ── Save button ───────────────────────────────────────────
         const SizedBox(height: 8),
-        SizedBox(height: 52, child: FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: _saved ? AppColors.success : AppColors.primary,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14))),
-          onPressed: _saving ? null : _save,
-          icon: _saving
-              ? const SizedBox(width: 18, height: 18,
-                  child: CircularProgressIndicator(
-                      color: Colors.white, strokeWidth: 2.5))
-              : Icon(_saved ? Icons.check_circle_outline
-                  : Icons.save_outlined, size: 20),
-          label: Text(_saving ? 'Saving…' : _saved ? 'Saved!' : 'Save Settings',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-        )),
-        const SizedBox(height: 20),
-
         // ── Sign out ──────────────────────────────────────────────
         _SaasCard(child: ListTile(
           contentPadding: EdgeInsets.zero,
@@ -2536,8 +2611,9 @@ class _DeviceSettingsEditorState
   final Set<String> _openGroups = {};   // 'firmware' also opens itself while updating
 
   Widget _group(String id, IconData icon, String title, String subtitle,
-      List<Widget> children, {bool forceOpen = false}) {
+      List<Widget> children, {bool forceOpen = false, String? saveId}) {
     final open = forceOpen || _openGroups.contains(id);
+    final pending = saveId != null && _dirty(saveId);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: _SaasCard(
@@ -2567,6 +2643,12 @@ class _DeviceSettingsEditorState
                       style: TextStyle(fontSize: 12,
                           color: AppColors.textSecondary)),
                 ])),
+                if (pending) ...[
+                  Container(width: 8, height: 8,
+                      decoration: const BoxDecoration(
+                          color: AppColors.warning, shape: BoxShape.circle)),
+                  const SizedBox(width: 10),
+                ],
                 AnimatedRotation(
                   turns: open ? 0.5 : 0,
                   duration: const Duration(milliseconds: 180),
@@ -2586,6 +2668,10 @@ class _DeviceSettingsEditorState
                 for (int i = 0; i < children.length; i++) ...[
                   if (i > 0) const SizedBox(height: 10),
                   children[i],
+                ],
+                if (saveId != null) ...[
+                  const SizedBox(height: 12),
+                  _saveBar(saveId),
                 ],
               ]),
             ),
@@ -2735,6 +2821,8 @@ class _DeviceSettingsEditorState
     ]),
 
     if (_ugTankEnabled) ...[
+      const SizedBox(height: 12),
+      _ugLiveSummary(),
       const SizedBox(height: 8),
       Container(
         padding: const EdgeInsets.all(10),
@@ -2791,6 +2879,46 @@ class _DeviceSettingsEditorState
       ]),
     ],
   ]));
+
+  /// Live UG level and volume, read-only, at the top of the UG block.
+  Widget _ugLiveSummary() {
+    final st = ref.watch(deviceStatusProvider(widget.deviceId)).valueOrNull;
+    final ok = st != null && st.ugTankLevelValidity == AppConstants.levelValid;
+    final cap = widget.config.ugTankCapacityLitres;
+    final lvl = ok ? st.ugTankLevelPercent : 0;
+    final vol = ok && cap > 0 ? (cap * lvl / 100).round() : null;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+          color: AppColors.cardSubtle,
+          borderRadius: BorderRadius.circular(10)),
+      child: Row(children: [
+        Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('UG LEVEL', style: TextStyle(fontSize: 10,
+              fontWeight: FontWeight.w700, letterSpacing: 0.6,
+              color: AppColors.textSecondary)),
+          const SizedBox(height: 2),
+          Text(ok ? '$lvl %' : 'No reading', style: TextStyle(fontSize: 20,
+              fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+        ])),
+        Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('UG VOLUME', style: TextStyle(fontSize: 10,
+              fontWeight: FontWeight.w700, letterSpacing: 0.6,
+              color: AppColors.textSecondary)),
+          const SizedBox(height: 2),
+          Text(vol != null
+                  ? '${_fmtVol(vol)} L' : '—',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary)),
+          if (cap > 0)
+            Text('of ${_fmtVol(cap)} L', style: TextStyle(fontSize: 11,
+                color: AppColors.textSecondary)),
+        ])),
+      ]),
+    );
+  }
 
   Widget _ugPctField(TextEditingController c, String label) => TextField(
         controller: c,
