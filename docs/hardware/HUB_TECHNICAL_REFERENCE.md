@@ -5,7 +5,7 @@ Source of truth for values is `firmware/hub/hub_firmware/hub_config.h`.
 
 | | |
 |---|---|
-| Firmware version | **2.5.1** (node **1.2.0**) — flash both together |
+| Firmware version | **2.5.2** (node **1.2.0**) — flash both together |
 | Branch | `feature/hub-wifi-provisioning` (merged into `ui/owner-approval-ui`) |
 | Last commit | `75e8fae` (safety audit fixes), OTA `c058bf6`, rules `0d95d06` |
 | Board | ESP32 DevKit / ESP32-WROOM-32 (not WROVER: GPIO16 used) |
@@ -174,7 +174,7 @@ Motor starts blocked during download/install.
 All motor control and protection runs in the control task and never needs the network: AUTO start/stop, tank full, dry run (current + inlet + remembered current), level not rising, overload, phase loss/imbalance, max runtime, relay-off current alert, UG empty, motor button, buzzer. Settings, the saved fault and the learned values are in NVS.
 
 Offline record (fw 2.4.0, `evqueue.ino`):
-- Events → RAM ring (64) → **flash queue** (LittleFS on the `spiffs` partition, ~780 events with Minimal SPIFFS) every loop pass, online or offline. Survives power cuts. Uploaded oldest-first when online (4 per pass).
+- Events → RAM ring (64) → **flash queue** (LittleFS on the `spiffs` partition, ~360 events = 35 % of the 128 KB Minimal SPIFFS partition; fw 2.4.0–2.5.1 used 75 %, which LittleFS cannot rewrite in place — "No more free space", events lost — fixed in 2.5.2) every loop pass, online or offline. Survives power cuts. Uploaded oldest-first when online (4 per pass).
 - Events: history snapshot (every 10 min; offline unchanged ones skipped but ≥ 1/hour; plus every tank level change and every motor state change), motor log (each run), alert raised, alert resolved.
 - Times: events from a boot that later gets NTP time get the exact time. If the hub restarted before ever getting the time, the event uses last known time + uptime and is uploaded with `timeApprox: true`.
 - Queue full → oldest not-yet-uploaded events dropped. No flash partition → RAM only (old behaviour).
@@ -199,4 +199,7 @@ The tests prove the decisions, not the hardware.
 
 ## 12. Not yet verified on hardware
 
-Compiled only (hub 2.5.1 for ESP32 min_spiffs, node 1.2.0 for NodeMCU) and PC logic tests. Not yet tested on real hardware: LoRa link hub ⇄ node (incl. the 1 s RX window), pairing, relay + contactor, real CT readings and calibration, start grace with the real starter, UG floats, motor button, inlet probe, battery deep sleep, flash event queue + power-cut recovery, OTA + rollback.
+**Bench, 2026-12-20 (hub 2.5.2, motor disconnected):** flashed over USB, boots, Wi-Fi via hotspot setup, Firebase sign-in, registered as its real MAC `devices/E0:8C:FE:32:F3:70`, online, flash queue writes without error, power-on wait 600 s.
+**Device ID:** taken from the chip with `esp_read_mac` (2.5.2). Before, `WiFi.macAddress()` on core 3.x returned 00:00:00:00:00:00 at boot, so hubs registered as `devices/00:00:00:00:00:00` (delete that leftover doc and its claims code).
+
+Compiled only (node 1.2.0 for NodeMCU) and PC logic tests. Not yet tested on real hardware: LoRa link hub ⇄ node (incl. the 1 s RX window), pairing, relay + contactor, real CT readings and calibration, start grace with the real starter, UG floats, motor button, inlet probe, battery deep sleep, flash event queue + power-cut recovery, OTA + rollback.

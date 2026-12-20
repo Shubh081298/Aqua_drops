@@ -92,7 +92,7 @@ void evqBegin() {
   for (uint32_t s = 0; s < g_evqN; s++) {
     if (f.read((uint8_t*)&r, sizeof(r)) != sizeof(r)) break;
     if (r.magic == EVQ_MAGIC && r.crc == recCrc(r) && r.seq > maxSeq) maxSeq = r.seq;
-    if ((s & 63) == 0) esp_task_wdt_reset();
+    if ((s & 63) == 0 && esp_task_wdt_status(NULL) == ESP_OK) esp_task_wdt_reset();   // only once subscribed
   }
   f.close();
   g_evqNext = max(maxSeq, g_evqDone) + 1;
