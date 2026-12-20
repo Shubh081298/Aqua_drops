@@ -157,6 +157,8 @@ service cloud.firestore {
 
         // Owner and super admin read and acknowledge (update) alerts
         allow read:   if isSuperAdmin() || isDeviceOwner(deviceId);
+        // Hub reads its active alerts to see an app acknowledge/resolve (fw 2.6.1)
+        allow get:    if isHub();
         allow update: if isSuperAdmin() || isDeviceOwner(deviceId);
         // Hub resolves its own alerts: may change only status + resolvedAt
         allow update: if isHub() &&

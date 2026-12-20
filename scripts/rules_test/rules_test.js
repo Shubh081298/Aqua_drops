@@ -92,6 +92,10 @@ t('g6 hub reads command', 'ALLOW', 'hub', 'get', 'devices/dA/commands/c1', null,
 t('g7 hub marks command done', 'ALLOW', 'hub', 'update', 'devices/dA/commands/c1', { status: 'succeeded' }, { status: 'pending' });
 t('g8 hub creates alert', 'ALLOW', 'hub', 'create', 'devices/dA/alerts/a1', { alertType: 'tank_full' });
 t('g9 hub resolves alert', 'ALLOW', 'hub', 'update', 'devices/dA/alerts/a1', { alertType: 'tank_full', status: 'resolved', resolvedAt: 1 }, { alertType: 'tank_full', status: 'active' });
+t('g10 hub reads one alert (2.6.1)', 'ALLOW', 'hub', 'get', 'devices/dA/alerts/a1', null, { alertType: 'tank_full', status: 'resolved' });
+t('g11 hub lists alerts', 'DENY', 'hub', 'list', 'devices/dA/alerts/x', null, {});
+t('g12 hub deletes alert', 'DENY', 'hub', 'delete', 'devices/dA/alerts/a1', null, { alertType: 'tank_full' });
+t('g13 stranger reads alert', 'DENY', 'L', 'get', 'devices/dA/alerts/a1', null, { alertType: 'tank_full' });
 t('g10 hub writes discovery', 'ALLOW', 'hub', 'update', 'devices/dA/discovery/0A1B2C3D', { nodeId: '0A1B2C3D' }, {});
 t('g11 hub creates history', 'ALLOW', 'hub', 'create', 'devices/dA/history/h1', { motorState: 'idle' });
 t('g12 hub creates motorLog', 'ALLOW', 'hub', 'create', 'devices/dA/motorLogs/m1', { durationSeconds: 5 });
