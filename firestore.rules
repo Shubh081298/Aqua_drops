@@ -66,9 +66,13 @@ service cloud.firestore {
                          ['name', 'email', 'phone', 'role', 'status',
                           'language', 'createdAt', 'updatedAt']);
 
-      // Super admin can update anything (approve / reject / suspend);
-      // a user can update their own doc but never their role or status
-      allow update: if isSuperAdmin() ||
+      // Super admin can update anything (approve / reject / suspend) except
+      // another user's phone-push fields; a user can update their own doc
+      // (incl. fcmToken, notifyEnabled, notifyTypes) but never role or status
+      allow update: if (isSuperAdmin() &&
+                        (myUid() == userId ||
+                         !request.resource.data.diff(resource.data).affectedKeys()
+                           .hasAny(['fcmToken', 'notifyEnabled', 'notifyTypes']))) ||
                        (signedIn() && myUid() == userId &&
                         !request.resource.data.diff(resource.data)
                           .affectedKeys().hasAny(['role', 'status']));
