@@ -85,11 +85,21 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
     if (r == null) return _Verdict.silent;
     if (t.packetsHeard == 0 || t.rssiAvg == null) return _Verdict.silent;
     final sig = DeviceStatusModel.signalQuality(t.rssiAvg!, t.snrAvg);
+    if (_short(t)) {
+      // Only a few messages expected: a % is too coarse, judge by all-or-not.
+      final all = (t.packetsHeard ?? 0) >= (t.packetsExpected ?? 1);
+      return (all && sig != AppConstants.signalWeak)
+          ? _Verdict.good : _Verdict.marginal;
+    }
     if (r >= 95 && sig == AppConstants.signalGood) return _Verdict.excellent;
     if (r >= 90 && sig != AppConstants.signalWeak) return _Verdict.good;
     if (r >= 70) return _Verdict.marginal;
     return _Verdict.poor;
   }
+
+  /// A short test expects only a handful of messages (node reports every
+  /// 10 s on mains, 20 s on battery), so a percentage would jump in big steps.
+  bool _short(LinkTestModel t) => (t.packetsExpected ?? 99) < 4;
 
   ({String label, Color color, IconData icon}) _look(_Verdict v) => switch (v) {
     _Verdict.excellent => (label: 'Excellent link', color: AppColors.success,
@@ -107,6 +117,8 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
   String _tip(_Verdict v, LinkTestModel t) {
     final noisy = (t.noiseFloorDbm ?? -120) > -95;
     final garbled = (t.badFrames ?? 0) > 3;
+    final quick = _short(t) && v != _Verdict.silent
+        ? ' This was a quick check. Run it again to be sure.' : '';
     final extra = (noisy || garbled)
         ? ' The air is noisy here. Keep the hub and node away from routers, '
           'inverters and motors.'
@@ -115,10 +127,10 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
       case _Verdict.excellent:
         return 'The link is strong. Nothing to do.';
       case _Verdict.good:
-        return 'The link is healthy.$extra';
+        return 'The link is healthy.$extra$quick';
       case _Verdict.marginal:
         return 'The link works but loses some messages. Raise the node antenna '
-            'or move the hub nearer to a window.$extra';
+            'or move the hub nearer to a window.$extra$quick';
       case _Verdict.poor:
         return 'Many messages are being lost. Move the hub or the node closer, '
             'and keep the antennas upright and clear of metal.$extra';
@@ -162,12 +174,12 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
         ]),
         const SizedBox(height: 10),
         Text('Test the radio link between the hub and the tank node. '
-            'It takes 60 seconds and does not affect the motor.',
+            'It takes under a minute and does not affect the motor.',
             style: TextStyle(fontSize: 12.5, height: 1.35,
                 color: AppColors.textSecondary)),
         const SizedBox(height: 12),
 
-        if (running) _runningBox(left ?? 0)
+        if (running) _runningBox(left ?? 0, test.windowSeconds)
         else ...[
           FilledButton.icon(
             style: FilledButton.styleFrom(
@@ -181,7 +193,7 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
                     child: CircularProgressIndicator(strokeWidth: 2,
                         color: Colors.white))
                 : const Icon(Icons.play_arrow_rounded, size: 20),
-            label: Text(test.isDone ? 'Run again' : 'Run 60-second link check',
+            label: Text(test.isDone ? 'Run again' : 'Run link check',
                 style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
           if (!online) ...[
@@ -216,9 +228,8 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
     );
   }
 
-  Widget _runningBox(int left) {
-    final total = 60;
-    final frac  = ((total - left) / total).clamp(0.0, 1.0);
+  Widget _runningBox(int left, int total) {
+    final frac  = ((total - left) / (total <= 0 ? 60 : total)).clamp(0.0, 1.0);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ClipRRect(
         borderRadius: BorderRadius.circular(6),
@@ -275,11 +286,14 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
         const SizedBox(height: 12),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic, children: [
-          Text('$r%', style: TextStyle(fontSize: 26,
-              fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+          Text(_short(t) && heard != null && exp != null
+                  ? '$heard of $exp' : '$r%',
+              style: TextStyle(fontSize: 26,
+                  fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
           const SizedBox(width: 8),
           Expanded(child: Text(
-              'of messages arrived${heard != null && exp != null ? ' ($heard of $exp)' : ''}',
+              _short(t) ? 'messages arrived'
+                  : 'of messages arrived${heard != null && exp != null ? ' ($heard of $exp)' : ''}',
               style: TextStyle(fontSize: 12.5,
                   color: AppColors.textSecondary))),
         ]),
@@ -339,7 +353,7 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
     final hist = ref.watch(deviceHistoryProvider(
         (deviceId: widget.deviceId, range: HistoryRange.h24)));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Node signal, last 24 hours', style: TextStyle(fontSize: 12.5,
+      Text('Node signal over time', style: TextStyle(fontSize: 12.5,
           fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
       const SizedBox(height: 8),
       hist.when(
@@ -355,13 +369,22 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
                 style: TextStyle(fontSize: 12, height: 1.35,
                     color: AppColors.textSecondary));
           }
-          return SizedBox(
-            height: 96,
+          final now   = DateTime.now();
+          // Show only the time we have data for (min 1 h, max 24 h), so a
+          // few hours of readings fill the chart instead of a thin sliver.
+          var span = now.difference(pts.first.timestamp);
+          if (span < const Duration(hours: 1)) span = const Duration(hours: 1);
+          if (span > const Duration(hours: 24)) span = const Duration(hours: 24);
+          final spanH = span.inMinutes / 60.0;
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(
+            height: 110,
             child: CustomPaint(
               size: Size.infinite,
               painter: _SignalLinePainter(
                 entries: rows,
-                now: DateTime.now(),
+                now: now,
+                span: span,
                 line: AppColors.primary,
                 good: AppColors.success,
                 ok: AppColors.warning,
@@ -369,7 +392,17 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
                 label: AppColors.textSecondary,
               ),
             ),
-          );
+            ),
+            const SizedBox(height: 4),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              Text(spanH >= 23.5 ? '24 h ago'
+                  : '${spanH.toStringAsFixed(spanH % 1 == 0 ? 0 : 1)} h ago',
+                  style: TextStyle(fontSize: 10.5,
+                      color: AppColors.textSecondary)),
+              Text('now', style: TextStyle(fontSize: 10.5,
+                  color: AppColors.textSecondary)),
+            ]),
+          ]);
         },
       ),
     ]);
@@ -393,12 +426,14 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
 /// heard.
 class _SignalLinePainter extends CustomPainter {
   _SignalLinePainter({
-    required this.entries, required this.now, required this.line,
+    required this.entries, required this.now, required this.span,
+    required this.line,
     required this.good, required this.ok, required this.weak,
     required this.label,
   });
   final List<HistoryEntryModel> entries;
   final DateTime now;
+  final Duration span;
   final Color line, good, ok, weak, label;
 
   static const double _top = -60, _bottom = -120;
@@ -416,19 +451,22 @@ class _SignalLinePainter extends CustomPainter {
     band(-90, -105, ok);
     band(-105, _bottom, weak);
 
-    void text(String s, double dbm, Color c) {
+    // Band names sit just inside the top of each band (inside the chart).
+    void text(String s, double topDbm, Color c) {
       final tp = TextPainter(
-        text: TextSpan(text: s, style: TextStyle(fontSize: 10, color: c)),
+        text: TextSpan(text: s, style: TextStyle(fontSize: 10,
+            fontWeight: FontWeight.w600, color: c)),
         textDirection: TextDirection.ltr)..layout();
-      tp.paint(canvas, Offset(4, y(dbm) - 12));
+      tp.paint(canvas, Offset(4, y(topDbm) + 2));
     }
-    text('Good', -62, good);
-    text('OK', -91, ok);
-    text('Weak', -106, weak);
+    text('Good', _top, good);
+    text('OK', -90, ok);
+    text('Weak', -105, weak);
 
-    final start = now.subtract(const Duration(hours: 24));
+    final start = now.subtract(span);
+    final spanSec = span.inSeconds <= 0 ? 1 : span.inSeconds;
     double x(DateTime t) =>
-        size.width * (t.difference(start).inSeconds / (24 * 3600));
+        size.width * (t.difference(start).inSeconds / spanSec);
 
     final paint = Paint()
       ..color = line ..style = PaintingStyle.stroke
@@ -448,10 +486,10 @@ class _SignalLinePainter extends CustomPainter {
       if (last != null && e.timestamp.difference(last).inMinutes > 20) flush();
       if (seg == null) {
         seg = Path()..moveTo(p.dx, p.dy);
-        canvas.drawCircle(p, 1.6, Paint()..color = line);
       } else {
         seg!.lineTo(p.dx, p.dy);
       }
+      canvas.drawCircle(p, 2.2, Paint()..color = line);   // every reading
       last = e.timestamp;
     }
     flush();
@@ -459,5 +497,6 @@ class _SignalLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SignalLinePainter old) =>
-      old.entries != entries || old.line != line || old.now != now;
+      old.entries != entries || old.line != line || old.now != now ||
+      old.span != span;
 }
