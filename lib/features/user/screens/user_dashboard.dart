@@ -2349,7 +2349,7 @@ class _DeviceSettingsEditorState
     'motor':      'motor settings protection cooldown max run overload phase',
     'node':       'tank node scan pair sensor link check signal radio noise',
     'firmware':   'hub firmware update ota version',
-    'alerts':     'alert rules notification low level overload offline',
+    'alerts':     'alert rules notification low level overload offline beep buzzer sound',
   };
 
   bool _matches(String id, String title) {
@@ -3564,6 +3564,28 @@ class _DeviceSettingsEditorState
       ),
       onChanged: (v) =>
           _alertOfflineMin = int.tryParse(v) ?? _alertOfflineMin,
+    ),
+    const SizedBox(height: 8),
+    // Saves at once (not with the Save button): it is a hub setting of its own.
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text('Beep when tank node is offline',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary)),
+      subtitle: Text('The alert still shows in the app. Motor fault beeps '
+          'always stay on. Changes right away.',
+          style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+      value: widget.config.buzzerNodeOffline,
+      onChanged: (v) async {
+        try {
+          await setNodeOfflineBeep(widget.deviceId, v);
+        } catch (e) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text('Could not save: $e'),
+              behavior: SnackBarBehavior.floating));
+        }
+      },
     ),
     const SizedBox(height: 4),
   ]));
