@@ -2340,21 +2340,51 @@ class _DeviceSettingsEditorState
   String _q = '';
   final Map<String, DateTime> _lastSaved = {};
 
+  // Words a person may type for each block (the block title is added too).
   static const Map<String, String> _kw = {
-    'appearance': 'appearance theme light dark mode system',
-    'source':     'water source borewell well supply type',
-    'oht':        'overhead tank oht volume capacity litres float levels motor start stop threshold',
-    'ug':         'underground tank ug sump level volume floats',
-    'mode':       'operating mode auto manual status local',
-    'motor':      'motor settings protection cooldown max run overload phase',
-    'node':       'tank node scan pair sensor link check signal radio noise',
-    'firmware':   'hub firmware update ota version',
-    'alerts':     'alert rules notification low level overload offline beep buzzer sound',
+    'appearance': 'appearance theme light dark mode system display colour color night',
+    'source':     'water source type borewell well municipal supply tanker custom name',
+    'oht':        'overhead tank oht top tank size volume capacity litres liters float floats level levels percent threshold motor start stop minimum maximum',
+    'ug':         'underground tank ug sump size volume capacity litres liters float floats top middle bottom level monitoring',
+    'mode':       'operating mode auto automatic manual status only local control',
+    'motor':      'motor settings protection control enabled lock cooldown rest max run time level not rising no rise inlet no water check wait grace start motor type phase single three pump',
+    'node':       'tank node scan pair paired sensor link check signal radio noise strength rssi snr quality replace offline',
+    'firmware':   'hub firmware update upgrade ota version install',
+    'alerts':     'alert alerts rules notification notifications phone push test low level overload current amps offline tank node beep buzzer sound siren',
+  };
+  static const Map<String, String> _titles = {
+    'appearance': 'Appearance',     'source': 'Water Source',
+    'oht':        'Overhead Tank',  'ug':     'Underground Tank',
+    'mode':       'Operating Mode', 'motor':  'Motor Settings',
+    'node':       'Tank Node',      'firmware': 'Hub Firmware',
+    'alerts':     'Alert Rules',
   };
 
+  /// Every word typed must appear in the block's title or keywords, so
+  /// "tank node offline" works. A trailing "s" is ignored ("alerts" finds
+  /// "alert").
   bool _matches(String id, String title) {
     if (_q.isEmpty) return true;
-    return '$title ${_kw[id] ?? ''}'.toLowerCase().contains(_q);
+    final hay = '$title ${_kw[id] ?? ''}'.toLowerCase();
+    for (final raw in _q.split(RegExp(r'\s+'))) {
+      if (raw.isEmpty) continue;
+      final w = (raw.length > 3 && raw.endsWith('s'))
+          ? raw.substring(0, raw.length - 1) : raw;
+      if (!hay.contains(w)) return false;
+    }
+    return true;
+  }
+
+  /// True when at least one block that is actually on screen matches.
+  bool get _anyMatch {
+    final ids = <String>[
+      'appearance', 'source', 'oht',
+      if (widget.config.sourceType == AppConstants.sourceUgTank) 'ug',
+      'mode',
+      if (_mode != AppConstants.modeStatusOnly) 'motor',
+      'node', 'firmware', 'alerts',
+    ];
+    return ids.any((k) => _matches(k, _titles[k]!));
   }
 
   String _fmtTime(DateTime t) {
@@ -2612,7 +2642,7 @@ class _DeviceSettingsEditorState
           ),
         ),
         const SizedBox(height: 16),
-        if (_q.isNotEmpty && !_kw.keys.any((k) => _matches(k, k)))
+        if (_q.isNotEmpty && !_anyMatch)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Center(child: Text('No settings match your search',
