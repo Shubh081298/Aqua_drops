@@ -753,8 +753,8 @@ void uiTick(unsigned long now) {
     lastRelayBeep = now;
     buzz(BZ_FAULT);
   }
-  // node offline: 1 long beep every 60 s while the alert is active
-  if ((gs.activeAlerts & (1 << A_NODE_OFFLINE)) && !alertMuted(A_NODE_OFFLINE, now) &&
+  // node offline: 1 long beep every 60 s while the alert is active (owner can turn it off: config buzzerNodeOffline)
+  if (gcfg.beepNodeOffline && (gs.activeAlerts & (1 << A_NODE_OFFLINE)) && !alertMuted(A_NODE_OFFLINE, now) &&
       !seq && now - lastOfflineBeep > 60000UL) {
     lastOfflineBeep = now;
     buzz(BZ_NODE_OFFLINE);

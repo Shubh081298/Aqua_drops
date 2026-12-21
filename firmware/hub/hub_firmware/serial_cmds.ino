@@ -156,9 +156,9 @@ void printStatus() {
                 s.hLearnN ? (String(s.hBase, 2) + " A").c_str() : "-", s.hLearnN, HEALTH_LEARN_RUNS,
                 s.hVsBasePct >= 0 ? (String((int)s.hVsBasePct) + "%").c_str() : "-",
                 s.hImbPct >= 0 ? (String(s.hImbPct, 1) + "%").c_str() : "-");
-  Serial.printf("  Config  : %s  min %d%%  max %d%%  enabled %d  cooldown %lu s  low-alert %d%%  overload %.1f A  offline %d min\n",
+  Serial.printf("  Config  : %s  min %d%%  max %d%%  enabled %d  cooldown %lu s  low-alert %d%%  overload %.1f A  offline %d min (beep %s)\n",
                 k.operatingMode, k.minLevelPercent, k.maxLevelPercent, k.motorEnabled, cd / 1000,
-                k.alertLowLevelPct, k.alertOverloadAmps, k.alertOfflineMin);
+                k.alertLowLevelPct, k.alertOverloadAmps, k.alertOfflineMin, k.beepNodeOffline ? "on" : "off");
   Serial.print(F("  Alerts  : "));
   if (!s.activeAlerts) Serial.print(F("none"));
   for (int i = 0; i < A_COUNT; i++) if (s.activeAlerts & (1 << i)) Serial.printf("%s ", ALERT_NAME[i]);

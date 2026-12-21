@@ -1022,6 +1022,17 @@ TEST(t69_link_refused_while_starting_stopping) {
   CHECK(linkTestStart(millis()) == "No tank node paired", "refused without a node");
 }
 
+TEST(t70_node_offline_beep_setting) {             // 2.6.3 config buzzerNodeOffline
+  fresh(); gcfg.beepNodeOffline = false; P.oht = 50; settle();
+  P.nodeAlive = false;
+  runUntil([] { return alertOn(A_NODE_OFFLINE); }, 20 * 60000);
+  CHECK(alertOn(A_NODE_OFFLINE), "beep off: the alert is still raised");
+  CHECK(!buzzedDuring(5 * 60000), "beep off: no node-offline beeps");
+  gcfg.beepNodeOffline = true;                              // owner turns it back on
+  CHECK(buzzedDuring(70000), "beep on again: beeps within a minute");
+  CHECK(HubConfig().beepNodeOffline, "default (field missing) = beep on");
+}
+
 // ═══════════════════════════════════════════════════════════════════
 int main(int argc, char** argv) {
   g_verbose = argc > 1 && strcmp(argv[1], "-v") == 0;

@@ -72,6 +72,7 @@ void loadConfigNvs() {
   gcfg.alertOfflineMin   = p.getInt("c_off", gcfg.alertOfflineMin);
   gcfg.motorPhases       = p.getInt("c_ph", gcfg.motorPhases);
   gcfg.ugEnabled         = p.getBool("c_ug", gcfg.ugEnabled);
+  gcfg.beepNodeOffline   = p.getBool("c_bno", gcfg.beepNodeOffline);
   if (p.getBytesLength("c_ugp") == sizeof(gcfg.ugPct)) p.getBytes("c_ugp", gcfg.ugPct, sizeof(gcfg.ugPct));
   gcfg.inletWaitSec      = p.getInt("c_inw", gcfg.inletWaitSec);
   gcfg.maxRunMinutes     = p.getInt("c_mrun", gcfg.maxRunMinutes);
@@ -95,6 +96,7 @@ void saveConfigNvs(const HubConfig& c) {
   p.putInt("c_low", c.alertLowLevelPct);  p.putFloat("c_ovl", c.alertOverloadAmps);
   p.putInt("c_off", c.alertOfflineMin);   p.putInt("c_ph", c.motorPhases);
   p.putBool("c_ug", c.ugEnabled);         p.putBytes("c_ugp", c.ugPct, sizeof(c.ugPct));
+  p.putBool("c_bno", c.beepNodeOffline);
   p.putInt("c_inw", c.inletWaitSec);
   p.putInt("c_mrun", c.maxRunMinutes);   p.putInt("c_nrise", c.noRiseMinutes);
   p.putInt("c_grace", c.startGraceSec);
@@ -350,6 +352,7 @@ static bool cfgEqual(const HubConfig& a, const HubConfig& b) {
          a.alertLowLevelPct == b.alertLowLevelPct && a.alertOverloadAmps == b.alertOverloadAmps &&
          a.alertOfflineMin == b.alertOfflineMin && a.motorPhases == b.motorPhases &&
          a.ugEnabled == b.ugEnabled && !memcmp(a.ugPct, b.ugPct, sizeof(a.ugPct)) &&
+         a.beepNodeOffline == b.beepNodeOffline &&
          a.inletWaitSec == b.inletWaitSec && a.maxRunMinutes == b.maxRunMinutes &&
          a.noRiseMinutes == b.noRiseMinutes && a.startGraceSec == b.startGraceSec &&
          a.configVersion == b.configVersion;
@@ -410,6 +413,8 @@ void pollConfig() {
     bool ugOn = f["ugTankEnabled"]["booleanValue"].is<bool>() ? (bool)f["ugTankEnabled"]["booleanValue"] : n.ugEnabled;
     n.ugEnabled = ugSourceActive(ugOn, f["sourceType"]["stringValue"] | "open_well");
   }
+  // 2.6.3: owner can switch off the node-offline beep (missing field = beep, as before)
+  if (f["buzzerNodeOffline"]["booleanValue"].is<bool>()) n.beepNodeOffline = (bool)f["buzzerNodeOffline"]["booleanValue"];
   JsonArrayConst up   = f["ugLevelPercentages"]["arrayValue"]["values"];
   if (!up.isNull() && up.size() == 3) {             // exactly 3 floats, else keep 20/50/100
     int a = (int)fsNum(up[0], 20), b = (int)fsNum(up[1], 50), c = (int)fsNum(up[2], 100);
@@ -439,8 +444,9 @@ void pollConfig() {
                   n.configVersion, n.operatingMode, n.minLevelPercent, n.maxLevelPercent,
                   n.motorEnabled, n.cooldownMinutes, n.motorPhases, n.alertOverloadAmps,
                   n.ugEnabled ? "on" : "off", n.ugPct[0], n.ugPct[1], n.ugPct[2], n.inletWaitSec);
-    Serial.printf("[Cfg ]   max run=%d min, no-rise=%s, start grace=%d s\n", n.maxRunMinutes,
-                  n.noRiseMinutes ? (String(n.noRiseMinutes) + " min").c_str() : "auto", n.startGraceSec);
+    Serial.printf("[Cfg ]   max run=%d min, no-rise=%s, start grace=%d s, node-offline beep %s\n", n.maxRunMinutes,
+                  n.noRiseMinutes ? (String(n.noRiseMinutes) + " min").c_str() : "auto", n.startGraceSec,
+                  n.beepNodeOffline ? "on" : "off");
   }
 }
 

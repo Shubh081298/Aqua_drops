@@ -5,7 +5,7 @@ Source of truth for values is `firmware/hub/hub_firmware/hub_config.h`.
 
 | | |
 |---|---|
-| Firmware version | **2.6.2** (node **1.2.0**) — flash both together |
+| Firmware version | **2.6.3** (node **1.2.0**) — flash both together |
 | Branch | `feature/hub-wifi-provisioning` (merged into `ui/owner-approval-ui`) |
 | Last commit | `75e8fae` (safety audit fixes), OTA `c058bf6`, rules `0d95d06` |
 | Board | ESP32 DevKit / ESP32-WROOM-32 (not WROVER: GPIO16 used) |
@@ -130,7 +130,7 @@ Modes: `auto`, `manual`, `status_only`.
 | Level invalid while running | **every mode**: 2 min → stop; immediately if the last valid level was one step below full |
 | Tank full with a float fault | a wet float at or above the full level (node mask) still counts as full → stop / start refused |
 | Node stale | no packet 60 s → `levelValidity` "stale" |
-| Node offline alert | after `alertOfflineMinutes` |
+| Node offline alert | after `alertOfflineMinutes`; 1 long beep every 60 s unless `buzzerNodeOffline` is false (2.6.3) |
 | **Inlet no-water rule** | motor running, node data valid, inlet dry for `inletWaitSeconds` (app, per site; 0 = off, 10–1800 s) → motor **fault**, alert `dry_run_detected` "No water at inlet … dry run or motor not working". Owner clears. Timer resets when the inlet gets wet or node data is not valid |
 
 **Motor health (2.6.0, `motor_health.ino`) — advice + alerts only, never switches the relay.** Thresholds in `hub_config.h` (`HEALTH_*`).
@@ -159,7 +159,7 @@ Modes: `auto`, `manual`, `status_only`.
 
 **status/current (hub writes):** waterLevelPercent, levelValidity, motorState, motorStateSince, motorMode, motorRunningSince, motorConfirmedRunning, motorCurrentAmps, ctAmps, motorPhases, cooldownSeconds, faultReason, inletFlowDetected, hubOnline, lastSeenAt, nodeRssi, wifiRssi, nodePaired, scanActive, activeAlertCount, ugTankLevelPercent, ugTankLevelValidity, highestFloatSeen (0–4, 2.5.1), motorHealth, motorHealthReason, currentImbalancePct (3-phase, else null), runCurrentVsBaselinePct (live while running, else last run; null = no baseline), baselineAmps (null until 1 run), baselineAmpsPhases [3] (3-phase, else null), baselineRunsLearned (0–5) — all 2.6.0, firmwareVersion, otaState, otaProgress, otaTargetVersion, otaMessage.
 
-**config/settings (app writes, hub polls every 30 s):** operatingMode, motorEnabled, motorPhases, levelPercentages, minLevelPercent, maxLevelPercent, cooldownMinutes, alertLowLevelPct, alertMotorOverloadAmps, alertOfflineMinutes, ugTankEnabled, ugLevelPercentages [3 ascending, ≤100], inletWaitSeconds (0 = off, 10–1800), maxRunMinutes (10–360, default 120), noRiseMinutes (0 = auto, 5–240), startGraceSeconds (0–20, default 5), configVersion.
+**config/settings (app writes, hub polls every 30 s):** operatingMode, motorEnabled, motorPhases, levelPercentages, minLevelPercent, maxLevelPercent, cooldownMinutes, alertLowLevelPct, alertMotorOverloadAmps, alertOfflineMinutes, buzzerNodeOffline (2.6.3, bool, missing = true: false stops only the node-offline beep, the alert is still raised; motor fault and relay-off beeps can't be turned off), ugTankEnabled, ugLevelPercentages [3 ascending, ≤100], inletWaitSeconds (0 = off, 10–1800), maxRunMinutes (10–360, default 120), noRiseMinutes (0 = auto, 5–240), startGraceSeconds (0–20, default 5), configVersion.
 
 **commands/{id}** (`commandType`, `status` pending → succeeded/failed/expired, expire after 120 s):
 `motor_on`, `motor_off`, `return_to_auto`, `motor_fault_clear`, `scan_start`, `pair_node` (nodeId), `ota_update`, `baseline_reset` (2.6.0: relearn the motor-health baseline), `link_test_start` (2.6.2: 60 s link check).
@@ -223,6 +223,7 @@ The tests prove the decisions, not the hardware.
 ## 12. Not yet verified on hardware
 
 **Bench, 2026-12-20 (hub 2.5.2, motor disconnected):** flashed over USB, boots, Wi-Fi via hotspot setup, Firebase sign-in, registered as its real MAC `devices/E0:8C:FE:32:F3:70`, online, flash queue writes without error, power-on wait 600 s.
+**Bench, 2026-12-21 (hub 2.6.3, USB flash):** boots "v2.6.3", online; `buzzerNodeOffline: false` written to config → hub logged "Applied v15 … node-offline beep off" within 30 s. Silence not yet confirmed by ear (the node_offline alert is raised again 15 min after boot).
 **Bench, 2026-12-21 (hub 2.6.2, USB flash, node unpowered, motor disconnected):** boots "v2.6.2", event queue recreated (boot #25, 0 waiting), node 327BAC61 still paired, Wi-Fi, NTP, sign-in, online; `firmwareVersion` 2.6.2 in Firestore. UG on because config is `sourceType: ug_tank` (v14), UG 3/3 floats 100 %. `nodeSnr` / `nodeRssi` null (node off), level stale. Not checked on hardware yet: discovery doc deleted after pairing (the old 327BAC61 doc is from the 2.6.0 pairing), alert silence from the app, link check, history `nodeRssi` / `nodeSnr`.
 **Bench, 2026-12-20 (node 1.2.0 + hub 2.6.0):** node flashed by USB, boots "PCF8574 OK, LoRa OK"; paired from the app (pair_node succeeded), DATA reached Firestore (valid level, RSSI about -90 dBm on the bench: check antennas). Commands only reach the hub since the `commands (status, createdAt)` index was added the same day. Hub 2.6.1 compiled + PC tests only, not flashed yet.
 

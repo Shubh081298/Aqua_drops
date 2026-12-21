@@ -166,6 +166,7 @@ Future<void> saveDeviceConfig(String deviceId, {
   int?              alertLowLevelPct,
   double?           alertMotorOverloadAmps,
   int?              alertOfflineMinutes,
+  bool?             buzzerNodeOffline,      // hub fw 2.6.3: beep for node_offline
   int?              inletWaitSeconds,       // 0 = inlet rule off; else 10..1800 s
   int?              maxRunMinutes,          // 10..360 (hub fw 2.5.0)
   int?              noRiseMinutes,          // 0 = automatic; else 5..240 (hub fw 2.5.0)
@@ -220,6 +221,7 @@ Future<void> saveDeviceConfig(String deviceId, {
   if (alertLowLevelPct != null)        data['alertLowLevelPct']        = alertLowLevelPct;
   if (alertMotorOverloadAmps != null)  data['alertMotorOverloadAmps']  = alertMotorOverloadAmps;
   if (alertOfflineMinutes != null)     data['alertOfflineMinutes']     = alertOfflineMinutes;
+  if (buzzerNodeOffline != null)       data['buzzerNodeOffline']       = buzzerNodeOffline;
   if (inletWaitSeconds != null) {
     data['inletWaitSeconds'] = inletWaitSeconds <= 0
         ? 0
@@ -247,6 +249,20 @@ Future<void> saveDeviceConfig(String deviceId, {
       .doc(AppConstants.docSettings)
       .set(data, SetOptions(merge: true));
 }
+
+/// Turn the hub's "tank node offline" beep on or off (hub fw 2.6.3+; older hubs
+/// ignore the field and keep beeping). The alert itself is still raised.
+/// Only this field + configVersion change, so a toggle can't touch other settings.
+Future<void> setNodeOfflineBeep(String deviceId, bool on) => _db
+    .collection(AppConstants.colDevices)
+    .doc(deviceId)
+    .collection(AppConstants.colConfig)
+    .doc(AppConstants.docSettings)
+    .set({
+      'buzzerNodeOffline': on,
+      'configVersion':     FieldValue.increment(1),
+      'updatedAt':         FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
 
 /// Motor health: the hub forgets the learned normal current and learns it
 /// again over the next good runs (hub fw 2.6.0+; older hubs fail it as

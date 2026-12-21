@@ -37,6 +37,7 @@ struct HubConfig {
   int   alertOfflineMin   = 15;
   int   motorPhases       = 1;         // 1 or 3
   bool  ugEnabled         = false;     // config ugTankEnabled
+  bool  beepNodeOffline   = true;      // config buzzerNodeOffline: false = no 60 s beep for node_offline (alert still raised)
   int   ugPct[3]          = {20, 50, 100};   // config ugLevelPercentages (bottom, middle, top float)
   int   inletWaitSec      = 0;         // config inletWaitSeconds: motor on + inlet dry this long → fault. 0 = off
   int   maxRunMinutes     = MAX_RUN_DEFAULT_MIN;    // config maxRunMinutes (10..360)
