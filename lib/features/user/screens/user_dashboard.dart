@@ -3364,19 +3364,18 @@ class _DeviceSettingsEditorState
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary))),
       ]),
     ),
-    if (_mode == AppConstants.modeAuto) ...[
-      Divider(height: 1, color: AppColors.border),
-      const SizedBox(height: 10),
-      _sliderRow(
-        icon: Icons.timer_outlined, iconColor: AppColors.info,
-        label: 'Cooldown period',
-        value: _cooldown.toDouble(),
-        min: 2, max: 30, divisions: 14,
-        activeColor: AppColors.info, unit: 'min',
-        onChanged: (v) => setState(() => _cooldown = v.toInt()),
-      ),
-      _note('Minimum 2 minutes between motor runs.'),
-    ],
+    Divider(height: 1, color: AppColors.border),
+    const SizedBox(height: 10),
+    _sliderRow(
+      icon: Icons.timer_outlined, iconColor: AppColors.info,
+      label: 'Cooldown period',
+      value: _cooldown.toDouble(),
+      min: 2, max: 30, divisions: 14,
+      activeColor: AppColors.info, unit: 'min',
+      onChanged: (v) => setState(() => _cooldown = v.toInt()),
+    ),
+    _note('The motor rests this long after every run, in Auto and Manual. '
+        'After a power cut it also waits at least 3 minutes before starting.'),
     Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 10),
     _sliderRow(
