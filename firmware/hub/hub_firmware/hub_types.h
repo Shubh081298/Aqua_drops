@@ -177,6 +177,8 @@ struct HubEvent {
   int16_t  level;  int16_t level2;  // level %, motor log: start level
   float    amps;                    // amps, motor log: peak amps
   float    runAvg, runPeak;         // motor log: settled run average / peak (0 = run too short)
+  int16_t  nodeRssi;  float nodeSnr;  // history (2.6.2): node signal when recorded
+  bool     nodeHeard;                 //   false → nodeRssi/nodeSnr written as null
   bool     inlet;
   uint8_t  motorSt;
   char     validity[8];
@@ -197,6 +199,7 @@ struct __attribute__((packed)) EvRec {
   int16_t  level, level2;
   float    amps;
   float    runAvg, runPeak;  // 2.6.0 (record size changed → queue file recreated once)
+  int16_t  nodeRssi;  float nodeSnr;  uint8_t nodeHeard;   // 2.6.2 (size changed again)
   uint8_t  inlet, motorSt;
   char     validity[8];
   char     text[72];
@@ -204,6 +207,25 @@ struct __attribute__((packed)) EvRec {
   uint16_t crc;
 };
 extern bool g_evqOk;      // evqueue.ino: flash queue in use (used by earlier tabs)
+
+// ── Link check (link_test.ino, 2.6.2) ──
+struct LinkTest {
+  bool          active = false, resultReady = false;
+  unsigned long startMs = 0, endMs = 0;
+  time_t        startEpoch = 0, endEpoch = 0;
+  uint32_t      nodeId = 0;
+  int           heard = 0, bad = 0;
+  long          rssiSum = 0;
+  int           rssiMin = 0, rssiMax = 0;
+  float         snrSum = 0, snrMin = 0;
+  float         ferrSum = 0;  int ferrN = 0;
+  unsigned long lastPktMs = 0, minGapMs = 0;
+  int16_t       noise[LINK_NOISE_MAX];
+  int           noiseN = 0;
+  unsigned long lastNoiseMs = 0;
+};
+extern LinkTest g_link;
+void linkTestTick(unsigned long now);
 
 // ── App command time check (control.ino commandCheck) ──
 enum CmdVerdict : uint8_t { CMD_RUN, CMD_EXPIRED, CMD_FAILED };

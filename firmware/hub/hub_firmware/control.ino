@@ -64,6 +64,9 @@ HubEvent newEvent(EvKind k) {
   e.inlet   = gs.inlet1 || gs.inlet2;
   e.motorSt = gs.motor;
   strlcpy(e.validity, gs.validity, sizeof(e.validity));
+  e.nodeHeard = gs.nodePaired && gs.haveNodePkt && e.ms - gs.lastNodeMs < NODE_STALE_MS;
+  e.nodeRssi  = (int16_t)gs.nodeRssi;
+  e.nodeSnr   = gs.nodeSnr;
   return e;
 }
 
@@ -690,6 +693,7 @@ void levelRules(unsigned long now) {
 }
 
 void controlTick(unsigned long now) {
+  linkTestTick(now);                             // 2.6.2: link check window (observe only)
   if (gs.scanUntil && now >= gs.scanUntil) {     // scan over → push scanActive=false at once
     gs.scanUntil = 0;
     gs.statusDirty = true;

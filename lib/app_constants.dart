@@ -117,6 +117,15 @@ abstract final class AppConstants {
 
   /// Command: hub forgets the learned motor current and learns it again (fw 2.6.0+).
   static const String cmdBaselineReset = 'baseline_reset';
+  static const String cmdLinkTestStart = 'link_test_start';   // hub fw 2.6.2: 60 s radio link check
+
+  // devices/{id}/linkTest/current (hub writes, app reads)
+  static const String colLinkTest      = 'linkTest';
+  static const String docLinkTestCurrent = 'current';
+  static const String linkIdle         = 'idle';
+  static const String linkRunning      = 'running';
+  static const String linkDone         = 'done';
+  static const String linkRefused      = 'refused';
 
   // ── Alert status ──────────────────────────────────────────────
   static const String alertActive       = 'active';

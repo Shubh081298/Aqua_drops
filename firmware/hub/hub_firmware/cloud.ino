@@ -531,6 +531,10 @@ void pollCommands() {
     Serial.println(F("[LoRa] Discovery scan 30 s"));
   } else if (cmd == "pair_node") {
     why = runPairNode(fields["nodeId"]["stringValue"] | "");
+  } else if (cmd == "link_test_start") {          // 2.6.2: 60 s radio link check
+    LOCK(); why = linkTestStart(millis()); LinkTest lt = g_link; UNLOCK();
+    if (why.isEmpty()) writeLinkTestRunning(lt);
+    else               writeLinkTestRefused(why);
   } else if (cmd == "ota_update") {
     why = runOtaUpdate(docName);                   // marks the command itself once the download starts
     if (why.isEmpty()) return;
@@ -557,6 +561,8 @@ static bool uploadEvent(const HubEvent& e, time_t t, bool approx) {
       "\"levelValidity\":"     + fsStr(e.validity) + ","
       "\"motorState\":"        + fsStr(MOTOR_ST_NAME[e.motorSt]) + ","
       "\"motorCurrentAmps\":"  + fsDbl(e.amps) + ","
+      "\"nodeRssi\":"          + (e.nodeHeard ? fsInt(e.nodeRssi) : fsNull()) + ","
+      "\"nodeSnr\":"           + (e.nodeHeard ? fsDbl(roundf(e.nodeSnr * 10) / 10) : fsNull()) + ","
       "\"inletFlowDetected\":" + fsBool(e.inlet) + ap + "}}";
     ok = firestoreCreate(p + "/history", b);
 
@@ -625,6 +631,62 @@ void drainEvents() {
     LOCK();
     if (g_evHead == head && g_evCount > 0) { g_evHead = (g_evHead + 1) % EVENT_RING; g_evCount--; }
     UNLOCK();
+  }
+}
+
+// ── Link check result: devices/{id}/linkTest/current (one doc, replaced each time) ──
+static String linkPath() { return devPath() + "/linkTest/current"; }
+static String fsTimeOrNull(time_t t) { return t ? fsTime(t) : fsNull(); }
+
+void writeLinkTestRunning(const LinkTest& lt) {
+  String b = "{\"fields\":{"
+    "\"state\":"     + fsStr("running") + ","
+    "\"startedAt\":" + fsTimeOrNull(lt.startEpoch) + ","
+    "\"endedAt\":"   + fsNull() + ","
+    "\"nodeId\":"    + fsStr(nodeHex(lt.nodeId)) + ","
+    "\"windowSeconds\":" + fsInt(LINK_TEST_MS / 1000) + "}}";
+  if (!firestorePatch(linkPath(), b)) Serial.printf("[Link] ✗ running write failed (HTTP %d)\n", g_lastHttp);
+}
+
+void writeLinkTestRefused(const String& why) {
+  LOCK(); bool paired = gs.nodePaired; uint32_t id = gs.nodeId; UNLOCK();
+  String b = "{\"fields\":{"
+    "\"state\":"     + fsStr("refused") + ","
+    "\"reason\":"    + fsStr(why) + ","
+    "\"startedAt\":" + fsTimeOrNull(epochNow()) + ","
+    "\"endedAt\":"   + fsTimeOrNull(epochNow()) + ","
+    "\"nodeId\":"    + (paired ? fsStr(nodeHex(id)) : fsNull()) + "}}";
+  if (!firestorePatch(linkPath(), b)) Serial.printf("[Link] ✗ refused write failed (HTTP %d)\n", g_lastHttp);
+}
+
+// Loop: when a window has ended, write the result (retried each pass while offline).
+void uploadLinkTest() {
+  LOCK(); bool ready = g_link.resultReady; LinkTest lt = g_link; UNLOCK();
+  if (!ready) return;
+  unsigned long iv = linkInterval(lt.minGapMs);
+  int expected = linkExpected(LINK_TEST_MS, iv);
+  bool h = lt.heard > 0;
+  String b = "{\"fields\":{"
+    "\"state\":"           + fsStr("done") + ","
+    "\"startedAt\":"       + fsTimeOrNull(lt.startEpoch) + ","
+    "\"endedAt\":"         + fsTimeOrNull(lt.endEpoch) + ","
+    "\"nodeId\":"          + fsStr(nodeHex(lt.nodeId)) + ","
+    "\"windowSeconds\":"   + fsInt(LINK_TEST_MS / 1000) + ","
+    "\"reportIntervalSec\":" + fsInt(iv / 1000) + ","
+    "\"packetsHeard\":"    + fsInt(lt.heard) + ","
+    "\"packetsExpected\":" + fsInt(expected) + ","
+    "\"rssiAvg\":"         + (h ? fsInt(lroundf((float)lt.rssiSum / lt.heard)) : fsNull()) + ","
+    "\"rssiMin\":"         + (h ? fsInt(lt.rssiMin) : fsNull()) + ","
+    "\"rssiMax\":"         + (h ? fsInt(lt.rssiMax) : fsNull()) + ","
+    "\"snrAvg\":"          + (h ? fsDbl(lt.snrSum / lt.heard) : fsNull()) + ","
+    "\"snrMin\":"          + (h ? fsDbl(lt.snrMin) : fsNull()) + ","
+    "\"noiseFloorDbm\":"   + (lt.noiseN >= LINK_NOISE_MIN_SAMPLES ? fsInt(medianInt(lt.noise, lt.noiseN)) : fsNull()) + ","
+    "\"noiseSamples\":"    + fsInt(lt.noiseN) + ","
+    "\"badFrames\":"       + fsInt(lt.bad) + ","
+    "\"freqErrKhz\":"      + (lt.ferrN ? fsDbl(lt.ferrSum / lt.ferrN) : fsNull()) + "}}";
+  if (firestorePatch(linkPath(), b)) {
+    LOCK(); if (g_link.endMs == lt.endMs) g_link.resultReady = false; UNLOCK();
+    Serial.printf("[Link] ✓ Result written: %d/%d packets\n", lt.heard, expected);
   }
 }
 
@@ -697,5 +759,6 @@ void cloudTick() {
   if (now - tCfg >= CONFIG_POLL_MS || !cfgOnce) { tCfg = now; cfgOnce = true; pollConfig(); checkAlertsInApp(); }
   if (now - tCmd >= COMMAND_POLL_MS)            { tCmd = now; pollCommands(); }
   uploadDiscovery();
+  uploadLinkTest();
   drainEvents();
 }

@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════
 #pragma once
 
-#define FW_VERSION         "2.6.1"
+#define FW_VERSION         "2.6.2"
 
 // ── Firebase (FB_API_KEY + FB_HUB_PASS live in git-ignored secrets.h) ──
 #define FB_PROJECT_ID      "water-level-moinitoring"   // typo is in the real project name
@@ -145,6 +145,14 @@
 #define STATUS_MIN_GAP_MS     1000UL    // fastest re-push on a change
 #define COMMAND_POLL_MS       3000UL
 #define CONFIG_POLL_MS        30000UL
+// Link check (2.6.2, command link_test_start)
+#define LINK_TEST_MS             60000UL
+#define LINK_NOISE_MAX           64        // noise samples kept (one per second → 60)
+#define LINK_NOISE_PERIOD_MS     1000UL
+#define LINK_NOISE_MIN_SAMPLES   5         // fewer → noiseFloorDbm null
+#define NODE_MAINS_INTERVAL_MS   10000UL   // node DATA_INTERVAL_MS (mains)
+#define NODE_BATTERY_INTERVAL_MS 20000UL   // battery node wake period
+#define LINK_BATTERY_GAP_MS      15000UL   // smallest packet gap ≥ this → battery node
 // 2.6.1: alert acknowledged/resolved in the app → hub stops beeping for it.
 // Resolved while the problem is still there → raised again after this long.
 #define ALERT_REARM_MS        (30UL * 60000UL)

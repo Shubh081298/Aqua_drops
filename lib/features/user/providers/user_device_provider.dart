@@ -8,6 +8,7 @@ import '../../../models/device_config_model.dart';
 import '../../../models/history_entry_model.dart';
 import '../../../models/motor_log_model.dart';
 import '../../../models/firmware_release_model.dart';
+import '../../../models/link_test_model.dart';
 import '../../../app_constants.dart';
 
 final _db = FirebaseFirestore.instance;
@@ -134,6 +135,19 @@ final pairableNodesProvider = StreamProvider.autoDispose
       .map((q) => pairableNodes(q.docs.map((d) => d.data()),
           pairedNodeId: paired));
 });
+
+/// Link check result (devices/{id}/linkTest/current). Idle when never run.
+final linkTestProvider =
+    StreamProvider.autoDispose.family<LinkTestModel, String>((ref, deviceId) => _db
+        .collection(AppConstants.colDevices).doc(deviceId)
+        .collection(AppConstants.colLinkTest).doc(AppConstants.docLinkTestCurrent)
+        .snapshots()
+        .map((s) => LinkTestModel.fromMap(s.data())));
+
+/// Start the 60 s link check. Same command doc as the other hub commands;
+/// returns the command doc id (watch it with commandStatusProvider).
+Future<String> startLinkTest(String deviceId) =>
+    sendMotorCommand(deviceId, AppConstants.cmdLinkTestStart);
 
 /// Save full device config to Firestore.
 Future<void> saveDeviceConfig(String deviceId, {
