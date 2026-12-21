@@ -15,6 +15,7 @@ import '../../../app_colors.dart';
 import '../../../theme/appearance_card.dart';
 import '../../../models/firmware_release_model.dart';
 import '../widgets/firmware_card.dart';
+import '../widgets/link_check_card.dart';
 import '../widgets/motor_health_card.dart';
 import '../widgets/notifications_card.dart';
 import '../../../app_constants.dart';
@@ -2346,7 +2347,7 @@ class _DeviceSettingsEditorState
     'ug':         'underground tank ug sump level volume floats',
     'mode':       'operating mode auto manual status local',
     'motor':      'motor settings protection cooldown max run overload phase',
-    'node':       'tank node scan pair sensor',
+    'node':       'tank node scan pair sensor link check signal radio noise',
     'firmware':   'hub firmware update ota version',
     'alerts':     'alert rules notification low level overload offline',
   };
@@ -2650,8 +2651,11 @@ class _DeviceSettingsEditorState
             _motorTypeSection(),
           ], saveId: 'motor'),
         _group('node', Icons.sensors_rounded, 'Tank Node',
-            'Scan and pair the tank node', [
+            'Scan, pair and check the tank node link', [
           _NodeCard(deviceId: widget.deviceId),
+          if (ref.watch(deviceStatusProvider(widget.deviceId))
+                  .valueOrNull?.nodePaired == true)
+            LinkCheckCard(deviceId: widget.deviceId),
         ]),
         _group('firmware', Icons.system_update_alt_rounded, 'Hub Firmware',
             _firmwareSubtitle(), [
