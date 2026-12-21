@@ -101,6 +101,30 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
   /// 10 s on mains, 20 s on battery), so a percentage would jump in big steps.
   bool _short(LinkTestModel t) => (t.packetsExpected ?? 99) < 4;
 
+  /// More heard than expected is normal: the node also sends at once on every
+  /// change. Never show "7 of 6" or above 100 %.
+  bool _over(LinkTestModel t) =>
+      t.packetsHeard != null && t.packetsExpected != null &&
+      t.packetsHeard! > t.packetsExpected!;
+
+  String _headline(LinkTestModel t) {
+    final h = t.packetsHeard, e = t.packetsExpected;
+    if (_short(t) && h != null && e != null) {
+      return _over(t) ? '$h heard' : '$h of $e';
+    }
+    return '${t.reliabilityPct}%';
+  }
+
+  String _caption(LinkTestModel t) {
+    final h = t.packetsHeard, e = t.packetsExpected;
+    if (h == null || e == null) return 'of messages arrived';
+    if (_over(t)) {
+      return _short(t) ? 'messages, $e expected'
+          : 'of messages arrived ($h heard, $e expected)';
+    }
+    return _short(t) ? 'messages arrived' : 'of messages arrived ($h of $e)';
+  }
+
   ({String label, Color color, IconData icon}) _look(_Verdict v) => switch (v) {
     _Verdict.excellent => (label: 'Excellent link', color: AppColors.success,
         icon: Icons.check_circle_rounded),
@@ -286,14 +310,10 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
         const SizedBox(height: 12),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic, children: [
-          Text(_short(t) && heard != null && exp != null
-                  ? '$heard of $exp' : '$r%',
-              style: TextStyle(fontSize: 26,
-                  fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+          Text(_headline(t), style: TextStyle(fontSize: 26,
+              fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
           const SizedBox(width: 8),
-          Expanded(child: Text(
-              _short(t) ? 'messages arrived'
-                  : 'of messages arrived${heard != null && exp != null ? ' ($heard of $exp)' : ''}',
+          Expanded(child: Text(_caption(t),
               style: TextStyle(fontSize: 12.5,
                   color: AppColors.textSecondary))),
         ]),
