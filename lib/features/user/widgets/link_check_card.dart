@@ -286,7 +286,6 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
     final v    = _verdict(t);
     final look = _look(v);
     final r    = t.reliabilityPct;
-    final heard = t.packetsHeard, exp = t.packetsExpected;
     final noise = t.noiseFloorDbm;
     final noiseWord = noise == null ? null
         : noise <= -105 ? 'quiet' : noise <= -95 ? 'normal' : 'noisy';
