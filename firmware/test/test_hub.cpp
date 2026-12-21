@@ -60,6 +60,7 @@ void resetHighestFloat();
 #include "../hub/hub_firmware/ug_tank.ino"
 #include "../hub/hub_firmware/motor_button.ino"
 #include "../hub/hub_firmware/motor_health.ino"
+#include "../hub/hub_firmware/link_test.ino"
 
 // ═══════════════════════════════════════════════════════════════════
 //  PLANT MODEL
@@ -227,6 +228,7 @@ static void boot(bool keepNvs) {
 }
 
 static void fresh() {
+  g_link = LinkTest();
   gcfg = HubConfig();
   P = Plant();
   g_synced = true;
@@ -967,6 +969,57 @@ TEST(t65_app_resolve_never_clears_motor_fault) {
   for (int t = 0; t < A_COUNT; t++) alertSeenInApp((AlertType)t, true, millis());
   run(60000);
   CHECK(gs.motor == M_FAULT && !relayIsOn(), "resolving every alert in the app leaves the fault and relay off");
+}
+
+TEST(t66_link_window_math) {                    // 2.6.2 link check
+  CHECK(linkExpected(60000, 10000) == 6, "mains: 60 s / 10 s = 6 packets");
+  CHECK(linkExpected(60000, 20000) == 3, "battery: 60 s / 20 s = 3 packets");
+  CHECK(linkExpected(65000, 10000) == 7 && linkExpected(64000, 10000) == 6, "rounded");
+  CHECK(linkInterval(0) == 10000 && linkInterval(10200) == 10000, "gap 10 s (or unknown) → mains 10 s");
+  CHECK(linkInterval(20100) == 20000, "gap 20 s → battery 20 s");
+}
+
+TEST(t67_link_median_noise) {
+  int16_t a[] = {-110, -118, -105, -121, -112};
+  CHECK(medianInt(a, 5) == -112, "odd count: middle value");
+  CHECK(a[0] == -110 && a[3] == -121, "input left unchanged");
+  int16_t b[] = {-100, -110, -120, -130};
+  CHECK(medianInt(b, 4) == -115, "even count: mean of the two middle values");
+}
+
+TEST(t68_link_counts_observe_only) {
+  fresh(); P.oht = 50; settle();
+  CHECK(linkTestStart(millis()).isEmpty() && g_link.active, "starts with a paired node, motor idle");
+  CHECK(linkTestStart(millis()) == "A link check is already running", "second start refused");
+  int before = gs.level;
+  run(LINK_TEST_MS + 1000);                     // plant node sends DATA every nodePeriod
+  CHECK(!g_link.active && g_link.resultReady, "window ends after 60 s, result ready");
+  // the plant model calls applyNodeData, not loraPoll → feed the hooks directly here:
+  g_link = LinkTest(); g_link.active = true; g_link.startMs = millis();
+  for (int i = 0; i < 6; i++) linkTestPacket(millis() + i * 10000UL, -80 - i, 9.0f - i, 1.2f, true);
+  linkTestBad(); linkTestBad();
+  for (int i = 0; i < 70; i++) linkTestNoise(millis() + i * 1000UL, -115 + (i % 3));
+  CHECK(g_link.heard == 6 && g_link.bad == 2, "6 heard, 2 bad frames");
+  CHECK(g_link.rssiMin == -85 && g_link.rssiMax == -80 && g_link.snrMin == 4.0f, "min/max");
+  CHECK(linkInterval(g_link.minGapMs) == 10000 && linkExpected(LINK_TEST_MS, 10000) == 6, "6 of 6");
+  CHECK(g_link.noiseN == LINK_NOISE_MAX, "noise samples capped");
+  CHECK(medianInt(g_link.noise, g_link.noiseN) == -114, "noise floor = median");
+  CHECK(gs.level == before && gs.motor == M_IDLE, "control state untouched");
+}
+
+TEST(t69_link_refused_while_starting_stopping) {
+  fresh(); P.oht = 10; settle(); setManual(); skipCooldown();
+  CHECK(cmdStart("app").isEmpty() && gs.motor == M_REQUESTED, "motor starting");
+  CHECK(linkTestStart(millis()) == "Motor is starting, try again in a moment", "refused while starting");
+  runUntil([] { return gs.motor == M_RUNNING; }, 20000);
+  CHECK(linkTestStart(millis()).isEmpty(), "allowed while running");
+  g_link.active = false;
+  stopMotor("app");
+  CHECK(gs.motor == M_STOPPING, "motor stopping");
+  CHECK(linkTestStart(millis()) == "Motor is stopping, try again in a moment", "refused while stopping");
+  gs.nodePaired = false;
+  runUntil([] { return gs.motor != M_STOPPING; }, 20000);
+  CHECK(linkTestStart(millis()) == "No tank node paired", "refused without a node");
 }
 
 // ═══════════════════════════════════════════════════════════════════

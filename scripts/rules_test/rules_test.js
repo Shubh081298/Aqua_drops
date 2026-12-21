@@ -96,6 +96,17 @@ t('g10 hub reads one alert (2.6.1)', 'ALLOW', 'hub', 'get', 'devices/dA/alerts/a
 t('g11 hub lists alerts', 'DENY', 'hub', 'list', 'devices/dA/alerts/x', null, {});
 t('g12 hub deletes alert', 'DENY', 'hub', 'delete', 'devices/dA/alerts/a1', null, { alertType: 'tank_full' });
 t('g13 stranger reads alert', 'DENY', 'L', 'get', 'devices/dA/alerts/a1', null, { alertType: 'tank_full' });
+// l. link check (2.6.2)
+t('l1 hub writes linkTest/current', 'ALLOW', 'hub', 'create', 'devices/dA/linkTest/current', { state: 'running' });
+t('l2 hub updates linkTest/current', 'ALLOW', 'hub', 'update', 'devices/dA/linkTest/current', { state: 'done' }, { state: 'running' });
+t('l3 hub writes another linkTest doc', 'DENY', 'hub', 'create', 'devices/dA/linkTest/other', { state: 'done' });
+t('l4 owner reads linkTest', 'ALLOW', 'A', 'get', 'devices/dA/linkTest/current', null, { state: 'done' });
+t('l5 admin reads linkTest', 'ALLOW', 'S', 'get', 'devices/dA/linkTest/current', null, { state: 'done' });
+t('l6 stranger reads linkTest', 'DENY', 'L', 'get', 'devices/dA/linkTest/current', null, { state: 'done' });
+t('l7 owner writes linkTest', 'DENY', 'A', 'update', 'devices/dA/linkTest/current', { state: 'done' }, { state: 'running' });
+t('l8 admin writes linkTest', 'DENY', 'S', 'create', 'devices/dA/linkTest/current', { state: 'done' });
+t('l9 owner sends link_test_start', 'ALLOW', 'A', 'create', 'devices/dA/commands/c9', { commandType: 'link_test_start' });
+t('l10 admin sends link_test_start', 'DENY', 'S', 'create', 'devices/dA/commands/c10', { commandType: 'link_test_start' });
 t('g10 hub writes discovery', 'ALLOW', 'hub', 'update', 'devices/dA/discovery/0A1B2C3D', { nodeId: '0A1B2C3D' }, {});
 t('g11 hub creates history', 'ALLOW', 'hub', 'create', 'devices/dA/history/h1', { motorState: 'idle' });
 t('g12 hub creates motorLog', 'ALLOW', 'hub', 'create', 'devices/dA/motorLogs/m1', { durationSeconds: 5 });

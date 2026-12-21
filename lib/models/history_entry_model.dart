@@ -9,6 +9,8 @@ class HistoryEntryModel {
     required this.motorState,
     this.motorCurrentAmps,
     this.inletFlowDetected = false,
+    this.nodeRssi,
+    this.nodeSnr,
   });
 
   final String   id;
@@ -18,6 +20,8 @@ class HistoryEntryModel {
   final String   motorState;
   final double?  motorCurrentAmps;
   final bool     inletFlowDetected;
+  final int?     nodeRssi;   // dBm, null = node not heard (hub fw 2.6.2+)
+  final double?  nodeSnr;    // dB,  null = node not heard (hub fw 2.6.2+)
 
   bool get isValid => levelValidity == 'valid';
 
@@ -34,6 +38,8 @@ class HistoryEntryModel {
       motorState:           d['motorState']          as String? ?? 'unknown',
       motorCurrentAmps:     (d['motorCurrentAmps']   as num?)?.toDouble(),
       inletFlowDetected:    d['inletFlowDetected']   as bool?   ?? false,
+      nodeRssi:             (d['nodeRssi']           as num?)?.toInt(),
+      nodeSnr:              (d['nodeSnr']            as num?)?.toDouble(),
     );
   }
 }

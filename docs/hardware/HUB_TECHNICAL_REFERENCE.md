@@ -5,7 +5,7 @@ Source of truth for values is `firmware/hub/hub_firmware/hub_config.h`.
 
 | | |
 |---|---|
-| Firmware version | **2.6.1** (node **1.2.0**) — flash both together |
+| Firmware version | **2.6.2** (node **1.2.0**) — flash both together |
 | Branch | `feature/hub-wifi-provisioning` (merged into `ui/owner-approval-ui`) |
 | Last commit | `75e8fae` (safety audit fixes), OTA `c058bf6`, rules `0d95d06` |
 | Board | ESP32 DevKit / ESP32-WROOM-32 (not WROVER: GPIO16 used) |
@@ -162,11 +162,19 @@ Modes: `auto`, `manual`, `status_only`.
 **config/settings (app writes, hub polls every 30 s):** operatingMode, motorEnabled, motorPhases, levelPercentages, minLevelPercent, maxLevelPercent, cooldownMinutes, alertLowLevelPct, alertMotorOverloadAmps, alertOfflineMinutes, ugTankEnabled, ugLevelPercentages [3 ascending, ≤100], inletWaitSeconds (0 = off, 10–1800), maxRunMinutes (10–360, default 120), noRiseMinutes (0 = auto, 5–240), startGraceSeconds (0–20, default 5), configVersion.
 
 **commands/{id}** (`commandType`, `status` pending → succeeded/failed/expired, expire after 120 s):
-`motor_on`, `motor_off`, `return_to_auto`, `motor_fault_clear`, `scan_start`, `pair_node` (nodeId), `ota_update`, `baseline_reset` (2.6.0: relearn the motor-health baseline).
+`motor_on`, `motor_off`, `return_to_auto`, `motor_fault_clear`, `scan_start`, `pair_node` (nodeId), `ota_update`, `baseline_reset` (2.6.0: relearn the motor-health baseline), `link_test_start` (2.6.2: 60 s link check).
 
 **Other subcollections:** alerts, history (every 10 min), motorLogs (startedAt, endedAt, durationSeconds, startedBy, endedBy, startLevel, endLevel, peakCurrentAmps; 2.6.0 adds runAvgAmps + runPeakAmps from 30 s after the start, only for runs ≥ 35 s), discovery.
 
 **Alerts seen in the app (2.6.1):** every 30 s (with the config poll) the hub GETs the doc of each alert it holds active. `acknowledged` → its repeating beep (node_offline 60 s, motor_running_relay_off 30 s) stops; the alert stays active. `resolved` while the hub still sees the problem → the hub clears it without writing and stays quiet; if the problem is still there after 30 min (10 min for motor_running_relay_off) it raises a NEW alert doc. If the problem clears in the meantime the wait is cancelled. Never changes the motor or clears a motor fault. Needs rules `alerts: allow get: if isHub()`.
+
+**Link check (2.6.2, `link_test.ino`, command `link_test_start`):** refused (doc state `refused` + reason, command `failed`) with no paired node, while the motor is starting (`requested`) or stopping, or while one runs. Observe only: packets, ACKs and motor logic unchanged. Writes `linkTest/current` state `running` (startedAt, nodeId, windowSeconds) at once, then after 60 s one full replace with state `done`: startedAt, endedAt, nodeId, windowSeconds, reportIntervalSec, packetsHeard, packetsExpected, rssiAvg/Min/Max (dBm), snrAvg/snrMin (dB), noiseFloorDbm, noiseSamples, badFrames, freqErrKhz.
+- packetsExpected = round(60 s / interval). Interval: 10 s (mains `DATA_INTERVAL_MS`), or 20 s (battery) when the smallest gap between two packets in the window is ≥ 15 s; the DATA packet does not carry the mode. A mains node also sends on every change, so heard can exceed expected.
+- noiseFloorDbm: `LoRa.rssi()` (RegRssiValue) once per second while RegOpMode = RX single and RegModemStat shows no signal/sync/header; median of up to 64 samples, null if fewer than 5.
+- badFrames: RxDone + PayloadCrcError seen in RegIrqFlags (read just before `parsePacket()`, which clears them) plus frames whose XOR checksum fails. Corrupt frames cannot be tied to a sender, so neighbours' broken frames count too. Header-CRC failures are not reported by the radio.
+- freqErrKhz: average of `LoRa.packetFrequencyError()` over good packets.
+
+**History signal (2.6.2):** every history row adds `nodeRssi` (int dBm) and `nodeSnr` (dB, 1 decimal), null when the node was not heard in the last 60 s. Same write rate. The flash event record grew → `EVQ_MAGIC` 0xE7A3: the first boot after the update recreates the queue file (events not yet uploaded at that moment are lost).
 
 **Alert types:** critical_low_water, motor_auto_start, tank_full, dry_run_detected, node_offline, motor_overload, motor_fault, ug_tank_empty, motor_running_relay_off (2.5.0), single_phase, current_imbalance, current_drift, short_cycling (2.6.0).
 

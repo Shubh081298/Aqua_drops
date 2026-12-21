@@ -53,14 +53,34 @@ void savePairedNode() {
 
 void loraPoll() {
   if (!g_loraOk) return;
+  // Link check (2.6.2) — observe only. The library drops CRC-failed frames without
+  // telling us: read RegIrqFlags first (parsePacket clears them right after).
+  LOCK(); bool linkOn = g_link.active; UNLOCK();
+  if (linkOn) {
+    uint8_t irq = loraReg(0x12);                   // RegIrqFlags: 0x40 RxDone, 0x20 PayloadCrcError
+    if ((irq & 0x60) == 0x60) { LOCK(); linkTestBad(); UNLOCK(); }
+  }
   int sz = LoRa.parsePacket();
-  if (sz <= 0) return;
+  if (sz <= 0) {
+    // Noise floor: RSSI while the radio listens (RegOpMode = RX single) and the modem
+    // sees nothing (RegModemStat: no signal detected / synced / header). linkTestNoise
+    // keeps at most one sample per second.
+    if (linkOn && (loraReg(0x01) & 0x07) == 0x06 && (loraReg(0x18) & 0x0B) == 0) {
+      int nf = LoRa.rssi();
+      LOCK(); linkTestNoise(millis(), nf); UNLOCK();
+    }
+    return;
+  }
   uint8_t b[32]; int n = 0;
   while (LoRa.available() && n < (int)sizeof(b)) b[n++] = LoRa.read();
   while (LoRa.available()) LoRa.read();
   int rssi = LoRa.packetRssi();
   float snr = LoRa.packetSnr();
-  if (n < 2 || pktXor(b, n - 1) != b[n - 1]) return;      // bad checksum
+  long ferr = LoRa.packetFrequencyError();                // Hz
+  if (n < 2 || pktXor(b, n - 1) != b[n - 1]) {            // bad checksum
+    if (linkOn) { LOCK(); linkTestBad(); UNLOCK(); }
+    return;
+  }
 
   uint8_t  type = b[0];
   uint32_t id   = pktGet32(b + 1);
@@ -97,6 +117,7 @@ void loraPoll() {
       applyNodeData(b[10], b[11], now);           // control.ino
       if (rssi != gs.nodeRssi) gs.nodeRssi = rssi;
       gs.nodeSnr = snr;
+      if (g_link.active && id == g_link.nodeId) linkTestPacket(now, rssi, snr, ferr / 1000.0f, true);
       ack[0] = PKT_DATA_ACK;
       pktPut32(ack + 1, id);
       pktPut32(ack + 5, g_hubId);

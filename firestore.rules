@@ -167,6 +167,14 @@ service cloud.firestore {
         allow delete: if isSuperAdmin();
       }
 
+      // ── linkTest/current (hub fw 2.6.2) ───────────────────────────────────
+      // 60 s radio link check result. Only the hub writes it (command
+      // link_test_start starts it); owner and super admin read it.
+      match /linkTest/{docId} {
+        allow create, update: if isHub() && docId == 'current';
+        allow read: if isSuperAdmin() || isDeviceOwner(deviceId);
+      }
+
       // ── discovery/{nodeIdHex} ─────────────────────────────────────────────
       // Hub writes LoRa nodes heard during scan_start; owner picks one to pair
       match /discovery/{nodeId} {
