@@ -126,8 +126,8 @@ class TankArtView extends StatelessWidget {
                   painter: _BorderPainter(
                     width: borderWidth,
                     color: AppColors.dark
-                        ? const Color(0xFF9FC3DA).withValues(alpha: 0.90)
-                        : const Color(0xFF0B1B27).withValues(alpha: 0.85),
+                        ? const Color(0xFF8FD0F5)
+                        : const Color(0xFF1976D2),
                   ),
                 ),
               ),
@@ -180,15 +180,18 @@ class _BorderPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / _aw, size.height / _ah);
     // left side, curved bottom, right side (the lid already has its own edge)
+    // The artwork's own edge is dark navy, so the outline sits just OUTSIDE
+    // it (half a stroke out) and uses a contrasting colour.
+    final o = width / 2 + 2;
     final path = Path()
-      ..moveTo(_wl, 222)
-      ..lineTo(_wl, _wb)
+      ..moveTo(_wl - o, 222)
+      ..lineTo(_wl - o, _wb)
       ..arcTo(
           Rect.fromCenter(
               center: const Offset(_cx, _wb),
-              width: _ww, height: _bottomRy * 2),
+              width: _ww + o * 2, height: _bottomRy * 2 + o * 2),
           math.pi, -math.pi, false)
-      ..lineTo(_wr, 222);
+      ..lineTo(_wr + o, 222);
     canvas.drawPath(path, Paint()
       ..color = color
       ..style = PaintingStyle.stroke
@@ -542,15 +545,29 @@ const double _motorBottom = _motorTop + _motorH;
 const double _ruler1X  = 1090;               // ruler x in tank art units
 
 // UG tank drawn with the OHT artwork, smaller, without feed pipe / lid.
-const double _ugW  = 520;
-const double _ugK  = _ugW / _aw;             // art → scene scale
+// Its size follows its capacity against the roof tank (see _UgGeom).
 const double _ugArtTop = 170;                // art y where the tank body starts
 const double _ugArtBottom = 673;
-const double _ugBodyH = (_ugArtBottom - _ugArtTop) * _ugK;
 const double _ugBodyY = _motorBottom + 64;   // scene y of the UG body top
-const double _ugBoxTop = _ugBodyY - _ugArtTop * _ugK;
-const double _ugLeft = _cxs - _ugW / 2;
-double _ugY(double artY) => _ugBoxTop + artY * _ugK;
+
+class _UgGeom {
+  _UgGeom(double ratio)
+      : k = (_ugK0 * ratio.clamp(0.7, 1.35)).toDouble();
+  static const double _ugK0 = 520 / _aw;     // size when both tanks match
+
+  /// Size from litres: area follows litres, so the side scales with the root.
+  factory _UgGeom.fromLitres(int ohtL, int ugL) {
+    if (ohtL <= 0 || ugL <= 0) return _UgGeom(1.0);
+    return _UgGeom(math.sqrt(ugL / ohtL));
+  }
+
+  final double k;                            // art → scene scale
+  double get w => _aw * k;
+  double get bodyH => (_ugArtBottom - _ugArtTop) * k;
+  double get boxTop => _ugBodyY - _ugArtTop * k;
+  double get left => _cxs - w / 2;
+  double y(double artY) => boxTop + artY * k;
+}
 
 class WaterSystemScene extends StatelessWidget {
   const WaterSystemScene({
@@ -575,8 +592,12 @@ class WaterSystemScene extends StatelessWidget {
     this.flowPhase = 0.0,
     this.motorOnPercent,
     this.motorOffPercent,
+    this.ohtCapacityLitres = 0,
+    this.ugCapacityLitres = 0,
   });
 
+  final int       ohtCapacityLitres; // sizes the UG tank against the OHT
+  final int       ugCapacityLitres;
   final int       levelPercent;
   final bool      isValid;
   final bool      inletFlowing;
@@ -603,8 +624,9 @@ class WaterSystemScene extends StatelessWidget {
     final pumpInside = sourceType == 'borewell';          // submersible pump
     final showUg     = sourceType == 'ug_tank' && ugEnabled;
     final srcTop     = pumpInside ? _motorTop : _motorBottom + 36;
+    final ug         = _UgGeom.fromLitres(ohtCapacityLitres, ugCapacityLitres);
     final sceneH     = showUg
-        ? _ugBodyY + _ugBodyH + 12
+        ? _ugBodyY + ug.bodyH + 12
         : srcTop + _srcH + 10;
 
     return LayoutBuilder(builder: (context, c) {
@@ -641,8 +663,8 @@ class WaterSystemScene extends StatelessWidget {
             // UG tank: same artwork, smaller, no pipe / lid
             if (showUg)
               Positioned(
-                left: _ugLeft * s, top: _ugBoxTop * s,
-                width: _ugW * s, height: _ah * _ugK * s,
+                left: ug.left * s, top: ug.boxTop * s,
+                width: ug.w * s, height: _ah * ug.k * s,
                 child: TankArtView(
                   levelPercent:  ugLevel,
                   isValid:       ugValid,
@@ -656,7 +678,7 @@ class WaterSystemScene extends StatelessWidget {
                   showLid:       false,
                   levelFontSize: 120,
                   levelColor:    ugColor,
-                  borderWidth:   12,   // UG is drawn at about half size
+                  borderWidth:   6 / ug.k,   // same visible thickness as the OHT
                 ),
               ),
             // continuous pipe work
@@ -669,6 +691,7 @@ class WaterSystemScene extends StatelessWidget {
                   srcTop: srcTop,
                   pumpInside: pumpInside,
                   ug: showUg,
+                  ugGeom: ug,
                 ),
               ),
             ),
@@ -702,7 +725,7 @@ class WaterSystemScene extends StatelessWidget {
               Positioned.fill(
                 child: CustomPaint(
                   painter: _RulerPainter(
-                    s: s, ox: _ugLeft, oy: _ugBoxTop, k: _ugK, rx: 1100,
+                    s: s, ox: ug.left, oy: ug.boxTop, k: ug.k, rx: 1100,
                     levels: ugLevels,
                     level: ugLevel,
                     valid: ugValid,
@@ -719,8 +742,8 @@ class WaterSystemScene extends StatelessWidget {
             ),
             if (showUg)
               Positioned(
-                left: 0, width: (_ugLeft - 12) * s,
-                top: _ugBodyY * s, height: _ugBodyH * s,
+                left: 0, width: (ug.left - 12) * s,
+                top: _ugBodyY * s, height: ug.bodyH * s,
                 child: Align(
                     alignment: Alignment.centerRight, child: sourceInfo),
               )
@@ -775,7 +798,9 @@ class _ScenePipePainter extends CustomPainter {
     required this.srcTop,
     required this.pumpInside,
     required this.ug,
+    required this.ugGeom,
   });
+  final _UgGeom ugGeom;
   final double s;
   final bool   flowing;
   final double flow;
@@ -865,8 +890,8 @@ class _ScenePipePainter extends CustomPainter {
 
     if (ug) {
       // suction pipe dips into the UG tank
-      const dipX = _ugLeft + _ugW * 0.16;
-      final dipEnd = _ugY(590);
+      final dipX = ugGeom.left + ugGeom.w * 0.16;
+      final dipEnd = ugGeom.y(590);
       const yD = _motorBottom + 30;
       final suction = _poly([
         Offset(dipX, dipEnd),

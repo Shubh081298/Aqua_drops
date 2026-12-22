@@ -590,6 +590,8 @@ class _WaterSystemPanel extends StatelessWidget {
                 confirmedRunning: isRunning,
                 sourceType:       src.id,
                 ugEnabled:        config?.ugActive == true,
+                ohtCapacityLitres: config?.tankCapacityLitres ?? 0,
+                ugCapacityLitres:  config?.ugTankCapacityLitres ?? 0,
                 levelColor:       isValid ? levelColor : null,
                 ugColor:          ugColor,
                 ugLevels:         config?.ugLevelPercentages ??
