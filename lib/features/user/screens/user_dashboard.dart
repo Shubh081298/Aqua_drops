@@ -25,6 +25,7 @@ import '../providers/history_provider.dart';
 import '../providers/water_usage.dart';
 import '../../../models/history_entry_model.dart';
 import 'alerts_screen.dart';
+import '../providers/alerts_provider.dart';
 
 // ─── Shared style ─────────────────────────────────────────────────────────────
 const _kShadow = [
@@ -190,9 +191,16 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
                   style: TextStyle(fontSize: 13, color: AppColors.textDisabled)),
             ])));
         }
+        // Same rule as the Alerts tab: open alerts the owner has not
+        // acknowledged. (The hub's own counter stays up while it is offline.)
+        final alertCount = ref.watch(deviceAlertsProvider(deviceId))
+                .valueOrNull
+                ?.where((a) => !a.cleared && a.isActive)
+                .length ??
+            status.activeAlertCount;
         return Scaffold(
           backgroundColor: _kBg,
-          appBar: _buildAppBar(deviceName, status.activeAlertCount,
+          appBar: _buildAppBar(deviceName, alertCount,
               status.isOnline, src.id, config?.sourceName ?? ''),
           body: IndexedStack(index: _currentTab, children: [
             _homeTab(deviceId, status, config),
@@ -200,7 +208,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
             AlertsScreen(deviceId: deviceId),
             _settingsTab(deviceId),
           ]),
-          bottomNavigationBar: _bottomNav(status.activeAlertCount),
+          bottomNavigationBar: _bottomNav(alertCount),
         );
       },
     );
@@ -243,19 +251,6 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
         _OnlineBadge(isOnline: isOnline),
       ]),
       actions: [
-        if (alertCount != null && alertCount > 0)
-          Stack(children: [
-            IconButton(
-              icon: const Icon(Icons.notifications_outlined, size: 22),
-              onPressed: () => setState(() => _currentTab = 2)),
-            Positioned(right: 8, top: 8, child: Container(
-              width: 16, height: 16,
-              decoration: const BoxDecoration(
-                  color: AppColors.critical, shape: BoxShape.circle),
-              child: Center(child: Text('$alertCount',
-                  style: const TextStyle(color: Colors.white, fontSize: 9,
-                      fontWeight: FontWeight.bold))))),
-          ]),
         IconButton(
           icon: const Icon(Icons.logout_outlined, size: 20),
           tooltip: 'Sign out',
@@ -290,19 +285,8 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
 
           const SizedBox(height: 14),
 
-          // Last 24 h at a glance (tap to open History)
-          _TodayTiles(deviceId: deviceId,
-              onTap: () => setState(() => _currentTab = 1)),
-          const SizedBox(height: 14),
-
-          // Motor health (from the CT readings)
-          MotorHealthCard(deviceId: deviceId, status: status),
-          const SizedBox(height: 14),
-
-          // Motor control — always full width
+          // Motor message (resting / starting / fault) and command feedback
           _MotorCard(deviceId: deviceId, status: status, onCommand: _sendCmd),
-
-          // Command status feedback banner
           if (_activeCommandId != null) ...[
             const SizedBox(height: 10),
             _CommandStatusBanner(
@@ -316,12 +300,20 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
               }),
             ),
           ],
+          const SizedBox(height: 14),
 
+          // Last 24 h: motor run time + peak current (tap opens History)
+          _TodayTiles(deviceId: deviceId,
+              onTap: () => setState(() => _currentTab = 1)),
           const SizedBox(height: 14),
 
           // Water filled / used today (estimated from the level history)
           _WaterTodayCard(deviceId: deviceId, config: config,
               onTap: () => setState(() => _currentTab = 1)),
+          const SizedBox(height: 14),
+
+          // Motor health (from the CT readings)
+          MotorHealthCard(deviceId: deviceId, status: status),
         ]),
       );
     });
@@ -1063,6 +1055,7 @@ class _CompactStatusCard extends StatelessWidget {
     decoration: BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(width: 1.2, color: AppColors.outline),
         boxShadow: _kShadow),
     child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
       Container(
@@ -1456,7 +1449,7 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
       decoration: BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border)),
+        border: Border.all(width: 1.2, color: AppColors.outline)),
       child: Row(children: [
         Icon(Icons.memory_outlined, size: 20, color: AppColors.primary),
         const SizedBox(width: 10),
@@ -1568,7 +1561,7 @@ class _SaasCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(color: AppColors.card,
         borderRadius: BorderRadius.circular(16), boxShadow: _kShadow,
-        border: AppColors.dark ? Border.all(color: AppColors.border) : null),
+        border: Border.all(width: 1.2, color: AppColors.outline)),
     padding: padding ?? const EdgeInsets.all(16),
     // ListTile / Switch ripples paint on the nearest Material; without one
     // here they would be hidden under this Container's white fill.

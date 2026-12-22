@@ -52,7 +52,7 @@ class _NotificationsCardState extends ConsumerState<NotificationsCard> {
       decoration: BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(width: 1.2, color: AppColors.outline),
       ),
       child: Material(
         type: MaterialType.transparency,

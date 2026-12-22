@@ -39,6 +39,8 @@ abstract final class AppColors {
 
   // ── Border / Divider ───────────────────────────────────────────
   static Color get border        => _p(const Color(0xFFDCE4EC), const Color(0xFF243447));
+  /// Clear outline around the main cards (near-black in light mode).
+  static Color get outline       => _p(const Color(0xFF1B2733), const Color(0xFF6C8296));
   static Color get divider       => _p(const Color(0xFFEEF2F7), const Color(0xFF1B2838));
 
   // ── Water Level — per step ─────────────────────────────────────

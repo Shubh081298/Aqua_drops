@@ -31,7 +31,7 @@ class _FirmwareCardState extends ConsumerState<FirmwareCard> {
       decoration: BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(width: 1.2, color: AppColors.outline),
       ),
       child: status == null
           ? Text('Waiting for the hub…',
