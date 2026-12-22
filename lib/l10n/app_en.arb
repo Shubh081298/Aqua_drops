@@ -1,0 +1,3125 @@
+{
+  "@@locale": "en",
+  "signIn": "Sign in",
+  "@signIn": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "signInTitle": "Sign in to your account",
+  "@signInTitle": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "emailAddress": "Email address",
+  "@emailAddress": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "password": "Password",
+  "@password": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "forgotPassword": "Forgot password?",
+  "@forgotPassword": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "emailRequired": "Email is required",
+  "@emailRequired": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "emailInvalid": "Enter a valid email",
+  "@emailInvalid": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "passwordRequired": "Password is required",
+  "@passwordRequired": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "passwordMinLength": "Minimum 6 characters",
+  "@passwordMinLength": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "resetPassword": "Reset Password",
+  "@resetPassword": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "resetHint": "Enter your registered email and we'll send a reset link.",
+  "@resetHint": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "sendLink": "Send Link",
+  "@sendLink": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "roleAuto": "Your role is detected automatically",
+  "@roleAuto": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "admin": "Admin",
+  "@admin": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "owner": "Owner",
+  "@owner": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "resetSent": "Reset email sent — check your inbox.",
+  "@resetSent": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "resetFailed": "Failed to send reset email.",
+  "@resetFailed": {
+    "description": "Login screen (from the old AppStrings)"
+  },
+  "authCouldNotCreateAccount": "Could not create your account. Please try again.",
+  "@authCouldNotCreateAccount": {
+    "description": "Sign in / sign up error message: error message"
+  },
+  "authAccountWithEmailAlready": "An account with this email already exists. Please sign in.",
+  "@authAccountWithEmailAlready": {
+    "description": "Sign in / sign up error message: text"
+  },
+  "authPasswordTooWeakUse": "Password is too weak. Use at least 6 characters.",
+  "@authPasswordTooWeakUse": {
+    "description": "Sign in / sign up error message: text"
+  },
+  "authPleaseEnterValidEmail": "Please enter a valid email address.",
+  "@authPleaseEnterValidEmail": {
+    "description": "Sign in / sign up error message: text"
+  },
+  "authSignUpNotEnabled": "Sign-up is not enabled. Please contact support.",
+  "@authSignUpNotEnabled": {
+    "description": "Sign in / sign up error message: text"
+  },
+  "authNoInternetConnectionPlease": "No internet connection. Please try again.",
+  "@authNoInternetConnectionPlease": {
+    "description": "Sign in / sign up error message: text"
+  },
+  "authSignUpFailedPlease": "Sign up failed. Please try again.",
+  "@authSignUpFailedPlease": {
+    "description": "Sign in / sign up error message: text"
+  },
+  "authNoAccountFoundWith": "No account found with this email.",
+  "@authNoAccountFoundWith": {
+    "description": "Sign in / sign up error message: text"
+  },
+  "authIncorrectPassword": "Incorrect password.",
+  "@authIncorrectPassword": {
+    "description": "Sign in / sign up error message: text"
+  },
+  "authAccountHasBeenDisabled": "This account has been disabled.",
+  "@authAccountHasBeenDisabled": {
+    "description": "Sign in / sign up error message: text"
+  },
+  "authTooManyAttemptsPlease": "Too many attempts. Please try again later.",
+  "@authTooManyAttemptsPlease": {
+    "description": "Sign in / sign up error message: text"
+  },
+  "authInvalidEmailPassword": "Invalid email or password.",
+  "@authInvalidEmailPassword": {
+    "description": "Sign in / sign up error message: text"
+  },
+  "authSignFailedPleaseTry": "Sign in failed. Please try again.",
+  "@authSignFailedPleaseTry": {
+    "description": "Sign in / sign up error message: text"
+  },
+  "accountStatusAccountSuspended": "Account suspended",
+  "@accountStatusAccountSuspended": {
+    "description": "Account status screen (pending / suspended / declined): text"
+  },
+  "accountStatusAccountHasBeenDisabled": "Your account has been disabled by the administrator. Please contact Aqua Drops support to reactivate it.",
+  "@accountStatusAccountHasBeenDisabled": {
+    "description": "Account status screen (pending / suspended / declined): text"
+  },
+  "accountStatusRegistrationDeclined": "Registration declined",
+  "@accountStatusRegistrationDeclined": {
+    "description": "Account status screen (pending / suspended / declined): text"
+  },
+  "accountStatusRegistrationWasNotApproved": "Your registration was not approved. Please contact Aqua Drops support for help.",
+  "@accountStatusRegistrationWasNotApproved": {
+    "description": "Account status screen (pending / suspended / declined): text"
+  },
+  "accountStatusWaitingApproval": "Waiting for approval",
+  "@accountStatusWaitingApproval": {
+    "description": "Account status screen (pending / suspended / declined): text"
+  },
+  "accountStatusPendingBody": "Thanks for registering! Your account is being reviewed. You will get access automatically as soon as it is approved - you can keep this screen open.",
+  "@accountStatusPendingBody": {
+    "description": "Account status screen (pending / suspended / declined): text"
+  },
+  "signOut": "Sign out",
+  "@signOut": {
+    "description": "Button / tooltip"
+  },
+  "loginSignedButNoProfile": "Signed in, but no profile was found for this account. Please contact your administrator.",
+  "@loginSignedButNoProfile": {
+    "description": "Login screen: text"
+  },
+  "loginNoInternetConnectionCheck": "No internet connection. Check your network and try again.",
+  "@loginNoInternetConnectionCheck": {
+    "description": "Login screen: text"
+  },
+  "loginWeCouldnTLoad": "We couldn't load your account details. Please contact your administrator.",
+  "@loginWeCouldnTLoad": {
+    "description": "Login screen: text"
+  },
+  "loginSomethingWentWrongPlease": "Something went wrong. Please try again.",
+  "@loginSomethingWentWrongPlease": {
+    "description": "Login screen: text"
+  },
+  "loginWelcomeBack": "Welcome back",
+  "@loginWelcomeBack": {
+    "description": "Login screen: text"
+  },
+  "loginSignAquaDropsAccount": "Sign in to your Aqua Drops account",
+  "@loginSignAquaDropsAccount": {
+    "description": "Login screen: text"
+  },
+  "loginEnterPassword": "Enter your password",
+  "@loginEnterPassword": {
+    "description": "Login screen: hint text in an input"
+  },
+  "loginShowPassword": "Show password",
+  "@loginShowPassword": {
+    "description": "Login screen: text"
+  },
+  "loginHidePassword": "Hide password",
+  "@loginHidePassword": {
+    "description": "Login screen: text"
+  },
+  "loginDonTHaveAccount": "Don't have an account? ",
+  "@loginDonTHaveAccount": {
+    "description": "Login screen: text"
+  },
+  "loginCreateAccount": "Create account",
+  "@loginCreateAccount": {
+    "description": "Login screen: text"
+  },
+  "loginCopyright": "© 2026 Aqua Drops",
+  "@loginCopyright": {
+    "description": "Login screen: text"
+  },
+  "registerCreateAccount": "Create your account",
+  "@registerCreateAccount": {
+    "description": "Registration screen: text"
+  },
+  "registerStartMonitoringWaterLevels": "Start monitoring your water levels today.",
+  "@registerStartMonitoringWaterLevels": {
+    "description": "Registration screen: text"
+  },
+  "registerFullName": "Full Name",
+  "@registerFullName": {
+    "description": "Registration screen: text"
+  },
+  "registerFullNameHint": "Shubham Kumar",
+  "@registerFullNameHint": {
+    "description": "Registration screen: hint text in an input"
+  },
+  "registerFullNameRequired": "Full name is required",
+  "@registerFullNameRequired": {
+    "description": "Registration screen: text"
+  },
+  "registerEmailAddress": "Email Address",
+  "@registerEmailAddress": {
+    "description": "Registration screen: text"
+  },
+  "registerEmailRequired": "Email is required",
+  "@registerEmailRequired": {
+    "description": "Registration screen: text"
+  },
+  "registerEnterValidEmailAddress": "Enter a valid email address",
+  "@registerEnterValidEmailAddress": {
+    "description": "Registration screen: text"
+  },
+  "registerPhoneNumber": "Phone Number",
+  "@registerPhoneNumber": {
+    "description": "Registration screen: text"
+  },
+  "registerPhoneNumberRequired": "Phone number is required",
+  "@registerPhoneNumberRequired": {
+    "description": "Registration screen: text"
+  },
+  "registerPassword": "Password",
+  "@registerPassword": {
+    "description": "Registration screen: text"
+  },
+  "registerMin8Characters": "Min. 8 characters",
+  "@registerMin8Characters": {
+    "description": "Registration screen: hint text in an input"
+  },
+  "registerPasswordRequired": "Password is required",
+  "@registerPasswordRequired": {
+    "description": "Registration screen: text"
+  },
+  "registerPasswordMustAtLeast": "Password must be at least 8 characters",
+  "@registerPasswordMustAtLeast": {
+    "description": "Registration screen: text"
+  },
+  "registerConfirmPassword": "Confirm Password",
+  "@registerConfirmPassword": {
+    "description": "Registration screen: text"
+  },
+  "registerReEnterPassword": "Re-enter your password",
+  "@registerReEnterPassword": {
+    "description": "Registration screen: hint text in an input"
+  },
+  "registerPleaseConfirmPassword": "Please confirm your password",
+  "@registerPleaseConfirmPassword": {
+    "description": "Registration screen: text"
+  },
+  "registerPasswordsDoNotMatch": "Passwords do not match",
+  "@registerPasswordsDoNotMatch": {
+    "description": "Registration screen: text"
+  },
+  "registerCreateAccountButton": "Create Account",
+  "@registerCreateAccountButton": {
+    "description": "Registration screen: text"
+  },
+  "registerAlreadyHaveAccount": "Already have an account? ",
+  "@registerAlreadyHaveAccount": {
+    "description": "Registration screen: text"
+  },
+  "registerSignInLink": "Sign In",
+  "@registerSignInLink": {
+    "description": "Registration screen: text"
+  },
+  "registerNewAccountsRequireAdministrator": "New accounts require administrator approval before access is granted.",
+  "@registerNewAccountsRequireAdministrator": {
+    "description": "Registration screen: text"
+  },
+  "splashPoweredBy": "Powered by ",
+  "@splashPoweredBy": {
+    "description": "Splash screen: text"
+  },
+  "signOutDialogSignOut": "Sign out?",
+  "@signOutDialogSignOut": {
+    "description": "Sign-out confirm dialog: title"
+  },
+  "signOutDialogYouWillNeedSign": "You will need to sign in again to use the app.",
+  "@signOutDialogYouWillNeedSign": {
+    "description": "Sign-out confirm dialog: dialog / snackbar text"
+  },
+  "no": "No",
+  "@no": {
+    "description": "Dialog button"
+  },
+  "yes": "Yes",
+  "@yes": {
+    "description": "Dialog button"
+  },
+  "alertsErrorAlertNotFound": "Alert not found",
+  "@alertsErrorAlertNotFound": {
+    "description": "Alerts: error message: error message"
+  },
+  "alertsErrorOnlyResolvedAlertsCan": "Only resolved alerts can be cleared",
+  "@alertsErrorOnlyResolvedAlertsCan": {
+    "description": "Alerts: error message: error message"
+  },
+  "deviceMotorLevelMustBelow": "Motor ON level must be below the motor OFF level",
+  "@deviceMotorLevelMustBelow": {
+    "description": "Settings save / motor summary: error message"
+  },
+  "deviceMotorOverloadMustBetween": "Motor overload must be between {overloadMinAmps} and {overloadMaxAmps} A",
+  "@deviceMotorOverloadMustBetween": {
+    "description": "Settings save / motor summary: error message. {overloadMinAmps}, {overloadMaxAmps} = value filled in by the app",
+    "placeholders": {
+      "overloadMinAmps": {
+        "type": "String"
+      },
+      "overloadMaxAmps": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceTankLevelPercentagesMust": "Tank level percentages must rise from 1 to 100",
+  "@deviceTankLevelPercentagesMust": {
+    "description": "Settings save / motor summary: error message"
+  },
+  "deviceNoActivity": "No activity",
+  "@deviceNoActivity": {
+    "description": "Settings save / motor summary: text"
+  },
+  "navAlerts": "Alerts",
+  "@navAlerts": {
+    "description": "Bottom navigation tab / page title"
+  },
+  "alertsActive": "{activeCount} active",
+  "@alertsActive": {
+    "description": "Alerts screen: text. {activeCount} = value filled in by the app",
+    "placeholders": {
+      "activeCount": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsNeedsAttentionHeader": "NEEDS ATTENTION · {needs}",
+  "@alertsNeedsAttentionHeader": {
+    "description": "Alerts screen: text. {needs} = value filled in by the app",
+    "placeholders": {
+      "needs": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsNeedsAttention0Header": "NEEDS ATTENTION · 0",
+  "@alertsNeedsAttention0Header": {
+    "description": "Alerts screen: text"
+  },
+  "alertsEarlierHeader": "EARLIER · {earlier}",
+  "@alertsEarlierHeader": {
+    "description": "Alerts screen: text. {earlier} = value filled in by the app",
+    "placeholders": {
+      "earlier": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsClearAll": "Clear all",
+  "@alertsClearAll": {
+    "description": "Alerts screen: text"
+  },
+  "alertsShowFewer": "Show fewer",
+  "@alertsShowFewer": {
+    "description": "Alerts screen: text"
+  },
+  "alertsShowAll": "Show all {earlier}",
+  "@alertsShowAll": {
+    "description": "Alerts screen: text. {earlier} = value filled in by the app",
+    "placeholders": {
+      "earlier": {
+        "type": "int"
+      }
+    }
+  },
+  "errorWithDetails": "Error: {error}",
+  "@errorWithDetails": {
+    "description": "Snackbar after a failed action; {error} is the technical reason (stays English)",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsClearResolvedAlerts": "Clear resolved alerts?",
+  "@alertsClearResolvedAlerts": {
+    "description": "Alerts screen: title"
+  },
+  "alertsClearConfirmBody": "{count, plural, =1{1 resolved alert will be removed from this list.} other{{count} resolved alerts will be removed from this list.}} Your alert history is kept.",
+  "@alertsClearConfirmBody": {
+    "description": "Alerts: Clear all confirm dialog text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clear": "Clear",
+  "@clear": {
+    "description": "Button: hide a resolved alert"
+  },
+  "alertsClearedCount": "{count, plural, =1{Cleared 1 alert} other{Cleared {count} alerts}}",
+  "@alertsClearedCount": {
+    "description": "Alerts: snackbar after Clear all",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsAll": "All",
+  "@alertsAll": {
+    "description": "Alerts screen: text"
+  },
+  "alertsFilterActive": "Active",
+  "@alertsFilterActive": {
+    "description": "Alerts screen: text"
+  },
+  "alertsResolved": "Resolved",
+  "@alertsResolved": {
+    "description": "Alerts screen: text"
+  },
+  "alertsNothingNeedsAttentionSystem": "Nothing needs attention. Your system is running normally.",
+  "@alertsNothingNeedsAttentionSystem": {
+    "description": "Alerts screen: text"
+  },
+  "alertsLevel": "Level: {level}%",
+  "@alertsLevel": {
+    "description": "Alerts screen: text. {level} = value filled in by the app",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsAcknowledged": "Acknowledged {acknowledgedAt}",
+  "@alertsAcknowledged": {
+    "description": "Alerts screen: text. {acknowledgedAt} = value filled in by the app",
+    "placeholders": {
+      "acknowledgedAt": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsAcknowledge": "Acknowledge",
+  "@alertsAcknowledge": {
+    "description": "Alerts screen: label"
+  },
+  "alertsResolve": "Resolve",
+  "@alertsResolve": {
+    "description": "Alerts screen: label"
+  },
+  "alertsResolvingStopsHubBeeping": "Resolving stops the hub beeping. If the problem is still there, you’ll get a new alert in 30 minutes.",
+  "@alertsResolvingStopsHubBeeping": {
+    "description": "Alerts screen: text"
+  },
+  "alertsResolvedAt": "Resolved {resolvedAt}",
+  "@alertsResolvedAt": {
+    "description": "Alerts screen: text. {resolvedAt} = value filled in by the app",
+    "placeholders": {
+      "resolvedAt": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsHubHasSwitchedIts": "The hub has switched its relay off, but the motor is still drawing current. Switch the motor off at the starter / main switch now.",
+  "@alertsHubHasSwitchedIts": {
+    "description": "Alerts screen: text"
+  },
+  "alertsCriticalLowWater": "Critical Low Water",
+  "@alertsCriticalLowWater": {
+    "description": "Alerts screen: text"
+  },
+  "alertsMotorAutoStarted": "Motor Auto-Started",
+  "@alertsMotorAutoStarted": {
+    "description": "Alerts screen: text"
+  },
+  "alertsTankFull": "Tank Full",
+  "@alertsTankFull": {
+    "description": "Alerts screen: text"
+  },
+  "alertsDryRunDetected": "Dry Run Detected",
+  "@alertsDryRunDetected": {
+    "description": "Alerts screen: text"
+  },
+  "alertsHubOffline": "Hub Offline",
+  "@alertsHubOffline": {
+    "description": "Alerts screen: text"
+  },
+  "alertsMotorOverload": "Motor Overload",
+  "@alertsMotorOverload": {
+    "description": "Alerts screen: text"
+  },
+  "alertsSwitchOffAtStarter": "Switch off at the starter",
+  "@alertsSwitchOffAtStarter": {
+    "description": "Alerts screen: text"
+  },
+  "alertsMotorFault": "Motor Fault",
+  "@alertsMotorFault": {
+    "description": "Alerts screen: text"
+  },
+  "alertsUndergroundTankEmpty": "Underground Tank Empty",
+  "@alertsUndergroundTankEmpty": {
+    "description": "Alerts screen: text"
+  },
+  "alertsPhaseLostMotorStopped": "Phase Lost - Motor Stopped",
+  "@alertsPhaseLostMotorStopped": {
+    "description": "Alerts screen: text"
+  },
+  "alertsCurrentImbalance": "Current Imbalance",
+  "@alertsCurrentImbalance": {
+    "description": "Alerts screen: text"
+  },
+  "alertsRunningCurrentRising": "Running Current Rising",
+  "@alertsRunningCurrentRising": {
+    "description": "Alerts screen: text"
+  },
+  "alertsMotorStartingTooOften": "Motor Starting Too Often",
+  "@alertsMotorStartingTooOften": {
+    "description": "Alerts screen: text"
+  },
+  "alertsAlert": "Alert",
+  "@alertsAlert": {
+    "description": "Alerts screen: text"
+  },
+  "justNow": "Just now",
+  "@justNow": {
+    "description": "Time ago, under 1 minute"
+  },
+  "minutesAgo": "{minutes}m ago",
+  "@minutesAgo": {
+    "description": "Time ago in minutes, short form (5m ago)",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{hours}h ago",
+  "@hoursAgo": {
+    "description": "Time ago in hours, short form",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "daysAgo": "{days}d ago",
+  "@daysAgo": {
+    "description": "Time ago in days, short form",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsBadgeActive": "● Active",
+  "@alertsBadgeActive": {
+    "description": "Alerts screen: text"
+  },
+  "alertsBadgeAcknowledged": "✓ Acknowledged",
+  "@alertsBadgeAcknowledged": {
+    "description": "Alerts screen: text"
+  },
+  "alertsBadgeResolved": "✓ Resolved",
+  "@alertsBadgeResolved": {
+    "description": "Alerts screen: text"
+  },
+  "alertsNoActiveAlerts": "No active alerts",
+  "@alertsNoActiveAlerts": {
+    "description": "Alerts screen: text"
+  },
+  "alertsNoAlertsYet": "No alerts yet",
+  "@alertsNoAlertsYet": {
+    "description": "Alerts screen: text"
+  },
+  "alertsSystemRunningNormally": "Your system is running normally.",
+  "@alertsSystemRunningNormally": {
+    "description": "Alerts screen: text"
+  },
+  "navHistory": "History",
+  "@navHistory": {
+    "description": "Bottom navigation tab / page title"
+  },
+  "historyMinLevel": "Min Level",
+  "@historyMinLevel": {
+    "description": "History screen: label"
+  },
+  "historyAvgLevel": "Avg Level",
+  "@historyAvgLevel": {
+    "description": "History screen: label"
+  },
+  "historyMaxLevel": "Max Level",
+  "@historyMaxLevel": {
+    "description": "History screen: label"
+  },
+  "historyReadings": "Readings",
+  "@historyReadings": {
+    "description": "History screen: label"
+  },
+  "historyMotorRuns": "Motor Runs",
+  "@historyMotorRuns": {
+    "description": "History screen: label"
+  },
+  "historyPeriod": "Period",
+  "@historyPeriod": {
+    "description": "History screen: label"
+  },
+  "historyWaterUsedPerDayHeader": "WATER USED PER DAY",
+  "@historyWaterUsedPerDayHeader": {
+    "description": "History screen: text"
+  },
+  "historyLast7Days": "Last 7 days",
+  "@historyLast7Days": {
+    "description": "History screen: text"
+  },
+  "historyLoading": "Loading…",
+  "@historyLoading": {
+    "description": "History screen: text"
+  },
+  "noReadingsYet": "No readings yet",
+  "@noReadingsYet": {
+    "description": "Empty chart / card"
+  },
+  "historyAveragePerDay": " {unit} average per day",
+  "@historyAveragePerDay": {
+    "description": "History screen: text. {unit} = value filled in by the app",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "historyToday": "Today",
+  "@historyToday": {
+    "description": "History screen: text"
+  },
+  "historyLogicBasedConsumptionEstimate": "Logic-based consumption estimate from the tank level sensors. Accurate to about one level step; today is partial until midnight.",
+  "@historyLogicBasedConsumptionEstimate": {
+    "description": "History screen: text"
+  },
+  "historyWaterLevelTrendHeader": "WATER LEVEL TREND",
+  "@historyWaterLevelTrendHeader": {
+    "description": "History screen: text"
+  },
+  "historyMotorActivityByHourHeader": "MOTOR ACTIVITY BY HOUR",
+  "@historyMotorActivityByHourHeader": {
+    "description": "History screen: text"
+  },
+  "historyReadingsWithMotorRunning": "% of readings with motor running",
+  "@historyReadingsWithMotorRunning": {
+    "description": "History screen: text"
+  },
+  "historyRecentReadingsHeader": "RECENT READINGS",
+  "@historyRecentReadingsHeader": {
+    "description": "History screen: text"
+  },
+  "historyRecordsCount": "{count, plural, =1{1 record} other{{count} records}}",
+  "@historyRecordsCount": {
+    "description": "History > Recent readings: count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyTime": "Time",
+  "@historyTime": {
+    "description": "History screen: text"
+  },
+  "historyLevel": "Level",
+  "@historyLevel": {
+    "description": "History screen: text"
+  },
+  "historyMotor": "Motor",
+  "@historyMotor": {
+    "description": "History screen: text"
+  },
+  "historyCt": "CT (A)",
+  "@historyCt": {
+    "description": "History screen: text"
+  },
+  "historyMoreReadings": "{count, plural, =1{+1 more reading} other{+{count} more readings}}",
+  "@historyMoreReadings": {
+    "description": "History > Recent readings: rows not shown",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyRun": "Run",
+  "@historyRun": {
+    "description": "History screen: text"
+  },
+  "historyStart": "Start",
+  "@historyStart": {
+    "description": "History screen: text"
+  },
+  "historyStop": "Stop",
+  "@historyStop": {
+    "description": "History screen: text"
+  },
+  "historyCool": "Cool",
+  "@historyCool": {
+    "description": "History screen: text"
+  },
+  "historyFault": "Fault",
+  "@historyFault": {
+    "description": "History screen: text"
+  },
+  "historyIdle": "Idle",
+  "@historyIdle": {
+    "description": "History screen: text"
+  },
+  "historyNoHistoryYet": "No history yet",
+  "@historyNoHistoryYet": {
+    "description": "History screen: text"
+  },
+  "historyReadingsLastWillAppear": "Readings for the last {label} will appear here once your hub starts logging.",
+  "@historyReadingsLastWillAppear": {
+    "description": "History screen: text. {label} = value filled in by the app",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "historyMotorRunsHeader": "MOTOR RUNS",
+  "@historyMotorRunsHeader": {
+    "description": "History screen: text"
+  },
+  "historyFailedToLoad": "Failed to load: {error}",
+  "@historyFailedToLoad": {
+    "description": "History screen: text. {e} = value filled in by the app",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "historyNoMotorRunRecords": "No motor run records yet",
+  "@historyNoMotorRunRecords": {
+    "description": "History screen: text"
+  },
+  "modeAuto": "Auto",
+  "@modeAuto": {
+    "description": "Operating mode name"
+  },
+  "historyButton": "Button",
+  "@historyButton": {
+    "description": "History screen: text"
+  },
+  "modeManual": "Manual",
+  "@modeManual": {
+    "description": "Operating mode name"
+  },
+  "historyRunAmps": "avg {avg} A{peak}",
+  "@historyRunAmps": {
+    "description": "History > Motor runs row: average current; {peak} is empty or the peak text",
+    "placeholders": {
+      "avg": {
+        "type": "String"
+      },
+      "peak": {
+        "type": "String"
+      }
+    }
+  },
+  "historyRunPeak": " · peak {peak} A",
+  "@historyRunPeak": {
+    "description": "History > Motor runs row: peak current (starts with a space and a dot)",
+    "placeholders": {
+      "peak": {
+        "type": "String"
+      }
+    }
+  },
+  "historyTodayAt": "Today {time}",
+  "@historyTodayAt": {
+    "description": "History: time label for today",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "historyYesterdayAt": "Yesterday {time}",
+  "@historyYesterdayAt": {
+    "description": "History: time label for yesterday",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "addHubButton": "Add Hub",
+  "@addHubButton": {
+    "description": "Button to add a new hub"
+  },
+  "hubListOwner": "Owner",
+  "@hubListOwner": {
+    "description": "My Devices list (owner home): text"
+  },
+  "hubListNoDevicesYet": "No devices yet",
+  "@hubListNoDevicesYet": {
+    "description": "My Devices list (owner home): text"
+  },
+  "hubListIfHubAlreadyPowered": "If your hub is already powered on and connected to Wi-Fi, tap Search to find and claim it.",
+  "@hubListIfHubAlreadyPowered": {
+    "description": "My Devices list (owner home): text"
+  },
+  "hubListSearchHub": "Search for Hub",
+  "@hubListSearchHub": {
+    "description": "My Devices list (owner home): label"
+  },
+  "hubListMyDevices": "My Devices",
+  "@hubListMyDevices": {
+    "description": "My Devices list (owner home): title"
+  },
+  "hubListTanksHubsAtGlance": "Your tanks and hubs at a glance",
+  "@hubListTanksHubsAtGlance": {
+    "description": "My Devices list (owner home): title"
+  },
+  "hubListDevicesAssigned": "{count, plural, =1{1 device assigned} other{{count} devices assigned}}",
+  "@hubListDevicesAssigned": {
+    "description": "My Devices list: count line",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hubListTapDeviceMonitorControl": "Tap a device to monitor and control it",
+  "@hubListTapDeviceMonitorControl": {
+    "description": "My Devices list (owner home): text"
+  },
+  "hubListOpenDashboard": "Open dashboard",
+  "@hubListOpenDashboard": {
+    "description": "My Devices list (owner home): text"
+  },
+  "hubListIdle": "Idle",
+  "@hubListIdle": {
+    "description": "My Devices list (owner home): text"
+  },
+  "hubListStarting": "Starting",
+  "@hubListStarting": {
+    "description": "My Devices list (owner home): text"
+  },
+  "hubListRunning": "Running",
+  "@hubListRunning": {
+    "description": "My Devices list (owner home): text"
+  },
+  "hubListStopping": "Stopping",
+  "@hubListStopping": {
+    "description": "My Devices list (owner home): text"
+  },
+  "hubListCooldown": "Cooldown",
+  "@hubListCooldown": {
+    "description": "My Devices list (owner home): text"
+  },
+  "hubListFault": "Fault ⚠",
+  "@hubListFault": {
+    "description": "My Devices list (owner home): text"
+  },
+  "unknown": "Unknown",
+  "@unknown": {
+    "description": "Status word when nothing is known yet"
+  },
+  "online": "Online",
+  "@online": {
+    "description": "Hub / node status word"
+  },
+  "offline": "Offline",
+  "@offline": {
+    "description": "Hub / node status word"
+  },
+  "hubListWaitingFirstReading": "Waiting for first reading",
+  "@hubListWaitingFirstReading": {
+    "description": "My Devices list (owner home): text"
+  },
+  "addHubCodeLengthError": "The device code has 6 characters.",
+  "@addHubCodeLengthError": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubNoHubFoundWith": "No hub found with code {code}. Check the code and make sure the hub is connected to Wi-Fi.",
+  "@addHubNoHubFoundWith": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): error message. {code} = value filled in by the app",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "addHubHubHasNotFinished": "This hub has not finished registering. Wait a minute and try again.",
+  "@addHubHubHasNotFinished": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): error message"
+  },
+  "addHubHubAlreadyAddedAccount": "This hub is already added to an account.",
+  "@addHubHubAlreadyAddedAccount": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): error message"
+  },
+  "addHubEnterDeviceCodeShown": "Enter the device code shown during hub setup",
+  "@addHubEnterDeviceCodeShown": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubDeviceCode": "Device code",
+  "@addHubDeviceCode": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubFind": "Find",
+  "@addHubFind": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubCodeHelp": "6 characters, no 0, 1, I, L or O. Shown on the hub's setup page.",
+  "@addHubCodeHelp": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubLookingUpDeviceCode": "Looking up the device code…",
+  "@addHubLookingUpDeviceCode": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "tryAgain": "Try again",
+  "@tryAgain": {
+    "description": "Button"
+  },
+  "addHubEnterDeviceCodeAbove": "Enter the device code above and tap Find.",
+  "@addHubEnterDeviceCodeAbove": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubNoHubFound": "No hub found",
+  "@addHubNoHubFound": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubCheckDeviceCodeMake": "Check the device code, and make sure the hub is powered on and connected to Wi-Fi.",
+  "@addHubCheckDeviceCodeMake": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubRegisteredRecently": "Registered recently",
+  "@addHubRegisteredRecently": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubRegisteredJustNow": "Registered just now",
+  "@addHubRegisteredJustNow": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubRegisteredMinutesAgo": "Registered {inMinutes}m ago",
+  "@addHubRegisteredMinutesAgo": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text. {inMinutes} = value filled in by the app",
+    "placeholders": {
+      "inMinutes": {
+        "type": "int"
+      }
+    }
+  },
+  "addHubRegisteredHoursAgo": "Registered {inHours}h ago",
+  "@addHubRegisteredHoursAgo": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text. {inHours} = value filled in by the app",
+    "placeholders": {
+      "inHours": {
+        "type": "int"
+      }
+    }
+  },
+  "addHubRegisteredDaysAgo": "Registered {inDays}d ago",
+  "@addHubRegisteredDaysAgo": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text. {inDays} = value filled in by the app",
+    "placeholders": {
+      "inDays": {
+        "type": "int"
+      }
+    }
+  },
+  "addHubAquaDropsHub": "Aqua Drops Hub",
+  "@addHubAquaDropsHub": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubReady": "Ready",
+  "@addHubReady": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "defaultHubName": "My Tank",
+  "@defaultHubName": {
+    "description": "Name used when a hub has no name"
+  },
+  "addHubNotSigned": "Not signed in.",
+  "@addHubNotSigned": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubDeviceNoLongerExists": "Device no longer exists.",
+  "@addHubDeviceNoLongerExists": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): error message"
+  },
+  "addHubHubWasJustClaimed": "This hub was just claimed by another user. Please search again.",
+  "@addHubHubWasJustClaimed": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubClaimHub": "Claim this hub",
+  "@addHubClaimHub": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): title"
+  },
+  "addHubDeviceName": "Device Name",
+  "@addHubDeviceName": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubEGRooftopTank": "e.g. Rooftop Tank",
+  "@addHubEGRooftopTank": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): hint text in an input"
+  },
+  "addHubDeviceNameRequired": "Device name is required",
+  "@addHubDeviceNameRequired": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubLocationOptional": "Location (optional)",
+  "@addHubLocationOptional": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubEGBuilding3rd": "e.g. Building A, 3rd Floor",
+  "@addHubEGBuilding3rd": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): hint text in an input"
+  },
+  "addHubClaimButton": "Claim Hub",
+  "@addHubClaimButton": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubPhoneConnectThatHotspot": "On your phone, connect to that hotspot (password Aquadrops@123). The setup page opens by itself (or open http://192.168.4.1 in your browser).",
+  "@addHubPhoneConnectThatHotspot": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubPickHomeWiFi": "Pick your home Wi-Fi, enter its password and tap Save.",
+  "@addHubPickHomeWiFi": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubNote6CharacterDevice": "Note the 6-character device code shown on the setup page.",
+  "@addHubNote6CharacterDevice": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubReconnectPhoneHomeWi": "Reconnect your phone to your home Wi-Fi or mobile data, wait about a minute, then enter the device code here and tap Find.",
+  "@addHubReconnectPhoneHomeWi": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubIfHotspotComesBack": "If the hotspot comes back, the password was wrong — connect to it again and re-enter it. Hold the hub's BOOT button for 10 seconds to start Wi-Fi setup over.",
+  "@addHubIfHotspotComesBack": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
+  },
+  "addHubSetUpNewHub": "Set up a new hub",
+  "@addHubSetUpNewHub": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): title"
+  },
+  "addHubNewHubConnectWi": "New hub? Connect it to Wi-Fi first",
+  "@addHubNewHubConnectWi": {
+    "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): title"
+  },
+  "homeOpenWell": "Open Well",
+  "@homeOpenWell": {
+    "description": "Home screen: text"
+  },
+  "homeUgTank": "UG Tank",
+  "@homeUgTank": {
+    "description": "Home screen: text"
+  },
+  "homeBorewell": "Borewell",
+  "@homeBorewell": {
+    "description": "Home screen: text"
+  },
+  "homeRiver": "River",
+  "@homeRiver": {
+    "description": "Home screen: text"
+  },
+  "homeMunicipal": "Municipal",
+  "@homeMunicipal": {
+    "description": "Home screen: text"
+  },
+  "homeOverheadTank": "Overhead Tank",
+  "@homeOverheadTank": {
+    "description": "Home screen: text"
+  },
+  "homeRainwater": "Rainwater",
+  "@homeRainwater": {
+    "description": "Home screen: text"
+  },
+  "homeCustom": "Custom",
+  "@homeCustom": {
+    "description": "Home screen: text"
+  },
+  "homeNoDeviceAssigned": "No device assigned",
+  "@homeNoDeviceAssigned": {
+    "description": "Home screen: text"
+  },
+  "homeContactAdministrator": "Contact your administrator.",
+  "@homeContactAdministrator": {
+    "description": "Home screen: text"
+  },
+  "homeWaitingFirstReading": "Waiting for first reading…",
+  "@homeWaitingFirstReading": {
+    "description": "Home screen: text"
+  },
+  "homeHubWillConnectOnce": "Hub will connect once powered on.",
+  "@homeHubWillConnectOnce": {
+    "description": "Home screen: text"
+  },
+  "homeHub": "Hub",
+  "@homeHub": {
+    "description": "Home screen: label"
+  },
+  "homeNodeSignal": "Node signal: {nodeSignal}",
+  "@homeNodeSignal": {
+    "description": "Home screen: text. {nodeSignal} = value filled in by the app",
+    "placeholders": {
+      "nodeSignal": {
+        "type": "String"
+      }
+    }
+  },
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Bottom navigation tab"
+  },
+  "navSettings": "Settings",
+  "@navSettings": {
+    "description": "Bottom navigation tab / page title"
+  },
+  "homeWaterSystemHeader": "WATER SYSTEM",
+  "@homeWaterSystemHeader": {
+    "description": "Home screen: text"
+  },
+  "homeLastKnownLevelHub": "Last known level · hub offline",
+  "@homeLastKnownLevelHub": {
+    "description": "Home screen: text"
+  },
+  "homeSubmersiblePumpHeader": "SUBMERSIBLE PUMP",
+  "@homeSubmersiblePumpHeader": {
+    "description": "Home screen: text"
+  },
+  "homeMotorPumpHeader": "MOTOR / PUMP",
+  "@homeMotorPumpHeader": {
+    "description": "Home screen: text"
+  },
+  "homeRunning": "Running",
+  "@homeRunning": {
+    "description": "Home screen: text"
+  },
+  "homeWaterSource": "Water Source",
+  "@homeWaterSource": {
+    "description": "Home screen: text"
+  },
+  "homeLevelMonitoringOff": "Level monitoring off",
+  "@homeLevelMonitoringOff": {
+    "description": "Home screen: text"
+  },
+  "homeMyHub": "My Hub",
+  "@homeMyHub": {
+    "description": "Home screen: text"
+  },
+  "homeIdle": "Idle",
+  "@homeIdle": {
+    "description": "Home screen: text"
+  },
+  "homeStarting": "Starting…",
+  "@homeStarting": {
+    "description": "Home screen: text"
+  },
+  "homeStopping": "Stopping…",
+  "@homeStopping": {
+    "description": "Home screen: text"
+  },
+  "homeCooldown": "Cooldown",
+  "@homeCooldown": {
+    "description": "Home screen: text"
+  },
+  "homeFault": "Fault",
+  "@homeFault": {
+    "description": "Home screen: text"
+  },
+  "homeStandby": "Standby",
+  "@homeStandby": {
+    "description": "Home screen: text"
+  },
+  "homeNoNode": "No node",
+  "@homeNoNode": {
+    "description": "Home screen: label"
+  },
+  "homeFloatFault": "Float fault",
+  "@homeFloatFault": {
+    "description": "Home screen: label"
+  },
+  "homeOverheadTankHeader": "OVERHEAD TANK",
+  "@homeOverheadTankHeader": {
+    "description": "Home screen: title"
+  },
+  "homeUgTankHeader": "UG TANK",
+  "@homeUgTankHeader": {
+    "description": "Home screen: title"
+  },
+  "homeFloatsState": "{state, select, ok{Floats OK} wrong{Floats wrong} other{Floats: no data}}",
+  "@homeFloatsState": {
+    "description": "Home tank info block: float switch check result",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "homeMotorStart": "Motor Start",
+  "@homeMotorStart": {
+    "description": "Home screen: text"
+  },
+  "homeMotorStop": "Motor Stop",
+  "@homeMotorStop": {
+    "description": "Home screen: text"
+  },
+  "homeReturnAuto": "Return to Auto",
+  "@homeReturnAuto": {
+    "description": "Home screen: text"
+  },
+  "homeClearFault": "Clear Fault",
+  "@homeClearFault": {
+    "description": "Home screen: text"
+  },
+  "homeCoolingDown": "cooling down",
+  "@homeCoolingDown": {
+    "description": "Home screen: text"
+  },
+  "homeMotorFault": "motor fault",
+  "@homeMotorFault": {
+    "description": "Home screen: text"
+  },
+  "homeMotorStopping": "motor is stopping",
+  "@homeMotorStopping": {
+    "description": "Home screen: text"
+  },
+  "homeCmdSending": "{command} — Sending…",
+  "@homeCmdSending": {
+    "description": "Home: command progress chip",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCommandFailedSend": "Command failed to send",
+  "@homeCommandFailedSend": {
+    "description": "Home screen: label"
+  },
+  "homeCmdPending": "{command} — Pending…",
+  "@homeCmdPending": {
+    "description": "Home: command waiting for the hub",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCmdDone": "{command} — Done",
+  "@homeCmdDone": {
+    "description": "Home: command finished",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCmdFailed": "{command} — Failed{reason}",
+  "@homeCmdFailed": {
+    "description": "Home: command failed; {reason} is empty or \": <hub reason in English>\"",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCmdExpired": "{command} — Expired (hub offline?)",
+  "@homeCmdExpired": {
+    "description": "Home: command expired",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "homeMotorWaterTodayHeader": "WATER TODAY",
+  "@homeMotorWaterTodayHeader": {
+    "description": "Home > motor card / water today: text"
+  },
+  "homeMotorLast24H": "Last 24 h",
+  "@homeMotorLast24H": {
+    "description": "Home > motor card / water today: text"
+  },
+  "homeMotorFilled": "Filled",
+  "@homeMotorFilled": {
+    "description": "Home > motor card / water today: text"
+  },
+  "homeMotorUsed": "Used",
+  "@homeMotorUsed": {
+    "description": "Home > motor card / water today: text"
+  },
+  "homeMotorLevelRange": "Level range",
+  "@homeMotorLevelRange": {
+    "description": "Home > motor card / water today: text"
+  },
+  "homeMotorWaterEstimate": "Logic-based consumption estimate from the tank level sensors · tank size {cap} L",
+  "@homeMotorWaterEstimate": {
+    "description": "Home > motor card / water today: text. {cap} = value filled in by the app",
+    "placeholders": {
+      "cap": {
+        "type": "String"
+      }
+    }
+  },
+  "homeMotorWaterEstimateNoSize": "Logic-based consumption estimate from the tank level sensors · set the tank size in Settings for litres",
+  "@homeMotorWaterEstimateNoSize": {
+    "description": "Home > motor card / water today: text"
+  },
+  "homeMotorMotorResting": "Motor is resting",
+  "@homeMotorMotorResting": {
+    "description": "Home > motor card / water today: title"
+  },
+  "homeMotorAfterEveryRunMotor": "After every run the motor takes a short rest. This protects it from overheating and from starting again and again.",
+  "@homeMotorAfterEveryRunMotor": {
+    "description": "Home > motor card / water today: help note"
+  },
+  "homeMotorMotorStarting": "Motor is starting",
+  "@homeMotorMotorStarting": {
+    "description": "Home > motor card / water today: title"
+  },
+  "homeMotorWaitingMotorDrawCurrent": "Waiting for the motor to draw current. This takes a few seconds.",
+  "@homeMotorWaitingMotorDrawCurrent": {
+    "description": "Home > motor card / water today: help note"
+  },
+  "homeMotorMotorStopping": "Motor is stopping",
+  "@homeMotorMotorStopping": {
+    "description": "Home > motor card / water today: title"
+  },
+  "homeMotorWillRestShortTime": "It will rest for a short time before it can start again.",
+  "@homeMotorWillRestShortTime": {
+    "description": "Home > motor card / water today: help note"
+  },
+  "homeMotorMotorFault": "Motor fault",
+  "@homeMotorMotorFault": {
+    "description": "Home > motor card / water today: title"
+  },
+  "homeMotorHubStoppedMotorKeep": "The hub stopped the motor to keep it safe. Check the motor and wiring, then clear the fault.",
+  "@homeMotorHubStoppedMotorKeep": {
+    "description": "Home > motor card / water today: text"
+  },
+  "homeMotorClearFault": "Clear Fault",
+  "@homeMotorClearFault": {
+    "description": "Home > motor card / water today: label"
+  },
+  "homeMotorReadyStartAgainShortly": "Ready to start again shortly",
+  "@homeMotorReadyStartAgainShortly": {
+    "description": "Home > motor card / water today: text"
+  },
+  "homeMotorReadyIn": "Ready to start in {time}",
+  "@homeMotorReadyIn": {
+    "description": "Home > motor resting: countdown, {time} like 3:05",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homeMotorScanningTankNodes": "Scanning for tank nodes…",
+  "@homeMotorScanningTankNodes": {
+    "description": "Home > motor card / water today: toast message"
+  },
+  "homeMotorScanFailed": "Scan failed{reason}",
+  "@homeMotorScanFailed": {
+    "description": "Toast: node scan failed; {reason} is empty or \": <hub reason in English>\"",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "homeMotorNodePaired": "Node paired",
+  "@homeMotorNodePaired": {
+    "description": "Home > motor card / water today: toast message"
+  },
+  "homeMotorPairingFailed": "Pairing failed{reason}",
+  "@homeMotorPairingFailed": {
+    "description": "Toast: node pairing failed; {reason} is empty or \": <hub reason in English>\"",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "hubDidNotAnswer": "The hub did not answer. Is it online?",
+  "@hubDidNotAnswer": {
+    "description": "Error when a command got no answer"
+  },
+  "couldNotSend": "Could not send: {error}",
+  "@couldNotSend": {
+    "description": "Snackbar when a command could not be sent; {error} is technical (stays English)",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "nodeTankNodeHeader": "TANK NODE",
+  "@nodeTankNodeHeader": {
+    "description": "Settings > Tank Node (scan, pair, signal): text"
+  },
+  "nodeTankNodePaired": "Tank node paired",
+  "@nodeTankNodePaired": {
+    "description": "Settings > Tank Node (scan, pair, signal): text"
+  },
+  "nodeNoTankNodePaired": "No tank node paired yet",
+  "@nodeNoTankNodePaired": {
+    "description": "Settings > Tank Node (scan, pair, signal): text"
+  },
+  "nodeNodeStatusUnknown": "Node status unknown",
+  "@nodeNodeStatusUnknown": {
+    "description": "Settings > Tank Node (scan, pair, signal): text"
+  },
+  "nodeScanNewNode": "Scan for a new node",
+  "@nodeScanNewNode": {
+    "description": "Settings > Tank Node (scan, pair, signal): label"
+  },
+  "nodeScanNodes": "Scan for nodes",
+  "@nodeScanNodes": {
+    "description": "Settings > Tank Node (scan, pair, signal): label"
+  },
+  "nodeHubMustOnlineScan": "The hub must be online to scan.",
+  "@nodeHubMustOnlineScan": {
+    "description": "Settings > Tank Node (scan, pair, signal): text"
+  },
+  "nodeScanningAbout30S": "Scanning (about 30 s). Power on the tank node now.",
+  "@nodeScanningAbout30S": {
+    "description": "Settings > Tank Node (scan, pair, signal): text"
+  },
+  "nodeNodesFound": "Nodes found",
+  "@nodeNodesFound": {
+    "description": "Settings > Tank Node (scan, pair, signal): text"
+  },
+  "nodeReplaceTankNode": "Replace tank node?",
+  "@nodeReplaceTankNode": {
+    "description": "Settings > Tank Node (scan, pair, signal): title"
+  },
+  "nodeReplaceConfirmBody": "Replace node {oldId} with {newId}? The old node will stop reporting.",
+  "@nodeReplaceConfirmBody": {
+    "description": "Settings > Tank Node: replace confirm dialog. {oldId} is a node id like 327BAC61 or the words \"currently paired\"",
+    "placeholders": {
+      "oldId": {
+        "type": "String"
+      },
+      "newId": {
+        "type": "String"
+      }
+    }
+  },
+  "nodeCurrentlyPaired": "currently paired",
+  "@nodeCurrentlyPaired": {
+    "description": "Used inside the replace-node dialog when the old node id is unknown"
+  },
+  "nodeReplace": "Replace",
+  "@nodeReplace": {
+    "description": "Settings > Tank Node (scan, pair, signal): text"
+  },
+  "nodeIdLabel": "Node {nodeId}",
+  "@nodeIdLabel": {
+    "description": "Settings > Tank Node (scan, pair, signal): text. {id} = value filled in by the app",
+    "placeholders": {
+      "nodeId": {
+        "type": "String"
+      }
+    }
+  },
+  "nodeSignalUnknown": "Signal unknown",
+  "@nodeSignalUnknown": {
+    "description": "Settings > Tank Node (scan, pair, signal): text"
+  },
+  "nodeSignalDbm": "Signal {rssi} dBm",
+  "@nodeSignalDbm": {
+    "description": "Settings > Tank Node (scan, pair, signal): text. {rssi} = value filled in by the app",
+    "placeholders": {
+      "rssi": {
+        "type": "String"
+      }
+    }
+  },
+  "nodePair": "Pair",
+  "@nodePair": {
+    "description": "Settings > Tank Node (scan, pair, signal): text"
+  },
+  "nodeGood": "Good",
+  "@nodeGood": {
+    "description": "Settings > Tank Node (scan, pair, signal): text"
+  },
+  "nodeWeak": "Weak",
+  "@nodeWeak": {
+    "description": "Settings > Tank Node (scan, pair, signal): text"
+  },
+  "nodeNoSignal": "No signal",
+  "@nodeNoSignal": {
+    "description": "Settings > Tank Node (scan, pair, signal): text"
+  },
+  "nodeSnr": "SNR {snr} dB",
+  "@nodeSnr": {
+    "description": "Node signal: signal-to-noise ratio (keep SNR and dB)",
+    "placeholders": {
+      "snr": {
+        "type": "String"
+      }
+    }
+  },
+  "nodeTankNodeSignalHeader": "TANK NODE SIGNAL",
+  "@nodeTankNodeSignalHeader": {
+    "description": "Settings > Tank Node (scan, pair, signal): text"
+  },
+  "homeMotorMotorIdle": "Motor idle",
+  "@homeMotorMotorIdle": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorStarting": "Starting…",
+  "@homeMotorStarting": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorMotorRunning": "Motor running",
+  "@homeMotorMotorRunning": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorStoppingShort": "Stopping…",
+  "@homeMotorStoppingShort": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorRestingState": "Motor resting",
+  "@homeMotorRestingState": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorMotorControlOffSettings": "Motor control is off in Settings",
+  "@homeMotorMotorControlOffSettings": {
+    "description": "Home > motor card: text"
+  },
+  "hubIsOffline": "Hub is offline",
+  "@hubIsOffline": {
+    "description": "Reason a button is disabled"
+  },
+  "homeMotorAutoModeLevelBased": "Auto mode — level-based control",
+  "@homeMotorAutoModeLevelBased": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorStoppingPleaseWait": "Stopping — please wait",
+  "@homeMotorStoppingPleaseWait": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorRestingReadyStartSoon": "Resting — ready to start soon",
+  "@homeMotorRestingReadyStartSoon": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorFaultSeeMessageBelow": "Fault — see the message below",
+  "@homeMotorFaultSeeMessageBelow": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorWaitingCurrentSensor": "Waiting for the current sensor",
+  "@homeMotorWaitingCurrentSensor": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorHighCurrentMotorOverloaded": "High current — motor is overloaded",
+  "@homeMotorHighCurrentMotorOverloaded": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorMotorRunningNormally": "Motor is running normally",
+  "@homeMotorMotorRunningNormally": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorRunningFor": "Running normally · {duration}",
+  "@homeMotorRunningFor": {
+    "description": "Home > motor card: running time",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "homeMotorMotorOffNoCurrent": "Motor is off — no current",
+  "@homeMotorMotorOffNoCurrent": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorLowCurrent": "Low current",
+  "@homeMotorLowCurrent": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorCurrent3PhaseHeader": "CURRENT · 3 PHASE",
+  "@homeMotorCurrent3PhaseHeader": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorMotorCurrentHeader": "MOTOR CURRENT",
+  "@homeMotorMotorCurrentHeader": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorSafeLimitBelow": "  ·  Safe limit below {ctOverloadThresholdAmps} A",
+  "@homeMotorSafeLimitBelow": {
+    "description": "Home > motor card: text. {ctOverloadThresholdAmps} = value filled in by the app",
+    "placeholders": {
+      "ctOverloadThresholdAmps": {
+        "type": "String"
+      }
+    }
+  },
+  "homeMotorStopMotor": "Stop the motor?",
+  "@homeMotorStopMotor": {
+    "description": "Home > motor card: title"
+  },
+  "homeMotorStartMotor": "Start the motor?",
+  "@homeMotorStartMotor": {
+    "description": "Home > motor card: title"
+  },
+  "homeMotorMotorWillSwitchedOff": "The motor will be switched off now.",
+  "@homeMotorMotorWillSwitchedOff": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorMakeSureSourceHas": "Make sure the source has water. The motor will be switched on now.",
+  "@homeMotorMakeSureSourceHas": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorMotorLast24HHeader": "MOTOR · LAST 24 H",
+  "@homeMotorMotorLast24HHeader": {
+    "description": "Home > motor card: label"
+  },
+  "homeMotorLoading": "Loading…",
+  "@homeMotorLoading": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorRunsCount": "{count, plural, =1{1 run} other{{count} runs}}",
+  "@homeMotorRunsCount": {
+    "description": "Home > Motor last 24 h tile: number of motor runs",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeMotorPeakCurrentHeader": "PEAK CURRENT",
+  "@homeMotorPeakCurrentHeader": {
+    "description": "Home > motor card: label"
+  },
+  "homeMotorLimit": "Limit {ctOverloadThresholdAmps} A",
+  "@homeMotorLimit": {
+    "description": "Home > motor card: text. {ctOverloadThresholdAmps} = value filled in by the app",
+    "placeholders": {
+      "ctOverloadThresholdAmps": {
+        "type": "String"
+      }
+    }
+  },
+  "homeMotorAuto": "⚡ Auto",
+  "@homeMotorAuto": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorManual": "✋ Manual",
+  "@homeMotorManual": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorDataMayOutdated": "Data may be outdated",
+  "@homeMotorDataMayOutdated": {
+    "description": "Home > motor card: text"
+  },
+  "homeMotorDeviceOfflineShowingLast": "Device offline — showing last reading",
+  "@homeMotorDeviceOfflineShowingLast": {
+    "description": "Home > motor card: text"
+  },
+  "settingsAppearanceThemeLightDark": "appearance theme light dark mode system display colour color night",
+  "@settingsAppearanceThemeLightDark": {
+    "description": "Settings search: space-separated words that find this settings page. Translate the words, and keep the English ones too so English search still works"
+  },
+  "settingsWaterSourceTypeBorewell": "water source type borewell well municipal supply tanker custom name",
+  "@settingsWaterSourceTypeBorewell": {
+    "description": "Settings search: space-separated words that find this settings page. Translate the words, and keep the English ones too so English search still works"
+  },
+  "settingsOverheadTankOhtTop": "overhead tank oht top tank size volume capacity litres liters float floats level levels percent threshold motor start stop minimum maximum",
+  "@settingsOverheadTankOhtTop": {
+    "description": "Settings search: space-separated words that find this settings page. Translate the words, and keep the English ones too so English search still works"
+  },
+  "settingsUndergroundTankUgSump": "underground tank ug sump size volume capacity litres liters float floats top middle bottom level monitoring",
+  "@settingsUndergroundTankUgSump": {
+    "description": "Settings search: space-separated words that find this settings page. Translate the words, and keep the English ones too so English search still works"
+  },
+  "settingsOperatingModeAutoAutomatic": "operating mode auto automatic manual status only local control",
+  "@settingsOperatingModeAutoAutomatic": {
+    "description": "Settings search: space-separated words that find this settings page. Translate the words, and keep the English ones too so English search still works"
+  },
+  "settingsMotorSettingsProtectionControl": "motor settings protection control enabled lock cooldown rest max run time level not rising no rise inlet no water check wait grace start motor type phase single three pump",
+  "@settingsMotorSettingsProtectionControl": {
+    "description": "Settings search: space-separated words that find this settings page. Translate the words, and keep the English ones too so English search still works"
+  },
+  "settingsTankNodeScanPair": "tank node scan pair paired sensor link check signal radio noise strength rssi snr quality replace offline",
+  "@settingsTankNodeScanPair": {
+    "description": "Settings search: space-separated words that find this settings page. Translate the words, and keep the English ones too so English search still works"
+  },
+  "settingsHubFirmwareUpdateUpgrade": "hub firmware update upgrade ota version install",
+  "@settingsHubFirmwareUpdateUpgrade": {
+    "description": "Settings search: space-separated words that find this settings page. Translate the words, and keep the English ones too so English search still works"
+  },
+  "settingsAlertAlertsRulesNotification": "alert alerts rules notification notifications phone push test low level overload current amps offline tank node beep buzzer sound siren",
+  "@settingsAlertAlertsRulesNotification": {
+    "description": "Settings search: space-separated words that find this settings page. Translate the words, and keep the English ones too so English search still works"
+  },
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "Settings: text"
+  },
+  "settingsWaterSource": "Water Source",
+  "@settingsWaterSource": {
+    "description": "Settings: text"
+  },
+  "settingsOverheadTank": "Overhead Tank",
+  "@settingsOverheadTank": {
+    "description": "Settings: text"
+  },
+  "settingsUndergroundTank": "Underground Tank",
+  "@settingsUndergroundTank": {
+    "description": "Settings: text"
+  },
+  "settingsOperatingMode": "Operating Mode",
+  "@settingsOperatingMode": {
+    "description": "Settings: text"
+  },
+  "settingsMotorSettings": "Motor Settings",
+  "@settingsMotorSettings": {
+    "description": "Settings: text"
+  },
+  "settingsTankNode": "Tank Node",
+  "@settingsTankNode": {
+    "description": "Settings: text"
+  },
+  "settingsHubFirmware": "Hub Firmware",
+  "@settingsHubFirmware": {
+    "description": "Settings: text"
+  },
+  "settingsAlertRules": "Alert Rules",
+  "@settingsAlertRules": {
+    "description": "Settings: text"
+  },
+  "settingsUnsavedChanges": "Unsaved changes",
+  "@settingsUnsavedChanges": {
+    "description": "Settings: title"
+  },
+  "settingsSomeSettingsWereChanged": "Some settings were changed but not saved. What would you like to do?",
+  "@settingsSomeSettingsWereChanged": {
+    "description": "Settings: dialog / snackbar text"
+  },
+  "settingsStay": "Stay",
+  "@settingsStay": {
+    "description": "Settings: text"
+  },
+  "discard": "Discard",
+  "@discard": {
+    "description": "Button: throw away unsaved settings"
+  },
+  "settingsSaveAll": "Save all",
+  "@settingsSaveAll": {
+    "description": "Settings: text"
+  },
+  "settingsOverheadTankCapacityMust": "Overhead tank capacity must be greater than 0",
+  "@settingsOverheadTankCapacityMust": {
+    "description": "Settings: validation warning"
+  },
+  "settingsEnterCustomSourceName": "Enter a custom source name",
+  "@settingsEnterCustomSourceName": {
+    "description": "Settings: validation warning"
+  },
+  "settingsUgLevelsBottomMiddle": "UG levels: bottom < middle < 100 (e.g. 20 / 50 / 100)",
+  "@settingsUgLevelsBottomMiddle": {
+    "description": "Settings: validation warning"
+  },
+  "settingsMotorOverloadMustBetween": "Motor overload must be between {overloadMinAmps} and {overloadMaxAmps} A",
+  "@settingsMotorOverloadMustBetween": {
+    "description": "Settings: validation warning. {overloadMinAmps}, {overloadMaxAmps} = value filled in by the app",
+    "placeholders": {
+      "overloadMinAmps": {
+        "type": "String"
+      },
+      "overloadMaxAmps": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsMotorLevelMustBelow": "Motor ON level must be below the motor OFF level",
+  "@settingsMotorLevelMustBelow": {
+    "description": "Settings: validation warning"
+  },
+  "settingsSaveFailed": "Save failed: {message}",
+  "@settingsSaveFailed": {
+    "description": "Settings: dialog / snackbar text. {message} = value filled in by the app",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSaving": "Saving…",
+  "@settingsSaving": {
+    "description": "Settings: text"
+  },
+  "settingsAllChangesSaved": "All changes saved",
+  "@settingsAllChangesSaved": {
+    "description": "Settings: text"
+  },
+  "settingsYouHaveUnsavedChanges": "You have unsaved changes",
+  "@settingsYouHaveUnsavedChanges": {
+    "description": "Settings: text"
+  },
+  "settingsNoChanges": "No changes",
+  "@settingsNoChanges": {
+    "description": "Settings: text"
+  },
+  "settingsLastSavedTodayAt": "Last saved today at {last}",
+  "@settingsLastSavedTodayAt": {
+    "description": "Settings: text. {last} = value filled in by the app",
+    "placeholders": {
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRecommended": "Recommended",
+  "@settingsRecommended": {
+    "description": "Settings: label"
+  },
+  "settingsSavingButton": "Saving",
+  "@settingsSavingButton": {
+    "description": "Settings: label"
+  },
+  "settingsSaved": "Saved",
+  "@settingsSaved": {
+    "description": "Settings: label"
+  },
+  "settingsSave": "Save",
+  "@settingsSave": {
+    "description": "Settings: label"
+  },
+  "settingsTanksWaterSource": "Tanks and water source",
+  "@settingsTanksWaterSource": {
+    "description": "Settings: title"
+  },
+  "settingsMotorControl": "Motor and control",
+  "@settingsMotorControl": {
+    "description": "Settings: title"
+  },
+  "settingsAlertsNotifications": "Alerts and notifications",
+  "@settingsAlertsNotifications": {
+    "description": "Settings: title"
+  },
+  "settingsTankNodeLink": "Tank node and link",
+  "@settingsTankNodeLink": {
+    "description": "Settings: title"
+  },
+  "settingsHubApp": "Hub and app",
+  "@settingsHubApp": {
+    "description": "Settings: title"
+  },
+  "settingsSummaryGround": " · Ground {ugTankCapacityLitres} L",
+  "@settingsSummaryGround": {
+    "description": "Settings: text. {ugTankCapacityLitres} = value filled in by the app",
+    "placeholders": {
+      "ugTankCapacityLitres": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSummaryTanks": "{source} · Roof {roofLitres} L{ground}",
+  "@settingsSummaryTanks": {
+    "description": "Settings: text. {label}, {tankCapacityLitres}, {ug} = value filled in by the app",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "roofLitres": {
+        "type": "String"
+      },
+      "ground": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAutoStartsAtStops": "Auto · starts at {minLevelPercent}%, stops at {maxLevelPercent}%",
+  "@settingsAutoStartsAtStops": {
+    "description": "Settings: text. {minLevelPercent}, {maxLevelPercent} = value filled in by the app",
+    "placeholders": {
+      "minLevelPercent": {
+        "type": "String"
+      },
+      "maxLevelPercent": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsManualYouUseOff": "Manual · you use the ON and OFF buttons",
+  "@settingsManualYouUseOff": {
+    "description": "Settings: text"
+  },
+  "settingsStatusOnlyNoMotor": "Status only · no motor control",
+  "@settingsStatusOnlyNoMotor": {
+    "description": "Settings: text"
+  },
+  "settingsLowLevelOverloadOffline": "Low level {alertLowLevelPct}% · overload {alertMotorOverloadAmps} A · offline {alertOfflineMinutes} min",
+  "@settingsLowLevelOverloadOffline": {
+    "description": "Settings: text. {alertLowLevelPct}, {alertMotorOverloadAmps}, {alertOfflineMinutes} = value filled in by the app",
+    "placeholders": {
+      "alertLowLevelPct": {
+        "type": "String"
+      },
+      "alertMotorOverloadAmps": {
+        "type": "String"
+      },
+      "alertOfflineMinutes": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPairedRunLinkCheck": "Paired · run a link check here",
+  "@settingsPairedRunLinkCheck": {
+    "description": "Settings: text"
+  },
+  "settingsNotPairedYetScan": "Not paired yet · scan and pair",
+  "@settingsNotPairedYetScan": {
+    "description": "Settings: text"
+  },
+  "settingsLightDarkFollowPhone": "Light, dark or follow phone",
+  "@settingsLightDarkFollowPhone": {
+    "description": "Settings: text"
+  },
+  "settingsOhtSummary": "{capacityLitres} L · float levels and motor logic",
+  "@settingsOhtSummary": {
+    "description": "Settings: text. {capacityLitres} = value filled in by the app",
+    "placeholders": {
+      "capacityLitres": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsMonitoring3Floats": "Monitoring on · 3 floats",
+  "@settingsMonitoring3Floats": {
+    "description": "Settings: text"
+  },
+  "settingsMonitoringOff": "Monitoring off",
+  "@settingsMonitoringOff": {
+    "description": "Settings: text"
+  },
+  "modeStatusOnly": "Status only",
+  "@modeStatusOnly": {
+    "description": "Operating mode name"
+  },
+  "settingsControlProtectionMotorType": "Control, protection and motor type",
+  "@settingsControlProtectionMotorType": {
+    "description": "Settings: text"
+  },
+  "settingsScanPairCheckTank": "Scan, pair and check the tank node link",
+  "@settingsScanPairCheckTank": {
+    "description": "Settings: text"
+  },
+  "settingsWhatYouGetNotified": "What you get notified about",
+  "@settingsWhatYouGetNotified": {
+    "description": "Settings: text"
+  },
+  "settingsSaveDiscardChangesMotor": "Save or discard your changes in Motor and control first",
+  "@settingsSaveDiscardChangesMotor": {
+    "description": "Settings: validation warning"
+  },
+  "settingsCouldNotSave": "Could not save: {message}",
+  "@settingsCouldNotSave": {
+    "description": "Settings: dialog / snackbar text. {message} = value filled in by the app",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsQuickSettingsHeader": "QUICK SETTINGS",
+  "@settingsQuickSettingsHeader": {
+    "description": "Settings: text"
+  },
+  "settingsMotorControlOffChange": "Motor control is off. Change it under Motor and control.",
+  "@settingsMotorControlOffChange": {
+    "description": "Settings: title"
+  },
+  "settingsAutoMode": "Auto mode",
+  "@settingsAutoMode": {
+    "description": "Settings: title"
+  },
+  "settingsSystemRunsMotorBy": "The system runs the motor by tank level",
+  "@settingsSystemRunsMotorBy": {
+    "description": "Settings: text"
+  },
+  "settingsYouRunMotorWith": "You run the motor with the ON and OFF buttons",
+  "@settingsYouRunMotorWith": {
+    "description": "Settings: text"
+  },
+  "settingsSwitchAutoMode": "Switch to Auto mode?",
+  "@settingsSwitchAutoMode": {
+    "description": "Settings: text"
+  },
+  "settingsSwitchManualMode": "Switch to Manual mode?",
+  "@settingsSwitchManualMode": {
+    "description": "Settings: text"
+  },
+  "settingsSystemWillStartStop": "The system will start and stop the motor by itself, based on the tank level.",
+  "@settingsSystemWillStartStop": {
+    "description": "Settings: text"
+  },
+  "settingsAutomaticControlStopsYou": "Automatic control stops. You will use the ON and OFF buttons.",
+  "@settingsAutomaticControlStopsYou": {
+    "description": "Settings: text"
+  },
+  "settingsQuickMotorControl": "Motor control",
+  "@settingsQuickMotorControl": {
+    "description": "Settings: title"
+  },
+  "settingsTurnOffLockAll": "Turn off to lock all motor commands",
+  "@settingsTurnOffLockAll": {
+    "description": "Settings: title"
+  },
+  "settingsLockMotorControl": "Lock motor control?",
+  "@settingsLockMotorControl": {
+    "description": "Settings: text"
+  },
+  "settingsMotorCannotStartedStopped": "The motor cannot be started or stopped from the app until you turn this back on.",
+  "@settingsMotorCannotStartedStopped": {
+    "description": "Settings: text"
+  },
+  "settingsBeepWhenTankNode": "Beep when tank node is offline",
+  "@settingsBeepWhenTankNode": {
+    "description": "Settings: title"
+  },
+  "settingsMotorFaultBeepsAlways": "Motor fault beeps always stay on",
+  "@settingsMotorFaultBeepsAlways": {
+    "description": "Settings: title"
+  },
+  "couldNotSave": "Could not save: {error}",
+  "@couldNotSave": {
+    "description": "Snackbar when a setting could not be saved; {error} is technical (stays English)",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsBack": "Back",
+  "@settingsBack": {
+    "description": "Settings: tooltip"
+  },
+  "settingsSearchSettings": "Search settings",
+  "@settingsSearchSettings": {
+    "description": "Settings: hint text in an input"
+  },
+  "settingsNoSettingsMatchSearch": "No settings match your search",
+  "@settingsNoSettingsMatchSearch": {
+    "description": "Settings: text"
+  },
+  "signOutCapital": "Sign Out",
+  "@signOutCapital": {
+    "description": "Button / tooltip"
+  },
+  "settingsVersionUpdates": "Version and updates",
+  "@settingsVersionUpdates": {
+    "description": "Settings: text"
+  },
+  "settingsUpdating": "Updating… {otaProgress}%",
+  "@settingsUpdating": {
+    "description": "Settings: text. {otaProgress} = value filled in by the app",
+    "placeholders": {
+      "otaProgress": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFirmwareUpdateAvailable": "v{firmwareVersion} · Update available v{version}",
+  "@settingsFirmwareUpdateAvailable": {
+    "description": "Settings: text. {firmwareVersion}, {version} = value filled in by the app",
+    "placeholders": {
+      "firmwareVersion": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFirmwareNoUpdatesYet": "v{firmwareVersion} · No updates yet",
+  "@settingsFirmwareNoUpdatesYet": {
+    "description": "Settings: text. {firmwareVersion} = value filled in by the app",
+    "placeholders": {
+      "firmwareVersion": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFirmwareUpToDate": "v{firmwareVersion} · Up to date",
+  "@settingsFirmwareUpToDate": {
+    "description": "Settings: text. {firmwareVersion} = value filled in by the app",
+    "placeholders": {
+      "firmwareVersion": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsWaterSourceHeader": "WATER SOURCE",
+  "@settingsWaterSourceHeader": {
+    "description": "Settings: text"
+  },
+  "settingsWaterSourceType": "Water Source Type",
+  "@settingsWaterSourceType": {
+    "description": "Settings: input label"
+  },
+  "settingsUndergroundTankSSize": "The underground tank’s size and float levels are set in the Underground Tank menu. The overhead tank size is in the Overhead Tank menu.",
+  "@settingsUndergroundTankSSize": {
+    "description": "Settings: text"
+  },
+  "settingsSaveThenUndergroundTank": "Save this, then an Underground Tank menu appears for its size and float levels.",
+  "@settingsSaveThenUndergroundTank": {
+    "description": "Settings: text"
+  },
+  "settingsUndergroundTankMonitoringOnly": "Underground tank monitoring is only for the UG Tank source. It switches off when you save another source.",
+  "@settingsUndergroundTankMonitoringOnly": {
+    "description": "Settings: help note"
+  },
+  "settingsCustomSourceName": "Custom source name",
+  "@settingsCustomSourceName": {
+    "description": "Settings: input label"
+  },
+  "settingsEGRiverPump": "e.g. River pump, Roof tank…",
+  "@settingsEGRiverPump": {
+    "description": "Settings: hint text in an input"
+  },
+  "settingsOverheadTankSizeHeader": "OVERHEAD TANK SIZE",
+  "@settingsOverheadTankSizeHeader": {
+    "description": "Settings: text"
+  },
+  "settingsOverheadTankCapacity": "Overhead Tank Capacity",
+  "@settingsOverheadTankCapacity": {
+    "description": "Settings: input label"
+  },
+  "settingsOhtFullHint": "Overhead tank full (100%)",
+  "@settingsOhtFullHint": {
+    "description": "Settings: text"
+  },
+  "settingsMotorOnThreshold": "Motor ON threshold",
+  "@settingsMotorOnThreshold": {
+    "description": "Settings: text"
+  },
+  "settingsMotorOffThreshold": "Motor OFF threshold",
+  "@settingsMotorOffThreshold": {
+    "description": "Settings: text"
+  },
+  "settingsUndergroundTankHeader": "UNDERGROUND TANK",
+  "@settingsUndergroundTankHeader": {
+    "description": "Settings: text"
+  },
+  "settingsEnableUgTankMonitoring": "Enable UG tank monitoring",
+  "@settingsEnableUgTankMonitoring": {
+    "description": "Settings: text"
+  },
+  "settingsUgFloatsNote": "UG tank uses 3 float switches wired to the hub (bottom → top). Empty UG stops the motor.",
+  "@settingsUgFloatsNote": {
+    "description": "Settings: text"
+  },
+  "settingsUndergroundTankCapacity": "Underground Tank Capacity",
+  "@settingsUndergroundTankCapacity": {
+    "description": "Settings: input label"
+  },
+  "settingsUgLevelSteps": "UG level steps (3 floats)",
+  "@settingsUgLevelSteps": {
+    "description": "Settings: text"
+  },
+  "settingsBottomFloat": "Bottom float",
+  "@settingsBottomFloat": {
+    "description": "Settings: text"
+  },
+  "settingsMiddleFloat": "Middle float",
+  "@settingsMiddleFloat": {
+    "description": "Settings: text"
+  },
+  "settingsTopFloat": "Top float",
+  "@settingsTopFloat": {
+    "description": "Settings: input label"
+  },
+  "settingsUgLevelHeader": "UG LEVEL",
+  "@settingsUgLevelHeader": {
+    "description": "Settings: text"
+  },
+  "settingsNoReading": "No reading",
+  "@settingsNoReading": {
+    "description": "Settings: text"
+  },
+  "settingsUgVolumeHeader": "UG VOLUME",
+  "@settingsUgVolumeHeader": {
+    "description": "Settings: text"
+  },
+  "settingsUgVolumeOf": "of {cap} L",
+  "@settingsUgVolumeOf": {
+    "description": "Settings: text. {cap} = value filled in by the app",
+    "placeholders": {
+      "cap": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLevelConfigurationHeader": "LEVEL CONFIGURATION",
+  "@settingsLevelConfigurationHeader": {
+    "description": "Settings: text"
+  },
+  "settings3Level": "3-Level",
+  "@settings3Level": {
+    "description": "Settings: text"
+  },
+  "settings4Level": "4-Level",
+  "@settings4Level": {
+    "description": "Settings: text"
+  },
+  "settingsFloatNeverWet": "Float {float} has never been wet. If the tank has been full since pairing, check its wiring.",
+  "@settingsFloatNeverWet": {
+    "description": "Settings: text. {n} = value filled in by the app",
+    "placeholders": {
+      "float": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsMotorThresholdsHeader": "MOTOR THRESHOLDS",
+  "@settingsMotorThresholdsHeader": {
+    "description": "Settings: text"
+  },
+  "settingsMotorStartsWhenLevel": "Motor starts when level falls to:",
+  "@settingsMotorStartsWhenLevel": {
+    "description": "Settings: text"
+  },
+  "settingsMotorStopsWhenLevel": "Motor stops when level reaches:",
+  "@settingsMotorStopsWhenLevel": {
+    "description": "Settings: text"
+  },
+  "settingsOperatingModeHeader": "OPERATING MODE",
+  "@settingsOperatingModeHeader": {
+    "description": "Settings: text"
+  },
+  "settingsAuto": "⚡  Auto",
+  "@settingsAuto": {
+    "description": "Settings: text"
+  },
+  "settingsHubControlsMotorAutomatically": "Hub controls motor automatically based on level thresholds",
+  "@settingsHubControlsMotorAutomatically": {
+    "description": "Settings: text"
+  },
+  "settingsManual": "✋  Manual",
+  "@settingsManual": {
+    "description": "Settings: text"
+  },
+  "settingsControlMotorManuallyFrom": "Control the motor manually from the app",
+  "@settingsControlMotorManuallyFrom": {
+    "description": "Settings: text"
+  },
+  "settingsStatusOnly": "👁️  Status only",
+  "@settingsStatusOnly": {
+    "description": "Settings: text"
+  },
+  "settingsMonitorWaterLevelOnly": "Monitor water level only — no motor control",
+  "@settingsMonitorWaterLevelOnly": {
+    "description": "Settings: text"
+  },
+  "settingsMotorSettingsHeader": "MOTOR SETTINGS",
+  "@settingsMotorSettingsHeader": {
+    "description": "Settings: text"
+  },
+  "settingsMotorControlEnabled": "Motor control enabled",
+  "@settingsMotorControlEnabled": {
+    "description": "Settings: title"
+  },
+  "settingsDisableLockOutAll": "Disable to lock out all motor commands",
+  "@settingsDisableLockOutAll": {
+    "description": "Settings: title"
+  },
+  "settingsHubButtonNote": "Hub button: hold for 3 seconds to start / stop the motor (manual mode).",
+  "@settingsHubButtonNote": {
+    "description": "Settings: text"
+  },
+  "settingsCooldownPeriod": "Cooldown period",
+  "@settingsCooldownPeriod": {
+    "description": "Settings: label"
+  },
+  "settingsMotorRestsLongAfter": "The motor rests this long after every run, in Auto and Manual. After a power cut it also waits at least 3 minutes before starting.",
+  "@settingsMotorRestsLongAfter": {
+    "description": "Settings: help note"
+  },
+  "settingsMaxRunTime": "Max run time",
+  "@settingsMaxRunTime": {
+    "description": "Settings: label"
+  },
+  "settingsMotorStopsWithFault": "The motor stops with a fault if it runs longer than this.",
+  "@settingsMotorStopsWithFault": {
+    "description": "Settings: help note"
+  },
+  "settingsLevelNotRisingAutomatic": "Level not rising: automatic",
+  "@settingsLevelNotRisingAutomatic": {
+    "description": "Settings: title"
+  },
+  "settingsHubLearnsNormalFill": "The hub learns the normal fill speed",
+  "@settingsHubLearnsNormalFill": {
+    "description": "Settings: text"
+  },
+  "settingsFaultIfOneLevel": "Fault if one level step takes longer than the time below",
+  "@settingsFaultIfOneLevel": {
+    "description": "Settings: text"
+  },
+  "settingsNoRiseTime": "No-rise time",
+  "@settingsNoRiseTime": {
+    "description": "Settings: label"
+  },
+  "settingsInletNoWaterCheck": "Inlet no-water check",
+  "@settingsInletNoWaterCheck": {
+    "description": "Settings: title"
+  },
+  "settingsStopMotorIfNo": "Stop the motor if no water reaches the tank inlet",
+  "@settingsStopMotorIfNo": {
+    "description": "Settings: title"
+  },
+  "settingsWaitTime": "Wait time",
+  "@settingsWaitTime": {
+    "description": "Settings: label"
+  },
+  "settingsHowLongWaterMay": "How long water may take to reach the inlet after the motor starts (longer pipe = longer wait).",
+  "@settingsHowLongWaterMay": {
+    "description": "Settings: help note"
+  },
+  "settingsStartGrace": "Start grace",
+  "@settingsStartGrace": {
+    "description": "Settings: label"
+  },
+  "settingsElectricianSettingDuringFirst": "Electrician setting. During the first seconds of a run the overload alarm only trips at 3× the overload value (motor start current). Leave at 5 s unless your electrician says otherwise.",
+  "@settingsElectricianSettingDuringFirst": {
+    "description": "Settings: help note"
+  },
+  "settingsMotorTypeHeader": "MOTOR TYPE",
+  "@settingsMotorTypeHeader": {
+    "description": "Settings: text"
+  },
+  "settingsSinglePhase": "Single phase",
+  "@settingsSinglePhase": {
+    "description": "Settings: text"
+  },
+  "settingsThreePhase": "Three phase",
+  "@settingsThreePhase": {
+    "description": "Settings: text"
+  },
+  "settings1CtSensor": "1 CT sensor",
+  "@settings1CtSensor": {
+    "description": "Settings: text"
+  },
+  "settings3CtSensors": "3 CT sensors",
+  "@settings3CtSensors": {
+    "description": "Settings: text"
+  },
+  "settingsMotorCurrentReadFrom": "Motor current is read from CT 1 only.",
+  "@settingsMotorCurrentReadFrom": {
+    "description": "Settings: text"
+  },
+  "settingsClampOneCtEach": "Clamp one CT on each phase (L1, L2, L3). The app shows all three currents and the motor stops on phase loss or imbalance.",
+  "@settingsClampOneCtEach": {
+    "description": "Settings: text"
+  },
+  "settingsAlertRulesHeader": "ALERT RULES",
+  "@settingsAlertRulesHeader": {
+    "description": "Settings: text"
+  },
+  "settingsLowLevelAlert": "Low Level Alert (%)",
+  "@settingsLowLevelAlert": {
+    "description": "Settings: input label"
+  },
+  "settingsSendAlertWhenLevel": "Send alert when level drops below this %",
+  "@settingsSendAlertWhenLevel": {
+    "description": "Settings: help text under an input"
+  },
+  "settingsMotorOverload": "Motor Overload (A)",
+  "@settingsMotorOverload": {
+    "description": "Settings: input label"
+  },
+  "settingsAlertWhenMotorCurrent": "Alert when motor current exceeds this (0.5–200 A)",
+  "@settingsAlertWhenMotorCurrent": {
+    "description": "Settings: help text under an input"
+  },
+  "settingsOfflineAlertMinutes": "Offline Alert (minutes)",
+  "@settingsOfflineAlertMinutes": {
+    "description": "Settings: input label"
+  },
+  "settingsSendAlertWhenHub": "Send alert when hub is silent for this many minutes",
+  "@settingsSendAlertWhenHub": {
+    "description": "Settings: help text under an input"
+  },
+  "settingsAlertStillShowsApp": "The alert still shows in the app. Motor fault beeps always stay on. Changes right away.",
+  "@settingsAlertStillShowsApp": {
+    "description": "Settings: title"
+  },
+  "settingsLevelMarkersPreview": "Level markers preview",
+  "@settingsLevelMarkersPreview": {
+    "description": "Settings: text"
+  },
+  "settingsMotorOnAt": "Motor ON at {minLevel}%",
+  "@settingsMotorOnAt": {
+    "description": "Settings: text. {minLevel} = value filled in by the app",
+    "placeholders": {
+      "minLevel": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsMotorOffAt": "Motor OFF at {maxLevel}%",
+  "@settingsMotorOffAt": {
+    "description": "Settings: text. {maxLevel} = value filled in by the app",
+    "placeholders": {
+      "maxLevel": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsMotorRunsBetween": "Motor runs between {minLevel}%–{maxLevel}%",
+  "@settingsMotorRunsBetween": {
+    "description": "Settings: text. {minLevel}, {maxLevel} = value filled in by the app",
+    "placeholders": {
+      "minLevel": {
+        "type": "String"
+      },
+      "maxLevel": {
+        "type": "String"
+      }
+    }
+  },
+  "firmwareWaitingHub": "Waiting for the hub…",
+  "@firmwareWaitingHub": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareFirmwareVersionUnknown": "Firmware version unknown",
+  "@firmwareFirmwareVersionUnknown": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareVersionLabel": "Firmware v{current}",
+  "@firmwareVersionLabel": {
+    "description": "Settings > Hub Firmware card: text. {current} = value filled in by the app",
+    "placeholders": {
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "firmwareUpToDate": "Up to date",
+  "@firmwareUpToDate": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareNoUpdateAvailableRight": "No update available right now. When a new hub firmware is released, it will show up here.",
+  "@firmwareNoUpdateAvailableRight": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareMotorRunningStopFirst": "Motor is running — stop it first",
+  "@firmwareMotorRunningStopFirst": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareUpdateAvailable": "Update available · v{version}",
+  "@firmwareUpdateAvailable": {
+    "description": "Settings > Hub Firmware card: text. {version} = value filled in by the app",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "firmwareStarting": "Starting…",
+  "@firmwareStarting": {
+    "description": "Settings > Hub Firmware card: label"
+  },
+  "firmwareUpdateToButton": "Update to v{version}",
+  "@firmwareUpdateToButton": {
+    "description": "Settings > Hub Firmware card: label. {version} = value filled in by the app",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "firmwareDownloading": "Downloading",
+  "@firmwareDownloading": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareInstalling": "Installing",
+  "@firmwareInstalling": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareRestarting": "Restarting",
+  "@firmwareRestarting": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareChecking": "Checking",
+  "@firmwareChecking": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareUpdatingHub": "Updating the hub…",
+  "@firmwareUpdatingHub": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareUpdatingTo": "Updating to v{otaTargetVersion}…",
+  "@firmwareUpdatingTo": {
+    "description": "Settings > Hub Firmware card: text. {otaTargetVersion} = value filled in by the app",
+    "placeholders": {
+      "otaTargetVersion": {
+        "type": "String"
+      }
+    }
+  },
+  "firmwarePleaseWait": "Please wait…",
+  "@firmwarePleaseWait": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareKeepHubPoweredMotor": "Keep the hub powered. The motor is locked during the update.",
+  "@firmwareKeepHubPoweredMotor": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareUpdatedTo": "Updated to v{otaTargetVersion}",
+  "@firmwareUpdatedTo": {
+    "description": "Settings > Hub Firmware card: text. {otaTargetVersion} = value filled in by the app",
+    "placeholders": {
+      "otaTargetVersion": {
+        "type": "String"
+      }
+    }
+  },
+  "firmwareUpdateFailedOldFirmware": "Update failed — the old firmware is still running",
+  "@firmwareUpdateFailedOldFirmware": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareUpdateRolledBackPrevious": "Update rolled back — the previous firmware is running again",
+  "@firmwareUpdateRolledBackPrevious": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareHubCouldNotStart": "The hub could not start the update",
+  "@firmwareHubCouldNotStart": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareUpdateConfirmTitle": "Update hub to v{version}?",
+  "@firmwareUpdateConfirmTitle": {
+    "description": "Settings > Hub Firmware card: title. {version} = value filled in by the app",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "firmwareHubWillDownloadInstall": "The hub will download and install the update, then restart. It takes a few minutes. Keep the hub powered, and the motor cannot be used meanwhile.",
+  "@firmwareHubWillDownloadInstall": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "firmwareYesUpdate": "Yes, update",
+  "@firmwareYesUpdate": {
+    "description": "Settings > Hub Firmware card: text"
+  },
+  "linkCheckHubCouldNotStart": "The hub could not start the check.",
+  "@linkCheckHubCouldNotStart": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckStartFailedOldFirmware": "The hub could not start the check: {reason}. Update the hub firmware (2.6.2 or newer) in Settings, Hub Firmware.",
+  "@linkCheckStartFailedOldFirmware": {
+    "description": "Settings > Tank Node > Link Check card: text. {msg} = value filled in by the app",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "linkCheckStartFailedReason": "The hub could not start the check: {reason}",
+  "@linkCheckStartFailedReason": {
+    "description": "Settings > Tank Node > Link Check card: text. {msg} = value filled in by the app",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "linkCheckHeadlineHeard": "{heard} heard",
+  "@linkCheckHeadlineHeard": {
+    "description": "Link check (short test): big number, messages heard",
+    "placeholders": {
+      "heard": {
+        "type": "String"
+      }
+    }
+  },
+  "linkCheckHeadlineOf": "{heard} of {expected}",
+  "@linkCheckHeadlineOf": {
+    "description": "Link check (short test): big number, heard of expected",
+    "placeholders": {
+      "heard": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "linkCheckCaption": "of messages arrived",
+  "@linkCheckCaption": {
+    "description": "Link check result: caption under the big percentage (e.g. \"97%\" above it)"
+  },
+  "linkCheckCaptionShortOver": "messages, {expected} expected",
+  "@linkCheckCaptionShortOver": {
+    "description": "Link check (short test): caption under the big \"{heard} heard\" number",
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "linkCheckCaptionOver": "of messages arrived ({heard} heard, {expected} expected)",
+  "@linkCheckCaptionOver": {
+    "description": "Link check result: caption when more messages arrived than expected",
+    "placeholders": {
+      "heard": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "linkCheckCaptionShort": "messages arrived",
+  "@linkCheckCaptionShort": {
+    "description": "Link check (short test): caption under the big \"{heard} of {expected}\" number"
+  },
+  "linkCheckCaptionCounts": "of messages arrived ({heard} of {expected})",
+  "@linkCheckCaptionCounts": {
+    "description": "Link check result: caption under the big %, with counts",
+    "placeholders": {
+      "heard": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "linkCheckExcellentLink": "Excellent link",
+  "@linkCheckExcellentLink": {
+    "description": "Settings > Tank Node > Link Check card: label"
+  },
+  "linkCheckGoodLink": "Good link",
+  "@linkCheckGoodLink": {
+    "description": "Settings > Tank Node > Link Check card: label"
+  },
+  "linkCheckMarginalLink": "Marginal link",
+  "@linkCheckMarginalLink": {
+    "description": "Settings > Tank Node > Link Check card: label"
+  },
+  "linkCheckPoorLink": "Poor link",
+  "@linkCheckPoorLink": {
+    "description": "Settings > Tank Node > Link Check card: label"
+  },
+  "linkCheckNodeNotHeard": "Node not heard",
+  "@linkCheckNodeNotHeard": {
+    "description": "Settings > Tank Node > Link Check card: label"
+  },
+  "linkCheckWasQuickCheckRun": " This was a quick check. Run it again to be sure.",
+  "@linkCheckWasQuickCheckRun": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckAirNoisyHereKeep": " The air is noisy here. Keep the hub and node away from routers, inverters and motors.",
+  "@linkCheckAirNoisyHereKeep": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckLinkStrongNothingDo": "The link is strong. Nothing to do.",
+  "@linkCheckLinkStrongNothingDo": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckLinkHealthy": "The link is healthy.{extra}{quick}",
+  "@linkCheckLinkHealthy": {
+    "description": "Settings > Tank Node > Link Check card: text. {extra}, {quick} = value filled in by the app",
+    "placeholders": {
+      "extra": {
+        "type": "String"
+      },
+      "quick": {
+        "type": "String"
+      }
+    }
+  },
+  "linkCheckLinkWorksButLoses": "The link works but loses some messages. Raise the node antenna or move the hub nearer to a window.{extra}{quick}",
+  "@linkCheckLinkWorksButLoses": {
+    "description": "Settings > Tank Node > Link Check card: text. {extra}, {quick} = value filled in by the app",
+    "placeholders": {
+      "extra": {
+        "type": "String"
+      },
+      "quick": {
+        "type": "String"
+      }
+    }
+  },
+  "linkCheckManyMessagesAreBeing": "Many messages are being lost. Move the hub or the node closer, and keep the antennas upright and clear of metal.{extra}",
+  "@linkCheckManyMessagesAreBeing": {
+    "description": "Settings > Tank Node > Link Check card: text. {extra} = value filled in by the app",
+    "placeholders": {
+      "extra": {
+        "type": "String"
+      }
+    }
+  },
+  "linkCheckHubHeardNothingFrom": "The hub heard nothing from the node. Check the node has power and is paired, then run the check again.",
+  "@linkCheckHubHeardNothingFrom": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckLinkCheckHeader": "LINK CHECK",
+  "@linkCheckLinkCheckHeader": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckTestRadioLinkBetween": "Test the radio link between the hub and the tank node. It takes under a minute and does not affect the motor.",
+  "@linkCheckTestRadioLinkBetween": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckRunAgain": "Run again",
+  "@linkCheckRunAgain": {
+    "description": "Settings > Tank Node > Link Check card: label"
+  },
+  "linkCheckRunLinkCheck": "Run link check",
+  "@linkCheckRunLinkCheck": {
+    "description": "Settings > Tank Node > Link Check card: label"
+  },
+  "linkCheckHubMustOnlineRun": "The hub must be online to run the check.",
+  "@linkCheckHubMustOnlineRun": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckLastCheckDidNot": "The last check did not finish. Run it again.",
+  "@linkCheckLastCheckDidNot": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckHubCouldNotRun": "The hub could not run the check right now. Try again in a minute.",
+  "@linkCheckHubCouldNotRun": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckRunFailedReason": "The hub could not run the check: {reason}",
+  "@linkCheckRunFailedReason": {
+    "description": "Settings > Tank Node > Link Check card: text. {reason} = value filled in by the app",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "linkCheckListeningNodeSLeft": "Listening to the node, {left} s left. Keep the node powered and in place.",
+  "@linkCheckListeningNodeSLeft": {
+    "description": "Settings > Tank Node > Link Check card: text. {left} = value filled in by the app",
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "linkCheckFinishingUp": "Finishing up…",
+  "@linkCheckFinishingUp": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckSignalStrength": "Signal strength",
+  "@linkCheckSignalStrength": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckRssiRange": "({rssiMin} to {rssiMax})",
+  "@linkCheckRssiRange": {
+    "description": "Settings > Tank Node > Link Check card: text. {rssiMin}, {rssiMax} = value filled in by the app",
+    "placeholders": {
+      "rssiMin": {
+        "type": "String"
+      },
+      "rssiMax": {
+        "type": "String"
+      }
+    }
+  },
+  "linkCheckSignalQuality": "Signal quality",
+  "@linkCheckSignalQuality": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckBackgroundNoise": "Background noise",
+  "@linkCheckBackgroundNoise": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckGarbledMessages": "Garbled messages",
+  "@linkCheckGarbledMessages": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckNodeSignalOverTime": "Node signal over time",
+  "@linkCheckNodeSignalOverTime": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckCouldNotLoadSignal": "Could not load the signal history.",
+  "@linkCheckCouldNotLoadSignal": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckNotEnoughReadingsYet": "Not enough readings yet. The line appears after the hub has been running firmware 2.6.2 for a while.",
+  "@linkCheckNotEnoughReadingsYet": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheck24HAgo": "24 h ago",
+  "@linkCheck24HAgo": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckHoursAgo": "{hours} h ago",
+  "@linkCheckHoursAgo": {
+    "description": "Link check chart: left axis label",
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "linkCheckTodayAt": "Today {time}",
+  "@linkCheckTodayAt": {
+    "description": "Settings > Tank Node > Link Check card: text. {hm} = value filled in by the app",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "linkCheckGood": "Good",
+  "@linkCheckGood": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "linkCheckWeak": "Weak",
+  "@linkCheckWeak": {
+    "description": "Settings > Tank Node > Link Check card: text"
+  },
+  "motorHealthHealthy": "Healthy",
+  "@motorHealthHealthy": {
+    "description": "Home > Motor Health card: label"
+  },
+  "motorHealthKeepEye": "Keep an eye on it",
+  "@motorHealthKeepEye": {
+    "description": "Home > Motor Health card: label"
+  },
+  "motorHealthServiceSoon": "Service soon",
+  "@motorHealthServiceSoon": {
+    "description": "Home > Motor Health card: label"
+  },
+  "motorHealthLearningMotor": "Learning your motor",
+  "@motorHealthLearningMotor": {
+    "description": "Home > Motor Health card: label"
+  },
+  "motorHealthRelearnNormalCurrent": "Relearn normal current?",
+  "@motorHealthRelearnNormalCurrent": {
+    "description": "Home > Motor Health card: title"
+  },
+  "motorHealthUseAfterMotorPump": "Use this after the motor or pump was repaired or replaced. The hub forgets what it learned and learns the normal current again over the next few runs. Motor health shows \"Learning\" until then.",
+  "@motorHealthUseAfterMotorPump": {
+    "description": "Home > Motor Health card: dialog / snackbar text"
+  },
+  "motorHealthRelearn": "Relearn",
+  "@motorHealthRelearn": {
+    "description": "Home > Motor Health card: text"
+  },
+  "motorHealthSentHubWillRelearn": "Sent. The hub will relearn over the next runs.",
+  "@motorHealthSentHubWillRelearn": {
+    "description": "Home > Motor Health card: text"
+  },
+  "motorHealthMotorHealthHeader": "MOTOR HEALTH",
+  "@motorHealthMotorHealthHeader": {
+    "description": "Home > Motor Health card: text"
+  },
+  "motorHealthLearned3GoodRuns": "Learned {baselineRunsLearned} of 3 good runs. Health appears after a few normal runs.",
+  "@motorHealthLearned3GoodRuns": {
+    "description": "Home > Motor Health card: text. {baselineRunsLearned} = value filled in by the app",
+    "placeholders": {
+      "baselineRunsLearned": {
+        "type": "String"
+      }
+    }
+  },
+  "motorHealthMotorCurrentLooksNormal": "Motor current looks normal.",
+  "@motorHealthMotorCurrentLooksNormal": {
+    "description": "Home > Motor Health card: text"
+  },
+  "motorHealthRunningCurrentVsNormal": "Running current vs normal",
+  "@motorHealthRunningCurrentVsNormal": {
+    "description": "Home > Motor Health card: label"
+  },
+  "motorHealthNormalMotor": "Normal for this motor: {baselineAmps} A",
+  "@motorHealthNormalMotor": {
+    "description": "Home > Motor Health card: text. {baselineAmps} = value filled in by the app",
+    "placeholders": {
+      "baselineAmps": {
+        "type": "String"
+      }
+    }
+  },
+  "motorHealthPhaseBalance": "Phase balance",
+  "@motorHealthPhaseBalance": {
+    "description": "Home > Motor Health card: label"
+  },
+  "motorHealthOff": "{imb}% off",
+  "@motorHealthOff": {
+    "description": "Home > Motor Health card: text. {imb} = value filled in by the app",
+    "placeholders": {
+      "imb": {
+        "type": "String"
+      }
+    }
+  },
+  "motorHealthUnder10GoodOver": "Under 10% is good. Over 20% needs a check.",
+  "@motorHealthUnder10GoodOver": {
+    "description": "Home > Motor Health card: text"
+  },
+  "motorHealthRelearnButton": "Relearn normal current",
+  "@motorHealthRelearnButton": {
+    "description": "Home > Motor Health card: label"
+  },
+  "notifCriticalLowWater": "Critical low water",
+  "@notifCriticalLowWater": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifTankAlmostEmpty": "Tank is almost empty",
+  "@notifTankAlmostEmpty": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifUndergroundTankEmpty": "Underground tank empty",
+  "@notifUndergroundTankEmpty": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifNothingLeftPump": "Nothing left to pump",
+  "@notifNothingLeftPump": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifHubOffline": "Hub offline",
+  "@notifHubOffline": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifHubStoppedReporting": "Hub stopped reporting",
+  "@notifHubStoppedReporting": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifMotorOverload": "Motor overload",
+  "@notifMotorOverload": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifMotorDrawingTooMuch": "Motor drawing too much current",
+  "@notifMotorDrawingTooMuch": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifMotorFault": "Motor fault",
+  "@notifMotorFault": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifMotorStoppedBecauseFault": "Motor stopped because of a fault",
+  "@notifMotorStoppedBecauseFault": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifRunningWithRelayOff": "Running with relay off",
+  "@notifRunningWithRelayOff": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifMotorStartedAtStarter": "Motor started at the starter",
+  "@notifMotorStartedAtStarter": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifDryRun": "Dry run",
+  "@notifDryRun": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifMotorRunningWithoutWater": "Motor running without water",
+  "@notifMotorRunningWithoutWater": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifPhaseLost": "Phase lost",
+  "@notifPhaseLost": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifOnePhaseMissingMotor": "One phase missing, motor stopped",
+  "@notifOnePhaseMissingMotor": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifCurrentImbalance": "Current imbalance",
+  "@notifCurrentImbalance": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifPhasesAreNotSharing": "Phases are not sharing the load",
+  "@notifPhasesAreNotSharing": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifRunningCurrentRising": "Running current rising",
+  "@notifRunningCurrentRising": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifPumpBearingsMayNeed": "Pump or bearings may need service",
+  "@notifPumpBearingsMayNeed": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifStartingTooOften": "Starting too often",
+  "@notifStartingTooOften": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifMotorCyclingOff": "Motor is cycling on and off",
+  "@notifMotorCyclingOff": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifTestSentShouldArrive": "Test sent. It should arrive in a few seconds.",
+  "@notifTestSentShouldArrive": {
+    "description": "Settings > Alert Rules > Phone notifications: dialog / snackbar text"
+  },
+  "notifPhoneNotificationsHeader": "PHONE NOTIFICATIONS",
+  "@notifPhoneNotificationsHeader": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifAlertsOnlyNormalActivity": "Alerts only. Normal activity like motor start or stop never sends a notification. These switches are for your account and save instantly.",
+  "@notifAlertsOnlyNormalActivity": {
+    "description": "Settings > Alert Rules > Phone notifications: text"
+  },
+  "notifSendAlertsPhone": "Send alerts to this phone",
+  "@notifSendAlertsPhone": {
+    "description": "Settings > Alert Rules > Phone notifications: title"
+  },
+  "notifSendTestNotification": "Send test notification",
+  "@notifSendTestNotification": {
+    "description": "Settings > Alert Rules > Phone notifications: label"
+  },
+  "tankArtStatusSensor": "{state, select, wet{Status Sensor (Wet)} other{Status Sensor (Dry)}}",
+  "@tankArtStatusSensor": {
+    "description": "Tank drawing: inlet probe label painted on the picture",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "tankArtStatusSensorLabel": "Status Sensor",
+  "@tankArtStatusSensorLabel": {
+    "description": "Tank drawing (older painter): inlet probe label, first line"
+  },
+  "tankArtWet": "(Wet)",
+  "@tankArtWet": {
+    "description": "Tank drawing: probe is in water"
+  },
+  "tankArtDry": "(Dry)",
+  "@tankArtDry": {
+    "description": "Tank drawing: probe is dry"
+  },
+  "levelWordEmpty": "Empty",
+  "@levelWordEmpty": {
+    "description": "Tank level word shown next to the %: text"
+  },
+  "levelWordLow": "Low",
+  "@levelWordLow": {
+    "description": "Tank level word shown next to the %: text"
+  },
+  "levelWordHalf": "Half",
+  "@levelWordHalf": {
+    "description": "Tank level word shown next to the %: text"
+  },
+  "levelWordGood": "Good",
+  "@levelWordGood": {
+    "description": "Tank level word shown next to the %: text"
+  },
+  "levelWordHigh": "High",
+  "@levelWordHigh": {
+    "description": "Tank level word shown next to the %: text"
+  },
+  "levelWordFull": "Full",
+  "@levelWordFull": {
+    "description": "Tank level word shown next to the %: text"
+  },
+  "levelStageEmpty": "Empty",
+  "@levelStageEmpty": {
+    "description": "Tank level stage name: text"
+  },
+  "levelStageLow": "Low",
+  "@levelStageLow": {
+    "description": "Tank level stage name: text"
+  },
+  "levelStageHalf": "Half",
+  "@levelStageHalf": {
+    "description": "Tank level stage name: text"
+  },
+  "levelStageHigh": "High",
+  "@levelStageHigh": {
+    "description": "Tank level stage name: text"
+  },
+  "levelStageFull": "Full",
+  "@levelStageFull": {
+    "description": "Tank level stage name: text"
+  },
+  "appearanceLight": "Light",
+  "@appearanceLight": {
+    "description": "Settings > Appearance: text"
+  },
+  "appearanceDark": "Dark",
+  "@appearanceDark": {
+    "description": "Settings > Appearance: text"
+  },
+  "appearanceSystem": "System",
+  "@appearanceSystem": {
+    "description": "Settings > Appearance: text"
+  },
+  "appearanceFollowsPhoneSLight": "Follows your phone’s light / dark setting.",
+  "@appearanceFollowsPhoneSLight": {
+    "description": "Settings > Appearance: text"
+  },
+  "appearanceSavedDeviceOnly": "Saved on this device only.",
+  "@appearanceSavedDeviceOnly": {
+    "description": "Settings > Appearance: text"
+  }
+}
