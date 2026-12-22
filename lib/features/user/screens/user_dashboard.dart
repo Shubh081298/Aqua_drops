@@ -486,8 +486,6 @@ class _WaterSystemPanel extends StatelessWidget {
     final ugStage    = ugValid
         ? config?.ugStage(status.ugTankLevelPercent) : null;
     final ugColor    = ugStage != null ? AppColors.forStage(ugStage) : null;
-    final volume     = config != null && isValid ? config!.volumeAtPercent(level) : null;
-    final capacity   = config?.tankCapacityLitres;
     final src        = _srcDef(config?.sourceType ?? 'open_well');
     final srcName    = (config?.sourceType == 'custom' &&
             (config?.sourceName ?? '').isNotEmpty)
@@ -528,40 +526,13 @@ class _WaterSystemPanel extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
         child: Column(children: [
-          // ── OVERHEAD TANK label ───────────────────────────────
-          Row(children: [
-            Icon(Icons.water_damage_outlined, size: 11,
-                color: AppColors.textSecondary),
-            SizedBox(width: 4),
-            Text('OVERHEAD TANK', style: TextStyle(fontSize: 9,
-                fontWeight: FontWeight.w700, color: AppColors.textSecondary,
-                letterSpacing: 0.8)),
-            const Spacer(),
-            _NodeChip(status: status),
-          ]),
-          const SizedBox(height: 8),
-
-          // ── Level % + volume ──────────────────────────────────
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(isValid ? '$level%' : '—',
-                style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900,
-                    color: levelColor, height: 1.0, letterSpacing: -2)),
-            if (volume != null && capacity != null && capacity > 0) ...[
-              const SizedBox(width: 10),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${_fmtVol(volume)} L',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
-                        color: levelColor.withValues(alpha: 0.8))),
-                Text('/ ${_fmtVol(capacity)} L',
-                    style: TextStyle(fontSize: 11,
-                        color: AppColors.textSecondary)),
-              ]),
-            ],
-            if (stage != null) ...[
-              const SizedBox(width: 12),
-              _StagePill(label: stage.label, color: levelColor),
-            ],
-          ]),
+          // ── Both tanks side by side: status, level, size, floats ──
+          _TankTable(
+            status: status,
+            config: config,
+            showUg: src.id == 'ug_tank' && config?.ugActive == true,
+          ),
+          const SizedBox(height: 6),
 
           if (!isOnline) ...[
             const SizedBox(height: 4),
@@ -671,27 +642,6 @@ class _WaterSystemPanel extends StatelessWidget {
   };
 }
 
-/// Small coloured pill with the tank's stage label (Empty, Low, Half, …).
-class _StagePill extends StatelessWidget {
-  const _StagePill({required this.label, required this.color});
-  final String label;
-  final Color  color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: color.withValues(alpha: 0.35)),
-        ),
-        child: Text(label,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
-                color: color)),
-      );
-}
-
-// ── UG tank info beside the UG tank in the scene ─────────────────────────────
 class _UgSceneInfo extends StatelessWidget {
   const _UgSceneInfo({required this.status, required this.config});
   final DeviceStatusModel status;
@@ -699,14 +649,11 @@ class _UgSceneInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final st = _ugNodeState(status);
     final valid = status.ugTankLevelValidity == AppConstants.levelValid;
-    final fault = status.ugTankLevelValidity == 'fault';
-    final level = status.ugTankLevelPercent;
-    final stage = valid ? config.ugStage(level) : null;
+    final stage = valid ? config.ugStage(status.ugTankLevelPercent) : null;
     final color = stage != null
         ? AppColors.forStage(stage) : AppColors.textDisabled;
-    final cap   = config.ugTankCapacityLitres;
-    final vol   = valid && cap > 0 ? (cap * level / 100).round() : null;
     // FittedBox: the label always fits the height of the UG tank beside it.
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -716,31 +663,191 @@ class _UgSceneInfo extends StatelessWidget {
       Text('UG TANK', textAlign: TextAlign.right, style: TextStyle(fontSize: 9,
           fontWeight: FontWeight.w600, color: AppColors.textSecondary,
           letterSpacing: 0.5)),
-      Text(valid ? '$level%' : '—', textAlign: TextAlign.right,
+      Text(valid ? '${status.ugTankLevelPercent}%' : '—',
+          textAlign: TextAlign.right,
           style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900,
               color: color, height: 1.05, letterSpacing: -1)),
-      if (stage != null)
-        Text(stage.label, textAlign: TextAlign.right,
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800,
-                color: color)),
-      if (vol != null)
-        Text('${_fmtVol(vol)} / ${_fmtVol(cap)} L',
-            textAlign: TextAlign.right,
-            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                color: color.withValues(alpha: 0.85))),
       const SizedBox(height: 3),
-      Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 6, height: 6, decoration: BoxDecoration(
-            color: valid ? AppColors.success
-                : fault ? AppColors.critical : AppColors.textDisabled,
-            shape: BoxShape.circle)),
-        const SizedBox(width: 4),
-        Text(valid ? 'Floats OK' : fault ? 'Float fault' : 'No data',
-            style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600,
-                color: valid ? AppColors.success
-                    : fault ? AppColors.critical : AppColors.textDisabled)),
-      ]),
+      _StatusMark(label: st.label, color: st.color),
     ]));
+  }
+}
+
+/// Small dot + word, used wherever a tank shows online / offline.
+class _StatusMark extends StatelessWidget {
+  const _StatusMark({required this.label, required this.color});
+  final String label;
+  final Color  color;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: color.withValues(alpha: 0.35)),
+    ),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Container(width: 7, height: 7,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+      const SizedBox(width: 5),
+      Text(label, style: TextStyle(fontSize: 10,
+          fontWeight: FontWeight.w700, color: color)),
+    ]),
+  );
+}
+
+({String label, Color color}) _ohtNodeState(DeviceStatusModel s) {
+  if (s.nodePaired == false) {
+    return (label: 'No node', color: AppColors.textDisabled);
+  }
+  if (s.isStale) return (label: 'Unknown', color: AppColors.textDisabled);
+  if (s.levelValidity == AppConstants.levelValid) {
+    return (label: 'Online', color: AppColors.success);
+  }
+  if (s.levelValidity == 'fault') {
+    return (label: 'Float fault', color: AppColors.warning);
+  }
+  return (label: 'Offline', color: AppColors.critical);
+}
+
+({String label, Color color}) _ugNodeState(DeviceStatusModel s) {
+  if (s.isStale) return (label: 'Unknown', color: AppColors.textDisabled);
+  if (s.ugTankLevelValidity == AppConstants.levelValid) {
+    return (label: 'Online', color: AppColors.success);
+  }
+  if (s.ugTankLevelValidity == 'fault') {
+    return (label: 'Float fault', color: AppColors.warning);
+  }
+  return (label: 'Offline', color: AppColors.critical);
+}
+
+/// One aligned table for the tanks: the same rows for each tank, so the
+/// values line up under each other.
+class _TankTable extends StatelessWidget {
+  const _TankTable({
+    required this.status,
+    required this.config,
+    required this.showUg,
+  });
+  final DeviceStatusModel  status;
+  final DeviceConfigModel? config;
+  final bool               showUg;
+
+  Widget _lab(String t) => Padding(
+    padding: const EdgeInsets.only(right: 10),
+    child: Text(t, style: TextStyle(fontSize: 10,
+        fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+  );
+
+  Widget _cell(Widget w) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Align(alignment: Alignment.centerLeft, child: w),
+  );
+
+  Widget _head(String t) => Text(t, style: TextStyle(fontSize: 10,
+      fontWeight: FontWeight.w800, color: AppColors.textSecondary,
+      letterSpacing: 0.8));
+
+  Widget _level(bool valid, int pct, String? stage, Color color) => Row(
+    crossAxisAlignment: CrossAxisAlignment.baseline,
+    textBaseline: TextBaseline.alphabetic,
+    mainAxisSize: MainAxisSize.min, children: [
+      Text(valid ? '$pct%' : '—', style: TextStyle(fontSize: 22,
+          fontWeight: FontWeight.w900, color: color, letterSpacing: -1)),
+      if (stage != null) ...[
+        const SizedBox(width: 5),
+        Text(stage, style: TextStyle(fontSize: 11,
+            fontWeight: FontWeight.w800, color: color)),
+      ],
+    ]);
+
+  Widget _cap(bool valid, int pct, int cap) {
+    if (cap <= 0) {
+      return Text('—', style: TextStyle(fontSize: 12,
+          color: AppColors.textSecondary));
+    }
+    final vol = valid ? _fmtVol((cap * pct / 100).round()) : '—';
+    return Text('$vol / ${_fmtVol(cap)} L', style: TextStyle(fontSize: 12,
+        fontWeight: FontWeight.w700, color: AppColors.textPrimary));
+  }
+
+  Widget _floats(String validity) {
+    final ok = validity == AppConstants.levelValid;
+    final bad = validity == 'fault';
+    final c = ok ? AppColors.success
+        : bad ? AppColors.critical : AppColors.textDisabled;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(ok ? Icons.check_circle : bad ? Icons.error : Icons.help_outline,
+          size: 14, color: c),
+      const SizedBox(width: 4),
+      Text(ok ? 'OK' : bad ? 'Wrong' : 'No data',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
+              color: c)),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cfg = config;
+    final oValid = status.levelValidity == AppConstants.levelValid;
+    final oStage = oValid ? cfg?.ohtStage(status.waterLevelPercent) : null;
+    final oColor = !oValid ? AppColors.textDisabled
+        : oStage != null ? AppColors.forStage(oStage)
+        : AppColors.forLevel(status.waterLevelPercent);
+    final oState = _ohtNodeState(status);
+
+    final uValid = status.ugTankLevelValidity == AppConstants.levelValid;
+    final uStage = uValid ? cfg?.ugStage(status.ugTankLevelPercent) : null;
+    final uColor = uStage != null
+        ? AppColors.forStage(uStage) : AppColors.textDisabled;
+    final uState = _ugNodeState(status);
+
+    final rows = <TableRow>[
+      TableRow(children: [
+        const SizedBox.shrink(),
+        _cell(_head('OVERHEAD TANK')),
+        if (showUg) _cell(_head('UG TANK')),
+      ]),
+      TableRow(children: [
+        _lab('Status'),
+        _cell(_StatusMark(label: oState.label, color: oState.color)),
+        if (showUg)
+          _cell(_StatusMark(label: uState.label, color: uState.color)),
+      ]),
+      TableRow(children: [
+        _lab('Level'),
+        _cell(_level(oValid, status.waterLevelPercent,
+            oStage?.label, oColor)),
+        if (showUg)
+          _cell(_level(uValid, status.ugTankLevelPercent,
+              uStage?.label, uColor)),
+      ]),
+      TableRow(children: [
+        _lab('Capacity'),
+        _cell(_cap(oValid, status.waterLevelPercent,
+            cfg?.tankCapacityLitres ?? 0)),
+        if (showUg)
+          _cell(_cap(uValid, status.ugTankLevelPercent,
+              cfg?.ugTankCapacityLitres ?? 0)),
+      ]),
+      TableRow(children: [
+        _lab('Floats'),
+        _cell(_floats(status.levelValidity)),
+        if (showUg) _cell(_floats(status.ugTankLevelValidity)),
+      ]),
+    ];
+
+    return Table(
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      columnWidths: {
+        0: const IntrinsicColumnWidth(),
+        1: const FlexColumnWidth(),
+        if (showUg) 2: const FlexColumnWidth(),
+      },
+      border: TableBorder(
+          horizontalInside: BorderSide(color: AppColors.divider, width: 1)),
+      children: rows,
+    );
   }
 }
 
@@ -2099,47 +2206,6 @@ class _PushDomeState extends State<_PushDome> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Node link status shown above the overhead tank.
-/// The hub does not send a separate "node online" flag, so it is read from the
-/// level validity: valid = node is talking, fault = node talking but a float is
-/// wrong, anything else = no fresh data from the node.
-class _NodeChip extends StatelessWidget {
-  const _NodeChip({required this.status});
-  final DeviceStatusModel status;
-
-  @override
-  Widget build(BuildContext context) {
-    final String label;
-    final Color color;
-    if (status.nodePaired == false) {
-      label = 'No node paired'; color = AppColors.textDisabled;
-    } else if (status.isStale) {
-      label = 'Node unknown';   color = AppColors.textDisabled;
-    } else if (status.levelValidity == 'valid') {
-      label = 'Node online';    color = AppColors.success;
-    } else if (status.levelValidity == 'fault') {
-      label = 'Node float fault'; color = AppColors.warning;
-    } else {
-      label = 'Node offline';   color = AppColors.critical;
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 7, height: 7,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-        const SizedBox(width: 5),
-        Text(label, style: TextStyle(fontSize: 10,
-            fontWeight: FontWeight.w700, color: color)),
-      ]),
     );
   }
 }
