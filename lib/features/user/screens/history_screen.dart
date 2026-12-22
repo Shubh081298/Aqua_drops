@@ -85,7 +85,7 @@ class _RangePicker extends StatelessWidget {
         onTap: () => onChanged(r),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
             color: sel ? AppColors.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
