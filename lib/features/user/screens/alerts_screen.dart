@@ -20,6 +20,8 @@ class AlertsScreen extends ConsumerStatefulWidget {
 
 class _AlertsScreenState extends ConsumerState<AlertsScreen> {
   String _filter = 'all'; // 'all' | 'active' | 'resolved'
+  bool _showAllEarlier = false;
+  static const int _earlierLimit = 5;
 
   @override
   Widget build(BuildContext context) {
@@ -33,8 +35,17 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
         error: (e, _) => Center(child: Text('$e',
             style: const TextStyle(color: AppColors.critical))),
         data: (alerts) {
-          final filtered = _applyFilter(alerts);
+          // Unresolved alerts get cards with buttons; resolved ones fold
+          // into one-line rows under "Earlier".
+          final needs   = alerts.where((a) => !a.isResolved).toList();
+          final earlier = alerts.where((a) => a.isResolved).toList();
           final activeCount = alerts.where((a) => a.isActive).length;
+          final showNeeds   = _filter != 'resolved';
+          final showEarlier = _filter != 'active';
+          final nothing = (!showNeeds || needs.isEmpty) &&
+                          (!showEarlier || earlier.isEmpty);
+          final shownEarlier = _showAllEarlier
+              ? earlier : earlier.take(_earlierLimit).toList();
 
           return Column(children: [
             // Header bar
@@ -70,20 +81,42 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
             Divider(height: 1, color: AppColors.border),
 
             Expanded(
-              child: filtered.isEmpty
+              child: nothing
                   ? _EmptyState(filter: _filter)
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: 10),
-                      itemBuilder: (_, i) => _AlertCard(
-                        alert: filtered[i],
-                        onAcknowledge: filtered[i].isActive
-                            ? () => _acknowledge(filtered[i]) : null,
-                        onResolve: !filtered[i].isResolved
-                            ? () => _resolve(filtered[i]) : null,
-                      ),
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                      children: [
+                        if (showNeeds && needs.isNotEmpty) ...[
+                          _SectionLabel('NEEDS ATTENTION \u00b7 ${needs.length}'),
+                          for (final a in needs) Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _AlertCard(
+                              alert: a,
+                              onAcknowledge: a.isActive
+                                  ? () => _acknowledge(a) : null,
+                              onResolve: () => _resolve(a),
+                            ),
+                          ),
+                        ] else if (_filter == 'all' && needs.isEmpty) ...[
+                          const _SectionLabel('NEEDS ATTENTION \u00b7 0'),
+                          const _AllClearCard(),
+                        ],
+                        if (showEarlier && earlier.isNotEmpty) ...[
+                          _SectionLabel('EARLIER \u00b7 ${earlier.length}'),
+                          _EarlierList(alerts: shownEarlier),
+                          if (earlier.length > _earlierLimit)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton(
+                                onPressed: () => setState(
+                                    () => _showAllEarlier = !_showAllEarlier),
+                                child: Text(_showAllEarlier
+                                    ? 'Show fewer'
+                                    : 'Show all ${earlier.length}'),
+                              ),
+                            ),
+                        ],
+                      ],
                     ),
             ),
           ]);
@@ -91,12 +124,6 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
       ),
     );
   }
-
-  List<AlertModel> _applyFilter(List<AlertModel> all) => switch (_filter) {
-    'active'   => all.where((a) => a.isActive).toList(),
-    'resolved' => all.where((a) => a.isResolved || a.isAcknowledged).toList(),
-    _          => all,
-  };
 
   Future<void> _acknowledge(AlertModel a) async {
     try {
@@ -158,204 +185,308 @@ class _FilterBar extends StatelessWidget {
   ]);
 }
 
-// ── Alert card ────────────────────────────────────────────────────────────────
+// ── Section label ─────────────────────────────────────────────────────────────
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
+    child: Text(text, style: TextStyle(fontSize: 11,
+        fontWeight: FontWeight.w700, letterSpacing: 0.9,
+        color: AppColors.textSecondary)),
+  );
+}
+
+class _AllClearCard extends StatelessWidget {
+  const _AllClearCard();
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+        color: AppColors.card, borderRadius: BorderRadius.circular(14),
+        boxShadow: _kShadow),
+    child: Row(children: [
+      const Icon(Icons.check_circle_outline_rounded, size: 18,
+          color: AppColors.success),
+      const SizedBox(width: 10),
+      Expanded(child: Text('Nothing needs attention. Your system is '
+          'running normally.', style: TextStyle(fontSize: 13,
+          color: AppColors.textSecondary))),
+    ]),
+  );
+}
+
+// ── Alert card (active or acknowledged) ──────────────────────────────────────
 class _AlertCard extends StatelessWidget {
   const _AlertCard({
     required this.alert,
     required this.onAcknowledge,
     required this.onResolve,
   });
-  final AlertModel       alert;
-  final VoidCallback?    onAcknowledge;
-  final VoidCallback?    onResolve;
+  final AlertModel    alert;
+  final VoidCallback? onAcknowledge;
+  final VoidCallback  onResolve;
 
   @override
   Widget build(BuildContext context) {
-    final meta   = _alertMeta(alert.alertType);
-    final color  = _statusColor(alert.status);
-    final dimmed = alert.isResolved;
+    final meta  = _alertMeta(alert.alertType);
+    final color = _statusColor(alert.status);
+    final body  = _bodyText(alert);
+    final relay = alert.alertType == AppConstants.alertMotorRelayOff;
 
-    return Opacity(
-      opacity: dimmed ? 0.65 : 1.0,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: _kShadow,
-          border: alert.isActive
-              ? Border.all(color: meta.color.withValues(alpha: 0.35))
-              : null,
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          // Top strip
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: _kShadow,
+        border: Border.all(color: meta.color.withValues(alpha: 0.30)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
-            padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: meta.color.withValues(alpha: 0.07),
-              borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(14)),
-            ),
+                color: meta.color.withValues(alpha: 0.12),
+                shape: BoxShape.circle),
+            child: Icon(meta.icon, size: 16, color: meta.color),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(meta.title, style: TextStyle(fontSize: 14,
+                fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+            if (body != null) ...[
+              const SizedBox(height: 2),
+              Text(body, style: TextStyle(fontSize: 12.5, height: 1.35,
+                  fontWeight: relay ? FontWeight.w700 : FontWeight.w400,
+                  color: relay ? AppColors.critical
+                               : AppColors.textSecondary)),
+            ],
+          ])),
+          const SizedBox(width: 8),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('${alert.timeApprox ? '\u2248 ' : ''}${_fmtTime(alert.createdAt)}',
+                style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+            const SizedBox(height: 4),
+            _StatusPill(status: alert.status, color: color),
+          ]),
+        ]),
+        if (alert.level != null || alert.motorAmps != null) ...[
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.only(left: 42),
             child: Row(children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                    color: meta.color.withValues(alpha: 0.12),
-                    shape: BoxShape.circle),
-                child: Icon(meta.icon, size: 16, color: meta.color),
-              ),
-              const SizedBox(width: 10),
-              Expanded(child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(meta.title, style: TextStyle(fontSize: 13,
-                    fontWeight: FontWeight.w700, color: meta.color)),
-                Text('${alert.timeApprox ? '\u2248 ' : ''}${_fmtTime(alert.createdAt)}',
+              if (alert.level != null) ...[
+                _InfoChip(Icons.water_drop_outlined, 'Level: ${alert.level}%',
+                    AppColors.forLevel(alert.level!)),
+                const SizedBox(width: 8),
+              ],
+              if (alert.motorAmps != null)
+                _InfoChip(Icons.bolt_outlined,
+                    '${alert.motorAmps!.toStringAsFixed(1)} A',
+                    AppColors.forCurrent(alert.motorAmps!)),
+            ]),
+          ),
+        ],
+        if (alert.acknowledgedAt != null) ...[
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.only(left: 42),
+            child: Row(children: [
+              Icon(Icons.check_circle_outline, size: 12,
+                  color: AppColors.textSecondary),
+              const SizedBox(width: 4),
+              Text('Acknowledged ${_fmtTime(alert.acknowledgedAt!)}',
+                  style: TextStyle(fontSize: 11,
+                      color: AppColors.textSecondary)),
+            ]),
+          ),
+        ],
+        const SizedBox(height: 12),
+        Row(children: [
+          if (onAcknowledge != null) ...[
+            _ActionBtn(
+              label: 'Acknowledge',
+              icon: Icons.check_outlined,
+              color: AppColors.warning,
+              onTap: onAcknowledge!,
+            ),
+            const SizedBox(width: 10),
+          ],
+          _ActionBtn(
+            label: 'Resolve',
+            icon: Icons.verified_outlined,
+            color: AppColors.success,
+            onTap: onResolve,
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Text('Resolving stops the hub beeping. If the problem is still '
+            'there, you\u2019ll get a new alert in 30 minutes.',
+            style: TextStyle(fontSize: 11, height: 1.35,
+                color: AppColors.textSecondary)),
+      ]),
+    );
+  }
+}
+
+// ── Earlier: resolved alerts as one-line rows, tap to open ───────────────────
+class _EarlierList extends StatelessWidget {
+  const _EarlierList({required this.alerts});
+  final List<AlertModel> alerts;
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+        color: AppColors.card, borderRadius: BorderRadius.circular(14),
+        boxShadow: _kShadow),
+    clipBehavior: Clip.antiAlias,
+    child: Column(children: [
+      for (var i = 0; i < alerts.length; i++) ...[
+        if (i > 0) Divider(height: 1, color: AppColors.border),
+        _EarlierRow(key: ValueKey(alerts[i].id), alert: alerts[i]),
+      ],
+    ]),
+  );
+}
+
+class _EarlierRow extends StatefulWidget {
+  const _EarlierRow({super.key, required this.alert});
+  final AlertModel alert;
+  @override
+  State<_EarlierRow> createState() => _EarlierRowState();
+}
+
+class _EarlierRowState extends State<_EarlierRow> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final a    = widget.alert;
+    final meta = _alertMeta(a.alertType);
+    final body = _bodyText(a);
+
+    return InkWell(
+      onTap: () => setState(() => _open = !_open),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                  color: AppColors.cardSubtle, shape: BoxShape.circle),
+              child: Icon(meta.icon, size: 14,
+                  color: AppColors.textSecondary),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(meta.title, maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary))),
+            const SizedBox(width: 8),
+            Text(_fmtTime(a.createdAt), style: TextStyle(fontSize: 11,
+                color: AppColors.textSecondary)),
+            const SizedBox(width: 4),
+            Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                size: 18, color: AppColors.textSecondary),
+          ]),
+          if (_open) Padding(
+            padding: const EdgeInsets.only(left: 38, top: 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+              if (body != null) Text(body, style: TextStyle(fontSize: 12.5,
+                  height: 1.35, color: AppColors.textSecondary)),
+              if (a.level != null || a.motorAmps != null) ...[
+                const SizedBox(height: 8),
+                Row(children: [
+                  if (a.level != null) ...[
+                    _InfoChip(Icons.water_drop_outlined, 'Level: ${a.level}%',
+                        AppColors.forLevel(a.level!)),
+                    const SizedBox(width: 8),
+                  ],
+                  if (a.motorAmps != null)
+                    _InfoChip(Icons.bolt_outlined,
+                        '${a.motorAmps!.toStringAsFixed(1)} A',
+                        AppColors.forCurrent(a.motorAmps!)),
+                ]),
+              ],
+              if (a.acknowledgedAt != null) ...[
+                const SizedBox(height: 8),
+                Text('Acknowledged ${_fmtTime(a.acknowledgedAt!)}',
                     style: TextStyle(fontSize: 11,
                         color: AppColors.textSecondary)),
-              ])),
-              _StatusPill(status: alert.status, color: color),
-            ]),
-          ),
-
-          // Body
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (alert.alertType == AppConstants.alertMotorRelayOff) ...[
-                Text('The hub has switched its relay off, but the motor is '
-                    'still drawing current. Switch the motor off at the '
-                    'starter / main switch now.',
-                    style: const TextStyle(fontSize: 13,
-                        fontWeight: FontWeight.w700, color: AppColors.critical)),
-                const SizedBox(height: 8),
-              ] else if (alert.message != null && alert.message!.isNotEmpty) ...[
-                Text(alert.message!, style: TextStyle(fontSize: 13,
-                    color: AppColors.textPrimary)),
-                const SizedBox(height: 8),
               ],
-              Row(children: [
-                if (alert.level != null) ...[
-                  _InfoChip(Icons.water_drop_outlined,
-                      'Level: ${alert.level}%',
-                      AppColors.forLevel(alert.level!)),
-                  const SizedBox(width: 8),
-                ],
-                if (alert.motorAmps != null) ...[
-                  _InfoChip(Icons.bolt_outlined,
-                      '${alert.motorAmps!.toStringAsFixed(1)} A',
-                      AppColors.forCurrent(alert.motorAmps!)),
-                ],
-              ]),
-              if (alert.acknowledgedAt != null) ...[
-                const SizedBox(height: 8),
-                Row(children: [
-                  Icon(Icons.check_circle_outline, size: 12,
-                      color: AppColors.textSecondary),
-                  const SizedBox(width: 4),
-                  Text('Acknowledged ${_fmtTime(alert.acknowledgedAt!)}',
-                      style: TextStyle(fontSize: 11,
-                          color: AppColors.textSecondary)),
-                ]),
-              ],
-              if (alert.resolvedAt != null) ...[
-                const SizedBox(height: 4),
-                Row(children: [
-                  const Icon(Icons.verified_outlined, size: 12,
-                      color: AppColors.success),
-                  const SizedBox(width: 4),
-                  Text('Resolved ${_fmtTime(alert.resolvedAt!)}',
-                      style: const TextStyle(fontSize: 11,
-                          color: AppColors.success)),
-                ]),
+              if (a.resolvedAt != null) ...[
+                const SizedBox(height: 2),
+                Text('Resolved ${_fmtTime(a.resolvedAt!)}',
+                    style: const TextStyle(fontSize: 11,
+                        color: AppColors.success)),
               ],
             ]),
           ),
-
-          // Actions
-          if (onAcknowledge != null || onResolve != null) ...[
-            Divider(height: 1, color: AppColors.border),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-              child: Row(children: [
-                if (onAcknowledge != null)
-                  _ActionBtn(
-                    label: 'Acknowledge',
-                    icon: Icons.check_outlined,
-                    color: AppColors.warning,
-                    onTap: onAcknowledge!,
-                  ),
-                if (onAcknowledge != null && onResolve != null)
-                  const SizedBox(width: 10),
-                if (onResolve != null)
-                  _ActionBtn(
-                    label: 'Mark Resolved',
-                    icon: Icons.verified_outlined,
-                    color: AppColors.success,
-                    onTap: onResolve!,
-                  ),
-              ]),
-            ),
-            if (onResolve != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-                child: Text(
-                  'Resolving stops the hub beeping. If the problem is still '
-                  'there, you\u2019ll get a new alert in 30 minutes.',
-                  style: TextStyle(fontSize: 11, height: 1.35,
-                      color: AppColors.textSecondary)),
-              ),
-          ],
         ]),
       ),
     );
   }
+}
 
-  _AlertMetaDef _alertMeta(String type) => switch (type) {
-    AppConstants.alertCriticalLow    => _AlertMetaDef(
-        Icons.warning_rounded,       'Critical Low Water', AppColors.critical),
-    AppConstants.alertMotorAutoStart => _AlertMetaDef(
-        Icons.play_circle_outline,   'Motor Auto-Started', AppColors.warning),
-    AppConstants.alertTankFull       => _AlertMetaDef(
-        Icons.water_damage_outlined, 'Tank Full',          AppColors.success),
-    AppConstants.alertDryRun         => _AlertMetaDef(
-        Icons.error_outline_rounded, 'Dry Run Detected',  AppColors.critical),
-    AppConstants.alertNodeOffline    => _AlertMetaDef(
-        Icons.wifi_off_rounded,      'Hub Offline',       AppColors.textDisabled),
-    AppConstants.alertMotorOverload  => _AlertMetaDef(
-        Icons.bolt_outlined,         'Motor Overload',    AppColors.critical),
-    AppConstants.alertMotorRelayOff  => _AlertMetaDef(
-        Icons.power_off_outlined,    'Switch off at the starter', AppColors.critical),
-    AppConstants.alertMotorFault     => _AlertMetaDef(
-        Icons.report_problem_outlined, 'Motor Fault',     AppColors.critical),
-    AppConstants.alertUgTankEmpty    => _AlertMetaDef(
-        Icons.storage_outlined,      'Underground Tank Empty', AppColors.critical),
-    AppConstants.alertSinglePhase    => _AlertMetaDef(
-        Icons.flash_off_rounded,     'Phase Lost - Motor Stopped', AppColors.critical),
-    AppConstants.alertImbalance      => _AlertMetaDef(
-        Icons.balance_rounded,       'Current Imbalance', AppColors.warning),
-    AppConstants.alertCurrentDrift   => _AlertMetaDef(
-        Icons.trending_up_rounded,   'Running Current Rising', AppColors.warning),
-    AppConstants.alertShortCycling   => _AlertMetaDef(
-        Icons.repeat_rounded,        'Motor Starting Too Often', AppColors.warning),
-    _                                => _AlertMetaDef(
-        Icons.notifications_outlined,'Alert',             AppColors.primary),
-  };
-
-  Color _statusColor(String s) => switch (s) {
-    AppConstants.alertActive       => AppColors.critical,
-    AppConstants.alertAcknowledged => AppColors.warning,
-    AppConstants.alertResolved     => AppColors.success,
-    _                              => AppColors.textDisabled,
-  };
-
-  String _fmtTime(DateTime dt) {
-    final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 1)  return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours   < 24) return '${diff.inHours}h ago';
-    if (diff.inDays    < 7)  return '${diff.inDays}d ago';
-    return '${dt.day}/${dt.month}/${dt.year}';
+String? _bodyText(AlertModel a) {
+  if (a.alertType == AppConstants.alertMotorRelayOff) {
+    return 'The hub has switched its relay off, but the motor is still '
+        'drawing current. Switch the motor off at the starter / main '
+        'switch now.';
   }
+  final m = a.message;
+  return (m == null || m.isEmpty) ? null : m;
+}
+
+_AlertMetaDef _alertMeta(String type) => switch (type) {
+  AppConstants.alertCriticalLow    => _AlertMetaDef(
+      Icons.warning_rounded,       'Critical Low Water', AppColors.critical),
+  AppConstants.alertMotorAutoStart => _AlertMetaDef(
+      Icons.play_circle_outline,   'Motor Auto-Started', AppColors.warning),
+  AppConstants.alertTankFull       => _AlertMetaDef(
+      Icons.water_damage_outlined, 'Tank Full',          AppColors.success),
+  AppConstants.alertDryRun         => _AlertMetaDef(
+      Icons.error_outline_rounded, 'Dry Run Detected',  AppColors.critical),
+  AppConstants.alertNodeOffline    => _AlertMetaDef(
+      Icons.wifi_off_rounded,      'Hub Offline',       AppColors.textDisabled),
+  AppConstants.alertMotorOverload  => _AlertMetaDef(
+      Icons.bolt_outlined,         'Motor Overload',    AppColors.critical),
+  AppConstants.alertMotorRelayOff  => _AlertMetaDef(
+      Icons.power_off_outlined,    'Switch off at the starter', AppColors.critical),
+  AppConstants.alertMotorFault     => _AlertMetaDef(
+      Icons.report_problem_outlined, 'Motor Fault',     AppColors.critical),
+  AppConstants.alertUgTankEmpty    => _AlertMetaDef(
+      Icons.storage_outlined,      'Underground Tank Empty', AppColors.critical),
+  AppConstants.alertSinglePhase    => _AlertMetaDef(
+      Icons.flash_off_rounded,     'Phase Lost - Motor Stopped', AppColors.critical),
+  AppConstants.alertImbalance      => _AlertMetaDef(
+      Icons.balance_rounded,       'Current Imbalance', AppColors.warning),
+  AppConstants.alertCurrentDrift   => _AlertMetaDef(
+      Icons.trending_up_rounded,   'Running Current Rising', AppColors.warning),
+  AppConstants.alertShortCycling   => _AlertMetaDef(
+      Icons.repeat_rounded,        'Motor Starting Too Often', AppColors.warning),
+  _                                => _AlertMetaDef(
+      Icons.notifications_outlined,'Alert',             AppColors.primary),
+};
+
+Color _statusColor(String s) => switch (s) {
+  AppConstants.alertActive       => AppColors.critical,
+  AppConstants.alertAcknowledged => AppColors.warning,
+  AppConstants.alertResolved     => AppColors.success,
+  _                              => AppColors.textDisabled,
+};
+
+String _fmtTime(DateTime dt) {
+  final diff = DateTime.now().difference(dt);
+  if (diff.inMinutes < 1)  return 'Just now';
+  if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+  if (diff.inHours   < 24) return '${diff.inHours}h ago';
+  if (diff.inDays    < 7)  return '${diff.inDays}d ago';
+  return '${dt.day}/${dt.month}/${dt.year}';
 }
 
 class _AlertMetaDef {
