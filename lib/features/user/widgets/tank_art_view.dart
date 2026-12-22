@@ -228,26 +228,16 @@ class _WaterPainter extends CustomPainter {
     canvas.save();
     canvas.clipPath(_waterClip());
 
-    canvas.drawRect(Rect.fromLTRB(_wl, top + 14, _wr, bottom),
-        Paint()..color = color.withValues(alpha: 0.85));
-
-    // surface wave
-    if (_wh * fraction > 40) {
-      const amp = 14.0;
-      final p = Path()..moveTo(_wl, top + amp);
-      for (double x = 0; x <= _ww; x += 4) {
-        p.lineTo(_wl + x,
-            top + amp * math.sin((x / _ww) * 2.5 * 2 * math.pi + wave));
-      }
-      p
-        ..lineTo(_wr, top + amp + 80)
-        ..lineTo(_wl, top + amp + 80)
-        ..close();
-      canvas.drawPath(p, Paint()..color = color.withValues(alpha: 0.90));
-    }
+    // plain, flat water level (no waves)
+    canvas.drawRect(Rect.fromLTRB(_wl, top, _wr, bottom),
+        Paint()..color = color.withValues(alpha: 0.88));
+    canvas.drawLine(Offset(_wl, top + 1.5), Offset(_wr, top + 1.5),
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.55)
+          ..strokeWidth = 3);
 
     // depth: lighter at the surface, deeper below
-    final depth = Rect.fromLTRB(_wl, top - 14, _wr, bottom);
+    final depth = Rect.fromLTRB(_wl, top, _wr, bottom);
     canvas.drawRect(
         depth,
         Paint()
