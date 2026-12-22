@@ -807,6 +807,1365 @@ class _TankInfoBlock extends StatelessWidget {
   }
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// COMMAND STATUS BANNER
+// ═══════════════════════════════════════════════════════════════════════════════
+class _CommandStatusBanner extends ConsumerStatefulWidget {
+  const _CommandStatusBanner({
+    required this.deviceId,
+    required this.commandId,
+    required this.commandType,
+    required this.onDismiss,
+    this.motorState = '',
+  });
+  final String   deviceId;
+  final String   commandId;
+  final String   commandType;
+  final String   motorState;
+  final VoidCallback onDismiss;
+
+  @override
+  ConsumerState<_CommandStatusBanner> createState() =>
+      _CommandStatusBannerState();
+}
+
+class _CommandStatusBannerState extends ConsumerState<_CommandStatusBanner> {
+  bool _autoDismissed = false;
+
+  static const _cmdLabels = {
+    AppConstants.cmdMotorOn:      'Motor Start',
+    AppConstants.cmdMotorOff:     'Motor Stop',
+    AppConstants.cmdReturnToAuto: 'Return to Auto',
+    AppConstants.cmdMotorFaultClear: 'Clear Fault',
+  };
+
+  /// Why a command failed: the hub's own message if it sent one, otherwise
+  /// derived from the current motor state.
+  String? _failReason(Map<String, dynamic> data) {
+    final msg = data['resultMessage'];
+    if (msg is String && msg.trim().isNotEmpty) return msg.trim();
+    if (widget.commandType == AppConstants.cmdMotorOn) {
+      return switch (widget.motorState) {
+        AppConstants.motorCooldown => 'cooling down',
+        AppConstants.motorFault    => 'motor fault',
+        AppConstants.motorStopping => 'motor is stopping',
+        _                          => null,
+      };
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(commandStatusProvider(
+        (deviceId: widget.deviceId, commandId: widget.commandId)));
+
+    return async.when(
+      loading: () => _banner(
+        icon: Icons.hourglass_top_rounded,
+        label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Sending…',
+        color: AppColors.primary,
+        showDismiss: false,
+      ),
+      error: (err, st) => _banner(
+        icon: Icons.error_outline_rounded,
+        label: 'Command failed to send',
+        color: AppColors.critical,
+        showDismiss: true,
+      ),
+      data: (data) {
+        if (data == null) {
+          return _banner(
+            icon: Icons.hourglass_top_rounded,
+            label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Sending…',
+            color: AppColors.primary,
+            showDismiss: false,
+          );
+        }
+        final status = data['status'] as String? ?? AppConstants.cmdPending;
+        switch (status) {
+          case AppConstants.cmdPending:
+            return _banner(
+              icon: Icons.hourglass_bottom_rounded,
+              label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Pending…',
+              color: AppColors.primary,
+              showDismiss: false,
+            );
+          case AppConstants.cmdSucceeded:
+            if (!_autoDismissed) {
+              _autoDismissed = true;
+              Future.delayed(const Duration(seconds: 3), () {
+                if (mounted) widget.onDismiss();
+              });
+            }
+            return _banner(
+              icon: Icons.check_circle_outline_rounded,
+              label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Done',
+              color: AppColors.success,
+              showDismiss: true,
+            );
+          case AppConstants.cmdFailed:
+            return _banner(
+              icon: Icons.cancel_outlined,
+              label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Failed'
+                  '${_failReason(data) != null ? ': ${_failReason(data)}' : ''}',
+              color: AppColors.critical,
+              showDismiss: true,
+            );
+          case AppConstants.cmdExpired:
+            return _banner(
+              icon: Icons.timer_off_outlined,
+              label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Expired (hub offline?)',
+              color: AppColors.warning,
+              showDismiss: true,
+            );
+          default:
+            return const SizedBox.shrink();
+        }
+      },
+    );
+  }
+
+  Widget _banner({
+    required IconData icon,
+    required String   label,
+    required Color    color,
+    required bool     showDismiss,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Row(children: [
+        Icon(icon, size: 15, color: color),
+        const SizedBox(width: 8),
+        Expanded(child: Text(label,
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
+                color: color))),
+        if (showDismiss)
+          GestureDetector(
+            onTap: widget.onDismiss,
+            child: Icon(Icons.close_rounded, size: 15,
+                color: color.withValues(alpha: 0.6)),
+          ),
+      ]),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TODAY'S STATS CARD
+// ═══════════════════════════════════════════════════════════════════════════════
+class _WaterTodayCard extends ConsumerWidget {
+  const _WaterTodayCard({required this.deviceId, this.config, this.onTap});
+  final String             deviceId;
+  final DeviceConfigModel? config;
+  final VoidCallback?      onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rows = ref.watch(deviceHistoryProvider(
+        (deviceId: deviceId, range: HistoryRange.h24))).valueOrNull;
+    final u   = rows == null ? null : computeWaterUsage(rows);
+    final cap = config?.tankCapacityLitres ?? 0;
+    final has = u != null && u.hasData;
+
+    String vol(int pct) => cap > 0
+        ? _fmtVol(WaterUsage.litres(pct, cap)) : '$pct';
+    final unit = cap > 0 ? 'L' : '%';
+
+    Widget stat(String label, String value, String? u2, Color color) =>
+      Expanded(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text.rich(TextSpan(children: [
+          TextSpan(text: value, style: TextStyle(fontSize: 20,
+              fontWeight: FontWeight.w900, height: 1.1, color: color)),
+          if (u2 != null)
+            TextSpan(text: ' $u2', style: TextStyle(fontSize: 11,
+                fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+        ])),
+        const SizedBox(height: 2),
+        Text(label, style: TextStyle(fontSize: 11,
+            color: AppColors.textSecondary)),
+      ]));
+
+    Widget vDiv() => Container(width: 1, height: 36,
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        color: AppColors.border);
+
+    return GestureDetector(
+      onTap: onTap,
+      child: _SaasCard(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            Icon(Icons.water_drop_outlined, size: 14,
+                color: AppColors.textSecondary),
+            const SizedBox(width: 6),
+            Text('WATER TODAY', style: TextStyle(fontSize: 11,
+                fontWeight: FontWeight.w700, letterSpacing: 1.0,
+                color: AppColors.textSecondary)),
+            const Spacer(),
+            Text('Last 24 h', style: TextStyle(fontSize: 10,
+                color: AppColors.textDisabled)),
+          ]),
+          const SizedBox(height: 8),
+          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            stat('Filled', has ? '+${vol(u!.filledPct)}' : '\u2014',
+                has ? unit : null, AppColors.success),
+            vDiv(),
+            stat('Used', has ? vol(u!.usedPct) : '\u2014',
+                has ? unit : null, AppColors.secondary),
+            vDiv(),
+            stat('Level range',
+                has ? '${u!.minLevel}\u2013${u!.maxLevel}' : '\u2014',
+                has ? '%' : null, AppColors.textPrimary),
+          ]),
+          const SizedBox(height: 6),
+          Text(cap > 0
+                  ? 'Logic-based consumption estimate from the tank level '
+                    'sensors \u00b7 tank size $cap L'
+                  : 'Logic-based consumption estimate from the tank level '
+                    'sensors \u00b7 set the tank size in Settings for litres',
+              style: TextStyle(fontSize: 10, height: 1.3,
+                  color: AppColors.textDisabled)),
+        ]),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// COMPACT STATUS CARD (right column)
+// ═══════════════════════════════════════════════════════════════════════════════
+class _CompactStatusCard extends StatelessWidget {
+  const _CompactStatusCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.valueColor,
+    required this.iconColor,
+    this.subtitle,
+  });
+  final IconData icon;
+  final String   label;
+  final String   value;
+  final Color    valueColor;
+  final Color    iconColor;
+  final String?  subtitle;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: _kShadow),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      Container(
+        padding: const EdgeInsets.all(9),
+        decoration: BoxDecoration(
+            color: iconColor.withValues(alpha: 0.1), shape: BoxShape.circle),
+        child: Icon(icon, size: 18, color: iconColor),
+      ),
+      const SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+        Text(label, style: TextStyle(fontSize: 10,
+            fontWeight: FontWeight.w600, color: AppColors.textSecondary,
+            letterSpacing: 0.4)),
+        const SizedBox(height: 2),
+        Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
+            color: valueColor), overflow: TextOverflow.ellipsis),
+        if (subtitle != null)
+          Text(subtitle!, style: TextStyle(fontSize: 10,
+              color: AppColors.textSecondary), overflow: TextOverflow.ellipsis),
+      ])),
+    ]),
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MOTOR MODE CARD — plain-language status + Auto / Manual explanation.
+// (START / STOP and the motor state live in the quick bar under the tank.)
+// ═══════════════════════════════════════════════════════════════════════════════
+class _MotorCard extends StatelessWidget {
+  const _MotorCard({
+    required this.deviceId,
+    required this.status,
+    required this.onCommand,
+  });
+  final String          deviceId;
+  final DeviceStatusModel status;
+  final Future<void> Function(String, String) onCommand;
+
+  @override
+  Widget build(BuildContext context) {
+    final state  = status.motorState;
+    final starting = state == AppConstants.motorRequested ||
+        (state == AppConstants.motorRunning && !status.motorConfirmedRunning);
+
+    // Only shown when something needs explaining. Mode (Auto / Manual) is
+    // shown on the motor card and changed in Settings.
+    if (state != AppConstants.motorCooldown && !starting &&
+        state != AppConstants.motorStopping &&
+        state != AppConstants.motorFault) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (state == AppConstants.motorCooldown)
+        _InfoBox(
+          icon: Icons.ac_unit_rounded, color: AppColors.info,
+          title: 'Motor is resting',
+          note: 'After every run the motor takes a short rest. This protects '
+              'it from overheating and from starting again and again.',
+          child: _CooldownText(
+              since: status.motorStateSince, seconds: status.cooldownSeconds),
+        ),
+      if (starting)
+        _InfoBox(
+          icon: Icons.hourglass_top_rounded, color: AppColors.warning,
+          title: 'Motor is starting',
+          note: 'Waiting for the motor to draw current. This takes a few seconds.',
+        ),
+      if (state == AppConstants.motorStopping)
+        _InfoBox(
+          icon: Icons.stop_circle_outlined, color: AppColors.warning,
+          title: 'Motor is stopping',
+          note: 'It will rest for a short time before it can start again.',
+        ),
+      if (state == AppConstants.motorFault) ...[
+        _InfoBox(
+          icon: Icons.error_outline_rounded, color: AppColors.critical,
+          title: 'Motor fault',
+          note: (status.faultReason ?? '').isNotEmpty
+              ? status.faultReason!
+              : 'The hub stopped the motor to keep it safe. Check the motor '
+                'and wiring, then clear the fault.',
+        ),
+        const SizedBox(height: 10),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.critical,
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10))),
+          onPressed: () => onCommand(deviceId, AppConstants.cmdMotorFaultClear),
+          icon: const Icon(Icons.build_circle_outlined, size: 17),
+          label: const Text('Clear Fault',
+              style: TextStyle(fontWeight: FontWeight.w700))),
+      ],
+    ]);
+  }
+}
+
+String _fmtRun(Duration d) {
+  final h = d.inHours; final m = d.inMinutes % 60; final s = d.inSeconds % 60;
+  if (h > 0) return '${h}h ${m}m';
+  return m == 0 ? '${s}s' : '${m}m ${s}s';
+}
+
+/// Small tinted message box (title + optional live child + note).
+class _InfoBox extends StatelessWidget {
+  const _InfoBox({
+    required this.icon, required this.color,
+    required this.title, this.child, this.note,
+  });
+  final IconData icon;
+  final Color    color;
+  final String   title;
+  final Widget?  child;
+  final String?  note;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.09),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: color.withValues(alpha: 0.30)),
+    ),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, size: 20, color: color),
+      const SizedBox(width: 10),
+      Expanded(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: TextStyle(fontSize: 14,
+            fontWeight: FontWeight.w800, color: color)),
+        if (child != null) ...[const SizedBox(height: 3), child!],
+        if (note != null) ...[
+          const SizedBox(height: 4),
+          Text(note!, style: TextStyle(fontSize: 12, height: 1.4,
+              color: AppColors.textSecondary)),
+        ],
+      ])),
+    ]),
+  );
+}
+
+class _CmdButton extends StatelessWidget {
+  const _CmdButton({
+    required this.label, required this.icon,
+    required this.color, required this.enabled,
+    required this.onTap, this.outline = false,
+  });
+  final String   label;
+  final IconData icon;
+  final Color    color;
+  final bool     enabled;
+  final bool     outline;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (outline) {
+      return OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: color,
+          side: BorderSide(color: enabled ? color : color.withValues(alpha: 0.3)),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+        onPressed: enabled ? onTap : null,
+        icon: Icon(icon, size: 17), label: Text(label,
+            style: const TextStyle(fontWeight: FontWeight.w700)));
+    }
+    return FilledButton.icon(
+      style: FilledButton.styleFrom(
+        backgroundColor: enabled ? color : color.withValues(alpha: 0.3),
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+      onPressed: enabled ? onTap : null,
+      icon: Icon(icon, size: 17), label: Text(label,
+          style: const TextStyle(fontWeight: FontWeight.w700)));
+  }
+}
+
+// ── Cooldown countdown (needs hub fields motorStateSince + cooldownSeconds) ───
+class _CooldownText extends StatefulWidget {
+  const _CooldownText({required this.since, required this.seconds});
+  final DateTime? since;
+  final int?      seconds;
+  @override
+  State<_CooldownText> createState() => _CooldownTextState();
+}
+
+class _CooldownTextState extends State<_CooldownText> {
+  Timer? _t;
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() { _t?.cancel(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    String text = 'Ready to start again shortly';
+    if (widget.since != null && widget.seconds != null) {
+      final left = widget.seconds! -
+          DateTime.now().difference(widget.since!).inSeconds;
+      if (left > 0) {
+        text = 'Ready to start in ${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')}';
+      }
+    }
+    return Text(text, style: TextStyle(
+        fontSize: 15, fontWeight: FontWeight.w800,
+        color: AppColors.textPrimary));
+  }
+}
+
+// ── Tank node: scan + pair ────────────────────────────────────────────────────
+class _NodeCard extends ConsumerStatefulWidget {
+  const _NodeCard({required this.deviceId});
+  final String deviceId;
+  @override
+  ConsumerState<_NodeCard> createState() => _NodeCardState();
+}
+
+class _NodeCardState extends ConsumerState<_NodeCard> {
+  bool    _busy = false;
+  String? _pairingId;
+
+  CollectionReference<Map<String, dynamic>> get _cmds => FirebaseFirestore
+      .instance.collection(AppConstants.colDevices)
+      .doc(widget.deviceId).collection(AppConstants.colCommands);
+
+  void _toast(String m, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(m), behavior: SnackBarBehavior.floating,
+        backgroundColor: error ? AppColors.critical : AppColors.primary));
+  }
+
+  /// Sends a command and waits (max 20 s) for the hub's answer.
+  Future<void> _run(String type, {String? nodeId}) async {
+    setState(() { _busy = true; _pairingId = nodeId; });
+    try {
+      final ref = await _cmds.add({
+        'commandType': type,
+        'nodeId': ?nodeId,
+        'requestedBy': FirebaseAuth.instance.currentUser?.uid ?? 'unknown',
+        'status':      AppConstants.cmdPending,
+        'createdAt':   FieldValue.serverTimestamp(),
+        'expiresAt':   Timestamp.fromDate(DateTime.now().add(
+            const Duration(minutes: AppConstants.commandExpiryMin))),
+      });
+      final done = await ref.snapshots()
+          .firstWhere((d) => (d.data()?['status'] ?? 'pending') != 'pending')
+          .timeout(const Duration(seconds: 20));
+      final ok  = done.data()?['status'] == AppConstants.cmdSucceeded;
+      final msg = (done.data()?['resultMessage'] as String?) ?? '';
+      if (type == AppConstants.cmdScanStart) {
+        _toast(ok ? 'Scanning for tank nodes…'
+                  : 'Scan failed${msg.isEmpty ? '' : ': $msg'}', error: !ok);
+      } else {
+        _toast(ok ? 'Node paired'
+                  : 'Pairing failed${msg.isEmpty ? '' : ': $msg'}', error: !ok);
+      }
+    } on TimeoutException {
+      _toast('The hub did not answer. Is it online?', error: true);
+    } catch (e) {
+      _toast('Could not send: $e', error: true);
+    } finally {
+      if (mounted) setState(() { _busy = false; _pairingId = null; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status  = ref.watch(deviceStatusProvider(widget.deviceId)).valueOrNull;
+    final online  = status?.isOnline ?? false;
+    final scanning = status?.scanActive ?? false;
+    final paired   = status?.nodePaired;
+
+    return _SaasCard(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Icon(Icons.sensors_outlined, size: 14, color: AppColors.textSecondary),
+        SizedBox(width: 6),
+        Text('TANK NODE', style: TextStyle(fontSize: 11,
+            fontWeight: FontWeight.w700, color: AppColors.textSecondary,
+            letterSpacing: 1.0)),
+      ]),
+      const SizedBox(height: 10),
+      Divider(height: 1, color: AppColors.border),
+      const SizedBox(height: 12),
+      Row(children: [
+        Icon(paired == true ? Icons.check_circle : Icons.radio_button_unchecked,
+            size: 18,
+            color: paired == true ? AppColors.success : AppColors.textSecondary),
+        const SizedBox(width: 8),
+        Expanded(child: Text(
+            paired == true ? 'Tank node paired'
+                : paired == false ? 'No tank node paired yet'
+                : 'Node status unknown',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary))),
+      ]),
+      if (paired == true && status != null) ...[
+        const SizedBox(height: 8),
+        _SignalRow(status: status),
+      ],
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          side: BorderSide(color: AppColors.border),
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10))),
+        onPressed: (!online || _busy || scanning)
+            ? null : () => _run(AppConstants.cmdScanStart),
+        icon: const Icon(Icons.radar_outlined, size: 18),
+        label: Text(paired == true ? 'Scan for a new node' : 'Scan for nodes',
+            style: const TextStyle(fontWeight: FontWeight.w700)),
+      ),
+      if (!online) ...[
+        const SizedBox(height: 6),
+        Text('The hub must be online to scan.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+      ],
+      if (scanning) ...[
+        const SizedBox(height: 10),
+        LinearProgressIndicator(minHeight: 4,
+            color: AppColors.secondary, backgroundColor: AppColors.border),
+        const SizedBox(height: 6),
+        Text('Scanning (about 30 s). Power on the tank node now.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+      ],
+      ..._foundList(),
+    ]));
+  }
+
+  /// Nodes the hub heard in the last 2 minutes (never the paired one).
+  List<Widget> _foundList() {
+    final nodes = ref.watch(pairableNodesProvider(widget.deviceId)).valueOrNull
+        ?? const <DiscoveredNode>[];
+    if (nodes.isEmpty) return const [];
+    return [
+      const SizedBox(height: 14),
+      Text('Nodes found',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
+              color: AppColors.primary)),
+      const SizedBox(height: 8),
+      for (final n in nodes) _foundTile(n),
+    ];
+  }
+
+  /// One tank node per hub: pairing another one replaces the current node.
+  Future<void> _pairTapped(String newId) async {
+    final status = ref.read(deviceStatusProvider(widget.deviceId)).valueOrNull;
+    final oldId = ref.read(userDevicesProvider).valueOrNull
+        ?.where((d) => d.deviceId == widget.deviceId)
+        .map((d) => d.pairedNodeId).firstOrNull;
+    if (oldId != null || status?.nodePaired == true) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Replace tank node?'),
+          content: Text('Replace node ${oldId ?? 'currently paired'} with '
+              '$newId? The old node will stop reporting.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Replace')),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    _run(AppConstants.cmdPairNode, nodeId: newId);
+  }
+
+  Widget _foundTile(DiscoveredNode n) {
+    final id   = n.nodeId;
+    final rssi = n.rssi;
+    final busyHere = _busy && _pairingId == id;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.border)),
+      child: Row(children: [
+        Icon(Icons.memory_outlined, size: 20, color: AppColors.primary),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+          Text('Node $id', style: TextStyle(fontSize: 14,
+              fontWeight: FontWeight.w800, color: AppColors.textPrimary,
+              fontFamily: 'monospace')),
+          Text(rssi == null ? 'Signal unknown' : 'Signal $rssi dBm',
+              style: TextStyle(fontSize: 12,
+                  color: AppColors.textSecondary)),
+        ])),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10))),
+          onPressed: (_busy || id.isEmpty)
+              ? null : () => _pairTapped(id),
+          child: busyHere
+              ? const SizedBox(width: 16, height: 16,
+                  child: CircularProgressIndicator(
+                      color: Colors.white, strokeWidth: 2))
+              : const Text('Pair', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
+      ]),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SHARED COMPONENTS
+// ═══════════════════════════════════════════════════════════════════════════════
+// ── Node signal (rating comes from DeviceStatusModel.nodeSignal) ─────────────
+String _signalLabel(String sig) => switch (sig) {
+  AppConstants.signalGood => 'Good',
+  AppConstants.signalOk   => 'OK',
+  AppConstants.signalWeak => 'Weak',
+  _                       => 'No signal',
+};
+
+Color _signalColor(String sig) => switch (sig) {
+  AppConstants.signalGood => AppColors.success,
+  AppConstants.signalOk   => AppColors.warning,
+  AppConstants.signalWeak => AppColors.critical,
+  _                       => AppColors.textDisabled,
+};
+
+IconData _signalIcon(String sig) => switch (sig) {
+  AppConstants.signalGood => Icons.signal_cellular_alt_rounded,
+  AppConstants.signalOk   => Icons.signal_cellular_alt_2_bar_rounded,
+  AppConstants.signalWeak => Icons.signal_cellular_alt_1_bar_rounded,
+  _                       => Icons.signal_cellular_off_rounded,
+};
+
+/// Icon, rating word and the dBm / SNR numbers. Numbers are hidden when
+/// there is no signal (the last values would be out of date).
+class _SignalRow extends StatelessWidget {
+  const _SignalRow({required this.status});
+  final DeviceStatusModel status;
+
+  @override
+  Widget build(BuildContext context) {
+    final sig   = status.nodeSignal;
+    final color = _signalColor(sig);
+    final none  = sig == AppConstants.signalNone;
+    final nums  = <String>[
+      if (!none && status.rssi != null) '${status.rssi} dBm',
+      if (!none && status.nodeSnr != null)
+        'SNR ${status.nodeSnr!.toStringAsFixed(status.nodeSnr! % 1 == 0 ? 0 : 1)} dB',
+    ];
+    return Row(children: [
+      Icon(_signalIcon(sig), size: 20, color: color),
+      const SizedBox(width: 8),
+      Text(_signalLabel(sig), style: TextStyle(fontSize: 14,
+          fontWeight: FontWeight.w800, color: color)),
+      if (nums.isNotEmpty) ...[
+        const SizedBox(width: 10),
+        Flexible(child: Text(nums.join('  \u00b7  '), maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary))),
+      ],
+    ]);
+  }
+}
+
+class _NodeSignalCard extends StatelessWidget {
+  const _NodeSignalCard({required this.status});
+  final DeviceStatusModel status;
+  @override
+  Widget build(BuildContext context) => _SaasCard(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('TANK NODE SIGNAL', style: TextStyle(fontSize: 10,
+          fontWeight: FontWeight.w700, letterSpacing: 0.8,
+          color: AppColors.textSecondary)),
+      const SizedBox(height: 6),
+      _SignalRow(status: status),
+    ]),
+  );
+}
+
+class _SaasCard extends StatelessWidget {
+  const _SaasCard({required this.child, this.padding});
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(color: AppColors.card,
+        borderRadius: BorderRadius.circular(16), boxShadow: _kShadow,
+        border: AppColors.dark ? Border.all(color: AppColors.border) : null),
+    padding: padding ?? const EdgeInsets.all(16),
+    // ListTile / Switch ripples paint on the nearest Material; without one
+    // here they would be hidden under this Container's white fill.
+    child: Material(type: MaterialType.transparency, child: child),
+  );
+}
+
+class _OnlineBadge extends StatelessWidget {
+  const _OnlineBadge({required this.isOnline});
+  final bool isOnline;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: (isOnline ? AppColors.success : AppColors.critical)
+          .withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(
+          color: isOnline ? AppColors.success : AppColors.critical)),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Container(width: 7, height: 7,
+          decoration: BoxDecoration(
+              color: isOnline ? AppColors.success : AppColors.critical,
+              shape: BoxShape.circle)),
+      const SizedBox(width: 5),
+      Text(isOnline ? 'Online' : 'Offline',
+          style: TextStyle(fontSize: 11,
+              color: isOnline ? AppColors.success : AppColors.critical,
+              fontWeight: FontWeight.w700)),
+    ]),
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MOTOR QUICK BAR — one-tap motor button right under the tank scene.
+//   Auto mode   → shows "Auto" with a lock; the button cannot be pressed.
+//   Manual mode → Start / Stop button; every press asks Yes / No first.
+// Uses the same commands as the Motor Control card (nothing new is sent).
+// ═══════════════════════════════════════════════════════════════════════════════
+class _MotorQuickBar extends StatefulWidget {
+  const _MotorQuickBar({
+    required this.deviceId,
+    required this.status,
+    required this.config,
+    required this.onCommand,
+  });
+  final String deviceId;
+  final DeviceStatusModel status;
+  final DeviceConfigModel? config;
+  final Future<void> Function(String, String) onCommand;
+
+  @override
+  State<_MotorQuickBar> createState() => _MotorQuickBarState();
+}
+
+class _MotorQuickBarState extends State<_MotorQuickBar>
+    with SingleTickerProviderStateMixin {
+  // Slow pulse for the red STOP button while the motor is on.
+  late final AnimationController _pulse = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1600));
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  void _syncPulse(bool running) {
+    if (running && !_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    } else if (!running && _pulse.isAnimating) {
+      _pulse.stop();
+      _pulse.value = 0;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = widget.status, config = widget.config;
+    final state     = status.motorState;
+    final confirmed = status.motorConfirmedRunning;
+    final isAuto    = status.motorMode == AppConstants.motorModeAuto;
+    final running   = state == AppConstants.motorRunning ||
+        state == AppConstants.motorRequested;
+    _syncPulse(running);
+
+    final stateColor = AppColors.forMotorState(state, confirmed);
+    final stateLabel = switch (state) {
+      AppConstants.motorIdle      => 'Motor idle',
+      AppConstants.motorRequested => 'Starting\u2026',
+      AppConstants.motorRunning   => confirmed ? 'Motor running' : 'Starting\u2026',
+      AppConstants.motorStopping  => 'Stopping\u2026',
+      AppConstants.motorCooldown  => 'Motor resting',
+      AppConstants.motorFault     => 'Motor fault',
+      _                           => 'Unknown',
+    };
+
+    // Why the buttons are locked (null = usable).
+    final String? lockReason;
+    if (config != null && !config.motorEnabled) {
+      lockReason = 'Motor control is off in Settings';
+    } else if (status.isStale) {
+      lockReason = 'Hub is offline';
+    } else if (isAuto) {
+      lockReason = 'Auto mode \u2014 level-based control';
+    } else {
+      lockReason = switch (state) {
+        AppConstants.motorStopping => 'Stopping \u2014 please wait',
+        AppConstants.motorCooldown => 'Resting \u2014 ready to start soon',
+        AppConstants.motorFault    => 'Fault \u2014 see the message below',
+        _                          => null,
+      };
+    }
+    final locked = lockReason != null;
+    final canStart = !locked && !running;
+    final canStop  = !locked && running;
+
+    // Motor current (single phase, or the highest of three phases).
+    final three = status.motorPhases == 3 && status.ctAmps.length >= 3;
+    final amps  = three
+        ? status.ctAmps.take(3).reduce((a, b) => a > b ? a : b)
+        : status.motorCurrentAmps;
+    final over  = amps != null && amps >= AppConstants.ctOverloadThresholdAmps;
+    final ampColor = amps == null
+        ? AppColors.textDisabled : AppColors.forCurrent(amps);
+    final String ampMsg;
+    if (amps == null)                      { ampMsg = 'Waiting for the current sensor'; }
+    else if (over)                         { ampMsg = 'High current \u2014 motor is overloaded'; }
+    else if (status.motorConfirmedRunning) {
+      final since = status.motorRunningSince;
+      ampMsg = since == null
+          ? 'Motor is running normally'
+          : 'Running normally \u00b7 ${_fmtRun(DateTime.now().difference(since))}';
+    }
+    else if (amps < 0.5)                   { ampMsg = 'Motor is off \u2014 no current'; }
+    else                                   { ampMsg = 'Low current'; }
+
+    return _SaasCard(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // Status (left) and live current (right)
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Container(width: 9, height: 9,
+                  decoration: BoxDecoration(
+                      color: stateColor, shape: BoxShape.circle)),
+              const SizedBox(width: 7),
+              Flexible(child: Text(stateLabel,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800,
+                      color: stateColor))),
+            ]),
+            const SizedBox(height: 5),
+            _ModePill(isAuto: isAuto),
+          ])),
+          const SizedBox(width: 12),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(three ? 'CURRENT \u00b7 3 PHASE' : 'MOTOR CURRENT',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                    letterSpacing: 0.9, color: AppColors.textSecondary)),
+            const SizedBox(height: 2),
+            Text.rich(TextSpan(children: [
+              TextSpan(text: amps == null ? '\u2014' : amps.toStringAsFixed(1),
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900,
+                      color: ampColor, height: 1.05)),
+              TextSpan(text: ' A', style: TextStyle(fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary)),
+            ])),
+          ]),
+        ]),
+        const SizedBox(height: 8),
+        _CurrentBar(amps: amps),
+        const SizedBox(height: 5),
+        Text.rich(TextSpan(children: [
+          TextSpan(text: ampMsg, style: TextStyle(fontSize: 12,
+              fontWeight: FontWeight.w700, color: ampColor)),
+          TextSpan(text: '  \u00b7  Safe limit below '
+              '${AppConstants.ctOverloadThresholdAmps.toStringAsFixed(0)} A',
+              style: TextStyle(fontSize: 12,
+                  color: AppColors.textSecondary)),
+        ])),
+        if (three) ...[
+          const SizedBox(height: 4),
+          Row(children: [
+            for (var i = 0; i < 3; i++) ...[
+              if (i > 0) const SizedBox(width: 14),
+              Text('L${i + 1}  ${status.ctAmps[i].toStringAsFixed(1)} A',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
+                      color: AppColors.forCurrent(status.ctAmps[i]))),
+            ],
+          ]),
+        ],
+        const SizedBox(height: 10),
+
+        // Only shown when the buttons are locked: why
+        if (locked) ...[
+          Row(children: [
+            Icon(Icons.lock_outline_rounded, size: 13,
+                color: AppColors.textSecondary),
+            const SizedBox(width: 5),
+            Expanded(child: Text(lockReason ?? '',
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, height: 1.3,
+                    color: AppColors.textSecondary))),
+          ]),
+          const SizedBox(height: 8),
+        ],
+
+        // Panel with two push buttons, like a starter: OFF (red), ON (green)
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+          decoration: BoxDecoration(
+            color: AppColors.cardSubtle,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.border)),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+            _pushButton(
+              label: 'OFF', color: const Color(0xFFD32F2F),
+              enabled: canStop, locked: locked, glow: running,
+              onTap: () => _confirm(context, true)),
+            _pushButton(
+              label: 'ON', color: const Color(0xFF2E9E4F),
+              enabled: canStart, locked: locked, glow: false,
+              onTap: () => _confirm(context, false)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  /// Round domed push button with the label above it. Vivid when usable,
+  /// muted with a lock when not. [glow] = slow pulsing glow (OFF while the
+  /// motor is on).
+  Widget _pushButton({
+    required String label,
+    required Color color,
+    required bool enabled,
+    required bool locked,
+    required bool glow,
+    required VoidCallback onTap,
+  }) {
+    final lit = enabled || glow;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
+          letterSpacing: 1.3,
+          color: lit ? AppColors.textPrimary : AppColors.textDisabled)),
+      const SizedBox(height: 6),
+      AnimatedBuilder(
+        animation: _pulse,
+        builder: (context, _) {
+          final t = glow ? Curves.easeInOut.transform(_pulse.value) : 0.0;
+          return _PushDome(
+            color: color,
+            lit: lit,
+            showLock: locked && !glow,
+            glow: glow ? 1.0 - t : 0.0,
+            onTap: enabled ? onTap : null,
+          );
+        },
+      ),
+    ]);
+  }
+
+  Future<void> _confirm(BuildContext context, bool stop) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(stop ? 'Stop the motor?' : 'Start the motor?',
+            style: const TextStyle(fontWeight: FontWeight.w800)),
+        content: Text(stop
+            ? 'The motor will be switched off now.'
+            : 'Make sure the source has water. The motor will be switched on now.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('No')),
+          FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor:
+                      stop ? AppColors.critical : AppColors.success),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Yes')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await widget.onCommand(widget.deviceId,
+          stop ? AppConstants.cmdMotorOff : AppConstants.cmdMotorOn);
+    }
+  }
+}
+
+/// Two small tiles with the last 24 hours: how long the motor ran, and the
+/// highest current. Numbers come from the history readings; tap opens History.
+class _TodayTiles extends ConsumerStatefulWidget {
+  const _TodayTiles({required this.deviceId, required this.onTap});
+  final String deviceId;
+  final VoidCallback onTap;
+  @override
+  ConsumerState<_TodayTiles> createState() => _TodayTilesState();
+}
+
+class _TodayTilesState extends ConsumerState<_TodayTiles> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    // History is read once per load, so refresh it every few minutes.
+    _timer = Timer.periodic(const Duration(minutes: 3), (_) {
+      if (!mounted) return;
+      ref.invalidate(deviceHistoryProvider(
+          (deviceId: widget.deviceId, range: HistoryRange.h24)));
+    });
+  }
+
+  @override
+  void dispose() { _timer?.cancel(); super.dispose(); }
+
+  static String _fmt(Duration d) {
+    final h = d.inHours, m = d.inMinutes % 60;
+    if (h > 0) return '${h}h ${m}m';
+    return '${d.inMinutes}m';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(deviceHistoryProvider(
+        (deviceId: widget.deviceId, range: HistoryRange.h24)));
+    final List<HistoryEntryModel>? rows = async.valueOrNull;
+
+    final now   = DateTime.now();
+    final start = now.subtract(const Duration(hours: 24));
+    const gap   = Duration(minutes: 15);   // longer than this = no data
+
+    var total = Duration.zero;
+    var runs  = 0;
+    double? peak;
+    final spans = <List<double>>[];        // [from, to] as 0..1 of 24 h
+    if (rows != null) {
+      var prevRunning = false;
+      DateTime? prevTime;
+      for (var i = 0; i < rows.length; i++) {
+        final e = rows[i];
+        final a = e.motorCurrentAmps;
+        if (a != null && (peak == null || a > peak)) peak = a;
+        final running = e.motorState == AppConstants.motorRunning;
+        if (running) {
+          final nextT = i + 1 < rows.length ? rows[i + 1].timestamp : now;
+          var len = nextT.difference(e.timestamp);
+          if (len > gap) len = gap;
+          if (len.isNegative) len = Duration.zero;
+          total += len;
+          final from = e.timestamp.difference(start).inSeconds / 86400.0;
+          final to   = e.timestamp.add(len).difference(start).inSeconds / 86400.0;
+          spans.add([from.clamp(0.0, 1.0), to.clamp(0.0, 1.0)]);
+          final newRun = !prevRunning ||
+              (prevTime != null && e.timestamp.difference(prevTime) > gap);
+          if (newRun) runs++;
+        }
+        prevRunning = running;
+        prevTime = e.timestamp;
+      }
+    }
+    final loading = rows == null && async.isLoading;
+    final noData  = rows == null || rows.isEmpty;
+
+    Widget tile({required String label, required Widget body}) =>
+      Expanded(child: GestureDetector(
+        onTap: widget.onTap,
+        child: _SaasCard(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min, children: [
+            Text(label, style: TextStyle(fontSize: 10,
+                fontWeight: FontWeight.w700, letterSpacing: 0.9,
+                color: AppColors.textSecondary)),
+            const SizedBox(height: 4),
+            body,
+          ]),
+        ),
+      ));
+
+    Widget big(String v, {String? unit, Color? color}) => Text.rich(TextSpan(
+        children: [
+          TextSpan(text: v, style: TextStyle(fontSize: 22,
+              fontWeight: FontWeight.w900, height: 1.1,
+              color: color ?? AppColors.textPrimary)),
+          if (unit != null)
+            TextSpan(text: ' $unit', style: TextStyle(fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary)),
+        ]));
+
+    final small = TextStyle(fontSize: 11, color: AppColors.textSecondary);
+
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      tile(
+        label: 'MOTOR \u00b7 LAST 24 H',
+        body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          big(loading || noData ? '\u2014' : _fmt(total)),
+          const SizedBox(height: 2),
+          Text(loading ? 'Loading\u2026'
+              : noData ? 'No readings yet'
+              : runs == 1 ? '1 run' : '$runs runs', style: small),
+          const SizedBox(height: 8),
+          SizedBox(height: 8, child: CustomPaint(
+              painter: _RunStripPainter(spans: spans,
+                  on: AppColors.success,
+                  track: AppColors.border.withValues(alpha: 0.6)),
+              size: const Size(double.infinity, 8))),
+        ]),
+      ),
+      const SizedBox(width: 10),
+      tile(
+        label: 'PEAK CURRENT',
+        body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          big(peak == null ? '\u2014' : peak.toStringAsFixed(1), unit: 'A',
+              color: peak == null ? null : AppColors.forCurrent(peak)),
+          const SizedBox(height: 2),
+          Text('Limit ${AppConstants.ctOverloadThresholdAmps.toStringAsFixed(0)} A',
+              style: small),
+          const SizedBox(height: 8),
+          _CurrentBar(amps: peak),
+        ]),
+      ),
+    ]);
+  }
+}
+
+/// 24 h strip: grey track with green blocks where the motor was on.
+class _RunStripPainter extends CustomPainter {
+  _RunStripPainter({required this.spans, required this.on, required this.track});
+  final List<List<double>> spans;
+  final Color on;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = RRect.fromRectAndRadius(
+        Offset.zero & size, const Radius.circular(4));
+    canvas.save();
+    canvas.clipRRect(r);
+    canvas.drawRect(Offset.zero & size, Paint()..color = track);
+    final paint = Paint()..color = on;
+    for (final s in spans) {
+      final x1 = size.width * s[0];
+      final x2 = math.max(size.width * s[1], x1 + 2);   // keep short runs visible
+      canvas.drawRect(Rect.fromLTRB(x1, 0, x2, size.height), paint);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_RunStripPainter o) =>
+      o.spans != spans || o.on != on || o.track != track;
+}
+
+/// Thin current bar: green / amber / red zones on a 0..15 A scale, the live
+/// value filled in, and a tick at the overload limit.
+class _CurrentBar extends StatelessWidget {
+  const _CurrentBar({required this.amps});
+  final double? amps;
+
+  @override
+  Widget build(BuildContext context) {
+    const maxA = AppConstants.ctDisplayMaxAmps;
+    const lim  = AppConstants.ctOverloadThresholdAmps;
+    final a     = amps;
+    final frac  = a == null ? 0.0 : (a / maxA).clamp(0.0, 1.0);
+    final color = a == null ? AppColors.textDisabled : AppColors.forCurrent(a);
+    return LayoutBuilder(builder: (context, c) {
+      final w = c.maxWidth;
+      return SizedBox(
+        height: 10,
+        child: Stack(clipBehavior: Clip.none, children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Row(children: [
+              Expanded(flex: 8, child: Container(
+                  color: AppColors.forCurrent(4).withValues(alpha: 0.20))),
+              Expanded(flex: 2, child: Container(
+                  color: AppColors.forCurrent(9).withValues(alpha: 0.28))),
+              Expanded(flex: 5, child: Container(
+                  color: AppColors.forCurrent(12).withValues(alpha: 0.22))),
+            ]),
+          ),
+          Positioned(left: 0, top: 0, bottom: 0, width: w * frac,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: Container(color: color))),
+          Positioned(left: w * lim / maxA - 1, top: -2, bottom: -2, width: 2,
+            child: Container(color: AppColors.textPrimary
+                .withValues(alpha: 0.45))),
+        ]),
+      );
+    });
+  }
+}
+
+/// Round domed push button (like a panel start / stop button): dark rim,
+/// glossy dome, soft shadow, small press animation.
+class _PushDome extends StatefulWidget {
+  const _PushDome({
+    required this.color, required this.lit, required this.showLock,
+    required this.glow, required this.onTap,
+  });
+  final Color color;
+  final bool  lit;
+  final bool  showLock;
+  final double glow;            // 0..1 glow strength (pulsing OFF)
+  final VoidCallback? onTap;
+  @override
+  State<_PushDome> createState() => _PushDomeState();
+}
+
+class _PushDomeState extends State<_PushDome> {
+  bool _down = false;
+
+  static Color _shade(Color c, double dl) {
+    final h = HSLColor.fromColor(c);
+    return h.withLightness((h.lightness + dl).clamp(0.0, 1.0)).toColor();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = widget.lit
+        ? widget.color
+        : Color.lerp(widget.color, AppColors.textDisabled, 0.70)!;
+    final rim  = widget.lit ? const Color(0xFF3A3A3A) : AppColors.border;
+    const d = 58.0;
+
+    return GestureDetector(
+      onTapDown:   widget.onTap == null ? null : (_) => setState(() => _down = true),
+      onTapUp:     widget.onTap == null ? null : (_) => setState(() => _down = false),
+      onTapCancel: widget.onTap == null ? null : () => setState(() => _down = false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _down ? 0.94 : 1.0,
+        duration: const Duration(milliseconds: 90),
+        child: Container(
+          width: d, height: d,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: rim,
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.18),
+                  blurRadius: 7, offset: const Offset(0, 3)),
+              if (widget.glow > 0)
+                BoxShadow(color: widget.color
+                    .withValues(alpha: 0.25 + 0.35 * widget.glow),
+                    blurRadius: 10 + 10 * widget.glow, spreadRadius: 1),
+            ],
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                center: const Alignment(-0.30, -0.40),
+                radius: 1.0,
+                colors: [_shade(base, 0.16), base, _shade(base, -0.16)],
+                stops: const [0.0, 0.55, 1.0],
+              ),
+            ),
+            child: Stack(alignment: Alignment.center, children: [
+              // soft highlight, top left
+              Align(
+                alignment: const Alignment(-0.35, -0.55),
+                child: Container(
+                  width: 22, height: 11,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white.withValues(alpha: widget.lit ? 0.30 : 0.18),
+                        Colors.white.withValues(alpha: 0.0)]),
+                  ),
+                ),
+              ),
+              if (widget.showLock)
+                Icon(Icons.lock_outline_rounded, size: 17,
+                    color: Colors.white.withValues(alpha: 0.75)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ModePill extends StatelessWidget {
   const _ModePill({required this.isAuto});
   final bool isAuto;
