@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import '../../../l10n/l10n.dart';
+import '../../../l10n/locale_controller.dart';
 
 // ════════════════════════════════════════════════════════════════════════════
 // SearchHubSheet
@@ -144,7 +145,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
               children: [
                 Text(context.l10n.addHubButton,
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800,
-                        color: AppColors.primary, letterSpacing: -0.4)),
+                        color: AppColors.primary, letterSpacing: ls(-0.4))),
                 SizedBox(height: 2),
                 Text(context.l10n.addHubEnterDeviceCodeShown,
                     style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
@@ -540,7 +541,7 @@ class _ClaimDialogState extends State<_ClaimDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text(context.l10n.addHubClaimHub,
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20,
-              color: AppColors.primary, letterSpacing: -0.3)),
+              color: AppColors.primary, letterSpacing: ls(-0.3))),
       content: SizedBox(width: 340, child: Form(key: _formKey, child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
