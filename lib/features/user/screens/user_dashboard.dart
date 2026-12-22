@@ -1748,7 +1748,7 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
     else                                   { ampMsg = 'Low current'; }
 
     return _SaasCard(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // Status (left) and live current (right)
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1764,7 +1764,7 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800,
                       color: stateColor))),
             ]),
-            const SizedBox(height: 8),
+            const SizedBox(height: 5),
             _ModePill(isAuto: isAuto),
           ])),
           const SizedBox(width: 12),
@@ -1775,17 +1775,17 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
             const SizedBox(height: 2),
             Text.rich(TextSpan(children: [
               TextSpan(text: amps == null ? '\u2014' : amps.toStringAsFixed(1),
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900,
-                      color: ampColor, height: 1.1)),
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900,
+                      color: ampColor, height: 1.05)),
               TextSpan(text: ' A', style: TextStyle(fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textSecondary)),
             ])),
           ]),
         ]),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         _CurrentBar(amps: amps),
-        const SizedBox(height: 6),
+        const SizedBox(height: 5),
         Text.rich(TextSpan(children: [
           TextSpan(text: ampMsg, style: TextStyle(fontSize: 12,
               fontWeight: FontWeight.w700, color: ampColor)),
@@ -1795,7 +1795,7 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
                   color: AppColors.textSecondary)),
         ])),
         if (three) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Row(children: [
             for (var i = 0; i < 3; i++) ...[
               if (i > 0) const SizedBox(width: 14),
@@ -1805,31 +1805,28 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
             ],
           ]),
         ],
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
 
-        // Why the buttons are locked, or what to press
-        Row(children: [
-          if (locked) ...[
+        // Only shown when the buttons are locked: why
+        if (locked) ...[
+          Row(children: [
             Icon(Icons.lock_outline_rounded, size: 13,
                 color: AppColors.textSecondary),
             const SizedBox(width: 5),
-          ],
-          Expanded(child: Text(
-              lockReason ?? (running
-                  ? 'Press OFF to switch the motor off'
-                  : 'Press ON to switch the motor on'),
-              maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, height: 1.3,
-                  color: AppColors.textSecondary))),
-        ]),
-        const SizedBox(height: 10),
+            Expanded(child: Text(lockReason ?? '',
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, height: 1.3,
+                    color: AppColors.textSecondary))),
+          ]),
+          const SizedBox(height: 8),
+        ],
 
         // Panel with two push buttons, like a starter: OFF (red), ON (green)
         Container(
-          padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
           decoration: BoxDecoration(
             color: AppColors.cardSubtle,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(color: AppColors.border)),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
@@ -1860,10 +1857,10 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
   }) {
     final lit = enabled || glow;
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
-          letterSpacing: 1.4,
+      Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
+          letterSpacing: 1.3,
           color: lit ? AppColors.textPrimary : AppColors.textDisabled)),
-      const SizedBox(height: 10),
+      const SizedBox(height: 6),
       AnimatedBuilder(
         animation: _pulse,
         builder: (context, _) {
@@ -1982,7 +1979,7 @@ class _PushDomeState extends State<_PushDome> {
         ? widget.color
         : Color.lerp(widget.color, AppColors.textDisabled, 0.70)!;
     final rim  = widget.lit ? const Color(0xFF3A3A3A) : AppColors.border;
-    const d = 84.0;
+    const d = 58.0;
 
     return GestureDetector(
       onTapDown:   widget.onTap == null ? null : (_) => setState(() => _down = true),
@@ -1994,13 +1991,13 @@ class _PushDomeState extends State<_PushDome> {
         duration: const Duration(milliseconds: 90),
         child: Container(
           width: d, height: d,
-          padding: const EdgeInsets.all(4),
+          padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: rim,
             boxShadow: [
               BoxShadow(color: Colors.black.withValues(alpha: 0.18),
-                  blurRadius: 10, offset: const Offset(0, 5)),
+                  blurRadius: 7, offset: const Offset(0, 3)),
               if (widget.glow > 0)
                 BoxShadow(color: widget.color
                     .withValues(alpha: 0.25 + 0.35 * widget.glow),
@@ -2022,7 +2019,7 @@ class _PushDomeState extends State<_PushDome> {
               Align(
                 alignment: const Alignment(-0.35, -0.55),
                 child: Container(
-                  width: 30, height: 16,
+                  width: 22, height: 11,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(10),
                     gradient: LinearGradient(
@@ -2034,7 +2031,7 @@ class _PushDomeState extends State<_PushDome> {
                 ),
               ),
               if (widget.showLock)
-                Icon(Icons.lock_outline_rounded, size: 22,
+                Icon(Icons.lock_outline_rounded, size: 17,
                     color: Colors.white.withValues(alpha: 0.75)),
             ]),
           ),
