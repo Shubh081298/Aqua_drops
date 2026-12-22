@@ -1095,27 +1095,19 @@ class _MotorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state  = status.motorState;
-    final isAuto = status.motorMode == AppConstants.motorModeAuto;
-    final running = state == AppConstants.motorRunning ||
-        state == AppConstants.motorRequested;
+    final starting = state == AppConstants.motorRequested ||
+        (state == AppConstants.motorRunning && !status.motorConfirmedRunning);
 
-    return _SaasCard(child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        Icon(Icons.tune_rounded, size: 14, color: AppColors.textSecondary),
-        const SizedBox(width: 6),
-        Text('MOTOR MODE',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary, letterSpacing: 1.0)),
-        const Spacer(),
-        _ModePill(isAuto: isAuto),
-      ]),
-      const SizedBox(height: 12),
-      Divider(height: 1, color: AppColors.border),
-      const SizedBox(height: 12),
+    // Only shown when something needs explaining. Mode (Auto / Manual) is
+    // shown on the motor card and changed in Settings.
+    if (state != AppConstants.motorCooldown && !starting &&
+        state != AppConstants.motorStopping &&
+        state != AppConstants.motorFault) {
+      return const SizedBox.shrink();
+    }
 
-      // Live situation message (only when something needs explaining)
-      if (state == AppConstants.motorCooldown) ...[
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (state == AppConstants.motorCooldown)
         _InfoBox(
           icon: Icons.ac_unit_rounded, color: AppColors.info,
           title: 'Motor is resting',
@@ -1124,26 +1116,18 @@ class _MotorCard extends StatelessWidget {
           child: _CooldownText(
               since: status.motorStateSince, seconds: status.cooldownSeconds),
         ),
-        const SizedBox(height: 12),
-      ],
-      if (state == AppConstants.motorRequested ||
-          (state == AppConstants.motorRunning &&
-              !status.motorConfirmedRunning)) ...[
+      if (starting)
         _InfoBox(
           icon: Icons.hourglass_top_rounded, color: AppColors.warning,
           title: 'Motor is starting',
           note: 'Waiting for the motor to draw current. This takes a few seconds.',
         ),
-        const SizedBox(height: 12),
-      ],
-      if (state == AppConstants.motorStopping) ...[
+      if (state == AppConstants.motorStopping)
         _InfoBox(
           icon: Icons.stop_circle_outlined, color: AppColors.warning,
           title: 'Motor is stopping',
           note: 'It will rest for a short time before it can start again.',
         ),
-        const SizedBox(height: 12),
-      ],
       if (state == AppConstants.motorFault) ...[
         _InfoBox(
           icon: Icons.error_outline_rounded, color: AppColors.critical,
@@ -1164,56 +1148,15 @@ class _MotorCard extends StatelessWidget {
           icon: const Icon(Icons.build_circle_outlined, size: 17),
           label: const Text('Clear Fault',
               style: TextStyle(fontWeight: FontWeight.w700))),
-        const SizedBox(height: 12),
       ],
-
-      if (status.motorRunningSince != null && running) ...[
-        Row(children: [
-          Icon(Icons.timer_outlined, size: 14, color: AppColors.textSecondary),
-          const SizedBox(width: 6),
-          Text('Running for ${_dur(DateTime.now().difference(status.motorRunningSince!))}',
-              style: TextStyle(fontSize: 13, color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w600)),
-        ]),
-        const SizedBox(height: 12),
-      ],
-
-      // Mode explanation
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(isAuto ? Icons.smart_toy_outlined : Icons.touch_app_outlined,
-            size: 18, color: isAuto ? AppColors.success : AppColors.warning),
-        const SizedBox(width: 10),
-        Expanded(child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(isAuto ? 'Auto mode' : 'Manual mode',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary)),
-          const SizedBox(height: 3),
-          Text(isAuto
-                  ? 'The system starts and stops the motor by itself, based on '
-                    'the tank water level. You don\u2019t need to do anything.'
-                  : 'You are controlling the motor with the ON and OFF buttons. '
-                    'Automatic control is paused until you switch back.',
-              style: TextStyle(fontSize: 12, height: 1.4,
-                  color: AppColors.textSecondary)),
-        ])),
-      ]),
-
-      if (!isAuto) ...[
-        const SizedBox(height: 12),
-        _CmdButton(
-          label: 'Switch back to Auto mode', icon: Icons.autorenew_rounded,
-          color: AppColors.primary, enabled: true, outline: true,
-          onTap: () => onCommand(deviceId, AppConstants.cmdReturnToAuto)),
-      ],
-    ]));
+    ]);
   }
+}
 
-  String _dur(Duration d) {
-    final h = d.inHours; final m = d.inMinutes % 60; final s = d.inSeconds % 60;
-    if (h > 0) return '${h}h ${m}m';
-    return m == 0 ? '${s}s' : '${m}m ${s}s';
-  }
+String _fmtRun(Duration d) {
+  final h = d.inHours; final m = d.inMinutes % 60; final s = d.inSeconds % 60;
+  if (h > 0) return '${h}h ${m}m';
+  return m == 0 ? '${s}s' : '${m}m ${s}s';
 }
 
 /// Small tinted message box (title + optional live child + note).
@@ -1724,7 +1667,7 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
       lockReason = switch (state) {
         AppConstants.motorStopping => 'Stopping \u2014 please wait',
         AppConstants.motorCooldown => 'Resting \u2014 ready to start soon',
-        AppConstants.motorFault    => 'Fault \u2014 see Motor Mode below',
+        AppConstants.motorFault    => 'Fault \u2014 see the message below',
         _                          => null,
       };
     }
@@ -1743,7 +1686,12 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
     final String ampMsg;
     if (amps == null)                      { ampMsg = 'Waiting for the current sensor'; }
     else if (over)                         { ampMsg = 'High current \u2014 motor is overloaded'; }
-    else if (status.motorConfirmedRunning) { ampMsg = 'Motor is running normally'; }
+    else if (status.motorConfirmedRunning) {
+      final since = status.motorRunningSince;
+      ampMsg = since == null
+          ? 'Motor is running normally'
+          : 'Running normally \u00b7 ${_fmtRun(DateTime.now().difference(since))}';
+    }
     else if (amps < 0.5)                   { ampMsg = 'Motor is off \u2014 no current'; }
     else                                   { ampMsg = 'Low current'; }
 
