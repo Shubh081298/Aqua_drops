@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../auth/repositories/auth_repository.dart';
+import '../../auth/widgets/confirm_sign_out.dart';
 import '../providers/super_admin_providers.dart';
 import '../../../app_colors.dart';
 import '../../../theme/appearance_card.dart';
@@ -45,6 +46,7 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
   ];
 
   Future<void> _signOut() async {
+    if (!await confirmSignOut(context)) return;
     await ref.read(authRepositoryProvider).signOut();
     if (mounted) Navigator.pushReplacementNamed(context, '/login');
   }

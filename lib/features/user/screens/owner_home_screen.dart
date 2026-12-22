@@ -7,6 +7,7 @@ import '../../../models/level_stage.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import '../../auth/repositories/auth_repository.dart';
+import '../../auth/widgets/confirm_sign_out.dart';
 import '../../../widgets/page_header.dart';
 import 'search_hub_sheet.dart';
 import 'user_dashboard.dart';
@@ -136,6 +137,7 @@ class _DeviceSelectionPage extends StatelessWidget {
         icon: const Icon(Icons.logout_outlined, size: 20),
         tooltip: 'Sign out',
         onPressed: () async {
+          if (!await confirmSignOut(context)) return;
           await ref.read(authRepositoryProvider).signOut();
           if (context.mounted) {
             Navigator.pushReplacementNamed(context, '/login');

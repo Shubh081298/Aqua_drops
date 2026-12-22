@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/repositories/auth_repository.dart';
+import '../../auth/widgets/confirm_sign_out.dart';
 import '../providers/user_device_provider.dart';
 import '../widgets/tank_art_view.dart';
 import '../../../models/device_status_model.dart';
@@ -259,6 +260,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
           icon: const Icon(Icons.logout_outlined, size: 20),
           tooltip: 'Sign out',
           onPressed: () async {
+            if (!await confirmSignOut(context)) return;
             await ref.read(authRepositoryProvider).signOut();
             if (mounted) Navigator.pushReplacementNamed(context, '/login');
           }),
@@ -394,6 +396,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
         config: config,
         active: _currentTab == 3,
         onSignOut: () async {
+          if (!await confirmSignOut(context)) return;
           await ref.read(authRepositoryProvider).signOut();
           if (mounted) Navigator.pushReplacementNamed(context, '/login');
         },
@@ -1515,19 +1518,20 @@ class _OnlineBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
-      color: (isOnline ? AppColors.success : AppColors.textSecondary)
+      color: (isOnline ? AppColors.success : AppColors.critical)
           .withValues(alpha: 0.10),
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: (isOnline ? AppColors.success : AppColors.border))),
+      border: Border.all(
+          color: isOnline ? AppColors.success : AppColors.critical)),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       Container(width: 7, height: 7,
           decoration: BoxDecoration(
-              color: isOnline ? AppColors.success : AppColors.textSecondary,
+              color: isOnline ? AppColors.success : AppColors.critical,
               shape: BoxShape.circle)),
       const SizedBox(width: 5),
       Text(isOnline ? 'Online' : 'Offline',
           style: TextStyle(fontSize: 11,
-              color: isOnline ? AppColors.success : AppColors.textSecondary,
+              color: isOnline ? AppColors.success : AppColors.critical,
               fontWeight: FontWeight.w700)),
     ]),
   );
