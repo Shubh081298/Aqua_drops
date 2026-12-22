@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app_constants.dart';
+import '../../user/providers/user_device_provider.dart' show deviceStatusProvider;
 
 final _db = FirebaseFirestore.instance;
 
@@ -14,10 +15,29 @@ final totalOwnersProvider = StreamProvider<int>((ref) =>
 final totalDevicesProvider = StreamProvider<int>((ref) =>
     _db.collection(AppConstants.colDevices).snapshots().map((s) => s.size));
 
-final onlineDevicesProvider = StreamProvider<int>((ref) =>
+/// Ticks every 15 s so "online" (a heartbeat in the last 45 s) turns false on
+/// its own when a hub loses power: its status doc then never changes again.
+final onlineClockProvider = StreamProvider<DateTime>((ref) =>
+    Stream.periodic(const Duration(seconds: 15), (_) => DateTime.now()));
+
+/// A hub is online only if it wrote status/current in the last 45 s
+/// (DeviceStatusModel.isOnline, same rule as the owner dashboard).
+/// devices/{id}.hubOnline is NOT used: it stays true after a power cut.
+final hubOnlineProvider = Provider.family<bool, String>((ref, deviceId) {
+  ref.watch(onlineClockProvider);
+  final s = ref.watch(deviceStatusProvider(deviceId)).valueOrNull;
+  return s != null && s.isOnline;
+});
+
+/// All device ids (for the online count).
+final allDeviceIdsProvider = StreamProvider<List<String>>((ref) =>
     _db.collection(AppConstants.colDevices)
-        .where('hubOnline', isEqualTo: true)
-        .snapshots().map((s) => s.size));
+        .snapshots().map((s) => s.docs.map((d) => d.id).toList()));
+
+/// Number of hubs online right now (heartbeat rule, see [hubOnlineProvider]).
+final onlineDevicesProvider = Provider<AsyncValue<int>>((ref) =>
+    ref.watch(allDeviceIdsProvider).whenData(
+        (ids) => ids.where((id) => ref.watch(hubOnlineProvider(id))).length));
 
 /// Active alert count — single collection-group query instead of N+1 reads.
 final activeAlertsProvider = StreamProvider<int>((ref) =>
