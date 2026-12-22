@@ -2388,4 +2388,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String durHM(String h, String m) {
     return '${h}h ${m}m';
   }
+
+  @override
+  String get historyRange24h => '24 h';
+
+  @override
+  String get historyRange7d => '7 d';
+
+  @override
+  String get historyRange30d => '30 d';
+
+  @override
+  String get linkNoiseQuiet => 'quiet';
+
+  @override
+  String get linkNoiseNormal => 'normal';
+
+  @override
+  String get linkNoiseNoisy => 'noisy';
+
+  @override
+  String get linkCheckNow => 'now';
 }

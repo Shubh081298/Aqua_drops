@@ -2388,4 +2388,25 @@ class AppLocalizationsMr extends AppLocalizations {
   String durHM(String h, String m) {
     return '$h ता $m मि';
   }
+
+  @override
+  String get historyRange24h => '24 तास';
+
+  @override
+  String get historyRange7d => '7 दिवस';
+
+  @override
+  String get historyRange30d => '30 दिवस';
+
+  @override
+  String get linkNoiseQuiet => 'शांत';
+
+  @override
+  String get linkNoiseNormal => 'सामान्य';
+
+  @override
+  String get linkNoiseNoisy => 'जास्त गोंगाट';
+
+  @override
+  String get linkCheckNow => 'आता';
 }

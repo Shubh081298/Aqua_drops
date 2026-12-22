@@ -3209,5 +3209,33 @@
         "type": "String"
       }
     }
+  },
+  "historyRange24h": "24 h",
+  "@historyRange24h": {
+    "description": "History range picker and period: last 24 hours"
+  },
+  "historyRange7d": "7 d",
+  "@historyRange7d": {
+    "description": "History range picker and period: last 7 days"
+  },
+  "historyRange30d": "30 d",
+  "@historyRange30d": {
+    "description": "History range picker and period: last 30 days"
+  },
+  "linkNoiseQuiet": "quiet",
+  "@linkNoiseQuiet": {
+    "description": "Link check: background noise is low"
+  },
+  "linkNoiseNormal": "normal",
+  "@linkNoiseNormal": {
+    "description": "Link check: background noise is normal"
+  },
+  "linkNoiseNoisy": "noisy",
+  "@linkNoiseNoisy": {
+    "description": "Link check: background noise is high"
+  },
+  "linkCheckNow": "now",
+  "@linkCheckNow": {
+    "description": "Link check chart: right end of the time axis"
   }
 }

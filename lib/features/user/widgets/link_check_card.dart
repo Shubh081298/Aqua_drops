@@ -284,9 +284,11 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
     final look = _look(v);
     final r    = t.reliabilityPct;
     final noise = t.noiseFloorDbm;
+    final noisy = noise != null && noise > -95;
     final noiseWord = noise == null ? null
-        : noise <= -105 ? 'quiet' : noise <= -95 ? 'normal' : 'noisy';
-    final noiseColor = noiseWord == 'noisy' ? AppColors.warning
+        : noise <= -105 ? context.l10n.linkNoiseQuiet
+        : noisy ? context.l10n.linkNoiseNoisy : context.l10n.linkNoiseNormal;
+    final noiseColor = noisy ? AppColors.warning
         : AppColors.textSecondary;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -414,7 +416,7 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
                   : context.l10n.linkCheckHoursAgo(spanH.toStringAsFixed(spanH % 1 == 0 ? 0 : 1)),
                   style: TextStyle(fontSize: 10.5,
                       color: AppColors.textSecondary)),
-              Text('now', style: TextStyle(fontSize: 10.5,
+              Text(context.l10n.linkCheckNow, style: TextStyle(fontSize: 10.5,
                   color: AppColors.textSecondary)),
             ]),
           ]);

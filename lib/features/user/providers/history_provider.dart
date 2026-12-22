@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../models/history_entry_model.dart';
 import '../../../app_constants.dart';
+import '../../../l10n/l10n.dart';
 
 final _db = FirebaseFirestore.instance;
 
@@ -9,9 +10,9 @@ enum HistoryRange { h24, d7, d30 }
 
 extension HistoryRangeExt on HistoryRange {
   String get label => switch (this) {
-    HistoryRange.h24 => '24 h',
-    HistoryRange.d7  => '7 d',
-    HistoryRange.d30 => '30 d',
+    HistoryRange.h24 => l10nNow.historyRange24h,
+    HistoryRange.d7  => l10nNow.historyRange7d,
+    HistoryRange.d30 => l10nNow.historyRange30d,
   };
   Duration get duration => switch (this) {
     HistoryRange.h24 => const Duration(hours: 24),

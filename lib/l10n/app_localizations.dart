@@ -4117,6 +4117,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{h}h {m}m'**
   String durHM(String h, String m);
+
+  /// History range picker and period: last 24 hours
+  ///
+  /// In en, this message translates to:
+  /// **'24 h'**
+  String get historyRange24h;
+
+  /// History range picker and period: last 7 days
+  ///
+  /// In en, this message translates to:
+  /// **'7 d'**
+  String get historyRange7d;
+
+  /// History range picker and period: last 30 days
+  ///
+  /// In en, this message translates to:
+  /// **'30 d'**
+  String get historyRange30d;
+
+  /// Link check: background noise is low
+  ///
+  /// In en, this message translates to:
+  /// **'quiet'**
+  String get linkNoiseQuiet;
+
+  /// Link check: background noise is normal
+  ///
+  /// In en, this message translates to:
+  /// **'normal'**
+  String get linkNoiseNormal;
+
+  /// Link check: background noise is high
+  ///
+  /// In en, this message translates to:
+  /// **'noisy'**
+  String get linkNoiseNoisy;
+
+  /// Link check chart: right end of the time axis
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get linkCheckNow;
 }
 
 class _AppLocalizationsDelegate

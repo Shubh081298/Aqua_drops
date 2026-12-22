@@ -666,5 +666,12 @@
   "durM": "{m} मि",
   "durH": "{h} घं",
   "durMS": "{m} मि {s} से",
-  "durHM": "{h} घं {m} मि"
+  "durHM": "{h} घं {m} मि",
+  "historyRange24h": "24 घंटे",
+  "historyRange7d": "7 दिन",
+  "historyRange30d": "30 दिन",
+  "linkNoiseQuiet": "शांत",
+  "linkNoiseNormal": "सामान्य",
+  "linkNoiseNoisy": "ज़्यादा शोर",
+  "linkCheckNow": "अभी"
 }
