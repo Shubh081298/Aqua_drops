@@ -4,6 +4,7 @@ import '../providers/alerts_provider.dart';
 import '../../../models/alert_model.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
+import '../../../l10n/l10n.dart';
 
 Color get _kBg => AppColors.background;
 const _kShadow = [
@@ -56,7 +57,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                 Row(children: [
-                  Text('Alerts', style: TextStyle(fontSize: 20,
+                  Text(context.l10n.navAlerts, style: TextStyle(fontSize: 20,
                       fontWeight: FontWeight.w800, color: AppColors.textPrimary,
                       letterSpacing: -0.4)),
                   if (activeCount > 0) ...[
@@ -67,7 +68,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                       decoration: BoxDecoration(
                           color: AppColors.critical,
                           borderRadius: BorderRadius.circular(20)),
-                      child: Text('$activeCount active',
+                      child: Text(context.l10n.alertsActive('$activeCount'),
                           style: const TextStyle(fontSize: 11,
                               color: Colors.white,
                               fontWeight: FontWeight.w700)),
@@ -88,7 +89,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                       children: [
                         if (showNeeds && needs.isNotEmpty) ...[
-                          _SectionLabel('NEEDS ATTENTION \u00b7 ${needs.length}'),
+                          _SectionLabel(context.l10n.alertsNeedsAttentionHeader(needs.length)),
                           for (final a in needs) Padding(
                             padding: const EdgeInsets.only(bottom: 10),
                             child: _AlertCard(
@@ -99,12 +100,12 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                             ),
                           ),
                         ] else if (_filter == 'all' && needs.isEmpty) ...[
-                          const _SectionLabel('NEEDS ATTENTION \u00b7 0'),
+                          _SectionLabel(context.l10n.alertsNeedsAttention0Header),
                           const _AllClearCard(),
                         ],
                         if (showEarlier && earlier.isNotEmpty) ...[
-                          _SectionLabel('EARLIER \u00b7 ${earlier.length}',
-                              actionLabel: 'Clear all',
+                          _SectionLabel(context.l10n.alertsEarlierHeader(earlier.length),
+                              actionLabel: context.l10n.alertsClearAll,
                               onAction: () => _clearAll(earlier.length)),
                           _EarlierList(alerts: shownEarlier,
                               onClear: _clearOne),
@@ -115,8 +116,8 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                                 onPressed: () => setState(
                                     () => _showAllEarlier = !_showAllEarlier),
                                 child: Text(_showAllEarlier
-                                    ? 'Show fewer'
-                                    : 'Show all ${earlier.length}'),
+                                    ? context.l10n.alertsShowFewer
+                                    : context.l10n.alertsShowAll(earlier.length)),
                               ),
                             ),
                         ],
@@ -132,7 +133,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
   void _error(Object e) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('Error: $e'), backgroundColor: AppColors.critical,
+      content: Text(context.l10n.errorWithDetails('$e')), backgroundColor: AppColors.critical,
       behavior: SnackBarBehavior.floating));
   }
 
@@ -149,14 +150,13 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Clear resolved alerts?'),
-        content: Text('$count resolved ${count == 1 ? 'alert' : 'alerts'} '
-            'will be removed from this list. Your alert history is kept.'),
+        title: Text(context.l10n.alertsClearResolvedAlerts),
+        content: Text(context.l10n.alertsClearConfirmBody(count)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
+              child: Text(context.l10n.cancel)),
           TextButton(onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Clear')),
+              child: Text(context.l10n.clear)),
         ],
       ),
     );
@@ -165,7 +165,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
       final n = await clearResolvedAlerts(widget.deviceId);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Cleared $n ${n == 1 ? 'alert' : 'alerts'}'),
+        content: Text(context.l10n.alertsClearedCount(n)),
         behavior: SnackBarBehavior.floating));
     } catch (e) {
       _error(e);
@@ -178,7 +178,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Error: $e'), backgroundColor: AppColors.critical,
+        content: Text(context.l10n.errorWithDetails('$e')), backgroundColor: AppColors.critical,
         behavior: SnackBarBehavior.floating));
     }
   }
@@ -189,7 +189,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Error: $e'), backgroundColor: AppColors.critical,
+        content: Text(context.l10n.errorWithDetails('$e')), backgroundColor: AppColors.critical,
         behavior: SnackBarBehavior.floating));
     }
   }
@@ -204,9 +204,9 @@ class _FilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(children: [
     for (final (id, label) in [
-      ('all',      'All'),
-      ('active',   'Active'),
-      ('resolved', 'Resolved'),
+      ('all',      context.l10n.alertsAll),
+      ('active',   context.l10n.alertsFilterActive),
+      ('resolved', context.l10n.alertsResolved),
     ]) ...[
       GestureDetector(
         onTap: () => onChanged(id),
@@ -271,8 +271,7 @@ class _AllClearCard extends StatelessWidget {
       const Icon(Icons.check_circle_outline_rounded, size: 18,
           color: AppColors.success),
       const SizedBox(width: 10),
-      Expanded(child: Text('Nothing needs attention. Your system is '
-          'running normally.', style: TextStyle(fontSize: 13,
+      Expanded(child: Text(context.l10n.alertsNothingNeedsAttentionSystem, style: TextStyle(fontSize: 13,
           color: AppColors.textSecondary))),
     ]),
   );
@@ -340,7 +339,7 @@ class _AlertCard extends StatelessWidget {
             padding: const EdgeInsets.only(left: 42),
             child: Row(children: [
               if (alert.level != null) ...[
-                _InfoChip(Icons.water_drop_outlined, 'Level: ${alert.level}%',
+                _InfoChip(Icons.water_drop_outlined, context.l10n.alertsLevel('${alert.level}'),
                     AppColors.forLevel(alert.level!)),
                 const SizedBox(width: 8),
               ],
@@ -359,7 +358,7 @@ class _AlertCard extends StatelessWidget {
               Icon(Icons.check_circle_outline, size: 12,
                   color: AppColors.textSecondary),
               const SizedBox(width: 4),
-              Text('Acknowledged ${_fmtTime(alert.acknowledgedAt!)}',
+              Text(context.l10n.alertsAcknowledged(_fmtTime(alert.acknowledgedAt!)),
                   style: TextStyle(fontSize: 11,
                       color: AppColors.textSecondary)),
             ]),
@@ -369,7 +368,7 @@ class _AlertCard extends StatelessWidget {
         Row(children: [
           if (onAcknowledge != null) ...[
             _ActionBtn(
-              label: 'Acknowledge',
+              label: context.l10n.alertsAcknowledge,
               icon: Icons.check_outlined,
               color: AppColors.warning,
               onTap: onAcknowledge!,
@@ -377,15 +376,14 @@ class _AlertCard extends StatelessWidget {
             const SizedBox(width: 10),
           ],
           _ActionBtn(
-            label: 'Resolve',
+            label: context.l10n.alertsResolve,
             icon: Icons.verified_outlined,
             color: AppColors.success,
             onTap: onResolve,
           ),
         ]),
         const SizedBox(height: 8),
-        Text('Resolving stops the hub beeping. If the problem is still '
-            'there, you\u2019ll get a new alert in 30 minutes.',
+        Text(context.l10n.alertsResolvingStopsHubBeeping,
             style: TextStyle(fontSize: 11, height: 1.35,
                 color: AppColors.textSecondary)),
       ]),
@@ -466,7 +464,7 @@ class _EarlierRowState extends State<_EarlierRow> {
                 const SizedBox(height: 8),
                 Row(children: [
                   if (a.level != null) ...[
-                    _InfoChip(Icons.water_drop_outlined, 'Level: ${a.level}%',
+                    _InfoChip(Icons.water_drop_outlined, context.l10n.alertsLevel('${a.level}'),
                         AppColors.forLevel(a.level!)),
                     const SizedBox(width: 8),
                   ],
@@ -478,13 +476,13 @@ class _EarlierRowState extends State<_EarlierRow> {
               ],
               if (a.acknowledgedAt != null) ...[
                 const SizedBox(height: 8),
-                Text('Acknowledged ${_fmtTime(a.acknowledgedAt!)}',
+                Text(context.l10n.alertsAcknowledged(_fmtTime(a.acknowledgedAt!)),
                     style: TextStyle(fontSize: 11,
                         color: AppColors.textSecondary)),
               ],
               if (a.resolvedAt != null) ...[
                 const SizedBox(height: 2),
-                Text('Resolved ${_fmtTime(a.resolvedAt!)}',
+                Text(context.l10n.alertsResolvedAt(_fmtTime(a.resolvedAt!)),
                     style: const TextStyle(fontSize: 11,
                         color: AppColors.success)),
               ],
@@ -497,7 +495,7 @@ class _EarlierRowState extends State<_EarlierRow> {
                   minimumSize: const Size(0, 32)),
                 onPressed: () => widget.onClear(a),
                 icon: const Icon(Icons.close_rounded, size: 14),
-                label: const Text('Clear', style: TextStyle(fontSize: 12,
+                label: Text(context.l10n.clear, style: TextStyle(fontSize: 12,
                     fontWeight: FontWeight.w600)),
               ),
             ]),
@@ -510,9 +508,7 @@ class _EarlierRowState extends State<_EarlierRow> {
 
 String? _bodyText(AlertModel a) {
   if (a.alertType == AppConstants.alertMotorRelayOff) {
-    return 'The hub has switched its relay off, but the motor is still '
-        'drawing current. Switch the motor off at the starter / main '
-        'switch now.';
+    return l10nNow.alertsHubHasSwitchedIts;
   }
   final m = a.message;
   return (m == null || m.isEmpty) ? null : m;
@@ -520,33 +516,33 @@ String? _bodyText(AlertModel a) {
 
 _AlertMetaDef _alertMeta(String type) => switch (type) {
   AppConstants.alertCriticalLow    => _AlertMetaDef(
-      Icons.warning_rounded,       'Critical Low Water', AppColors.critical),
+      Icons.warning_rounded,       l10nNow.alertsCriticalLowWater, AppColors.critical),
   AppConstants.alertMotorAutoStart => _AlertMetaDef(
-      Icons.play_circle_outline,   'Motor Auto-Started', AppColors.warning),
+      Icons.play_circle_outline,   l10nNow.alertsMotorAutoStarted, AppColors.warning),
   AppConstants.alertTankFull       => _AlertMetaDef(
-      Icons.water_damage_outlined, 'Tank Full',          AppColors.success),
+      Icons.water_damage_outlined, l10nNow.alertsTankFull,          AppColors.success),
   AppConstants.alertDryRun         => _AlertMetaDef(
-      Icons.error_outline_rounded, 'Dry Run Detected',  AppColors.critical),
+      Icons.error_outline_rounded, l10nNow.alertsDryRunDetected,  AppColors.critical),
   AppConstants.alertNodeOffline    => _AlertMetaDef(
-      Icons.wifi_off_rounded,      'Hub Offline',       AppColors.textDisabled),
+      Icons.wifi_off_rounded,      l10nNow.alertsHubOffline,       AppColors.textDisabled),
   AppConstants.alertMotorOverload  => _AlertMetaDef(
-      Icons.bolt_outlined,         'Motor Overload',    AppColors.critical),
+      Icons.bolt_outlined,         l10nNow.alertsMotorOverload,    AppColors.critical),
   AppConstants.alertMotorRelayOff  => _AlertMetaDef(
-      Icons.power_off_outlined,    'Switch off at the starter', AppColors.critical),
+      Icons.power_off_outlined,    l10nNow.alertsSwitchOffAtStarter, AppColors.critical),
   AppConstants.alertMotorFault     => _AlertMetaDef(
-      Icons.report_problem_outlined, 'Motor Fault',     AppColors.critical),
+      Icons.report_problem_outlined, l10nNow.alertsMotorFault,     AppColors.critical),
   AppConstants.alertUgTankEmpty    => _AlertMetaDef(
-      Icons.storage_outlined,      'Underground Tank Empty', AppColors.critical),
+      Icons.storage_outlined,      l10nNow.alertsUndergroundTankEmpty, AppColors.critical),
   AppConstants.alertSinglePhase    => _AlertMetaDef(
-      Icons.flash_off_rounded,     'Phase Lost - Motor Stopped', AppColors.critical),
+      Icons.flash_off_rounded,     l10nNow.alertsPhaseLostMotorStopped, AppColors.critical),
   AppConstants.alertImbalance      => _AlertMetaDef(
-      Icons.balance_rounded,       'Current Imbalance', AppColors.warning),
+      Icons.balance_rounded,       l10nNow.alertsCurrentImbalance, AppColors.warning),
   AppConstants.alertCurrentDrift   => _AlertMetaDef(
-      Icons.trending_up_rounded,   'Running Current Rising', AppColors.warning),
+      Icons.trending_up_rounded,   l10nNow.alertsRunningCurrentRising, AppColors.warning),
   AppConstants.alertShortCycling   => _AlertMetaDef(
-      Icons.repeat_rounded,        'Motor Starting Too Often', AppColors.warning),
+      Icons.repeat_rounded,        l10nNow.alertsMotorStartingTooOften, AppColors.warning),
   _                                => _AlertMetaDef(
-      Icons.notifications_outlined,'Alert',             AppColors.primary),
+      Icons.notifications_outlined,l10nNow.alertsAlert,             AppColors.primary),
 };
 
 Color _statusColor(String s) => switch (s) {
@@ -558,10 +554,10 @@ Color _statusColor(String s) => switch (s) {
 
 String _fmtTime(DateTime dt) {
   final diff = DateTime.now().difference(dt);
-  if (diff.inMinutes < 1)  return 'Just now';
-  if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-  if (diff.inHours   < 24) return '${diff.inHours}h ago';
-  if (diff.inDays    < 7)  return '${diff.inDays}d ago';
+  if (diff.inMinutes < 1)  return l10nNow.justNow;
+  if (diff.inMinutes < 60) return l10nNow.minutesAgo(diff.inMinutes);
+  if (diff.inHours   < 24) return l10nNow.hoursAgo(diff.inHours);
+  if (diff.inDays    < 7)  return l10nNow.daysAgo(diff.inDays);
   return '${dt.day}/${dt.month}/${dt.year}';
 }
 
@@ -587,9 +583,9 @@ class _StatusPill extends StatelessWidget {
         fontWeight: FontWeight.w700, color: color)),
   );
   String _label(String s) => switch (s) {
-    AppConstants.alertActive       => '● Active',
-    AppConstants.alertAcknowledged => '✓ Acknowledged',
-    AppConstants.alertResolved     => '✓ Resolved',
+    AppConstants.alertActive       => l10nNow.alertsBadgeActive,
+    AppConstants.alertAcknowledged => l10nNow.alertsBadgeAcknowledged,
+    AppConstants.alertResolved     => l10nNow.alertsBadgeResolved,
     _                              => s,
   };
 }
@@ -649,11 +645,11 @@ class _EmptyState extends StatelessWidget {
         child: const Icon(Icons.notifications_off_outlined, size: 36,
             color: AppColors.success)),
     const SizedBox(height: 14),
-    Text(filter == 'active' ? 'No active alerts' : 'No alerts yet',
+    Text(filter == 'active' ? context.l10n.alertsNoActiveAlerts : context.l10n.alertsNoAlertsYet,
         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700,
             color: AppColors.textPrimary)),
     const SizedBox(height: 6),
-    Text('Your system is running normally.',
+    Text(context.l10n.alertsSystemRunningNormally,
         style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
   ]));
 }

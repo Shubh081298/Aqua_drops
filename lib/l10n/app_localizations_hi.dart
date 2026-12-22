@@ -2362,4 +2362,33 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get homeCmdGeneric => 'कमांड';
+
+  @override
+  String get addHubPowerOnHub =>
+      'हब चालू करें। नया हब \"AquaDrops-XXXX\" नाम का अपना Wi-Fi हॉटस्पॉट खोलता है।';
+
+  @override
+  String durS(String s) {
+    return '$s से';
+  }
+
+  @override
+  String durM(String m) {
+    return '$m मि';
+  }
+
+  @override
+  String durH(String h) {
+    return '$h घं';
+  }
+
+  @override
+  String durMS(String m, String s) {
+    return '$m मि $s से';
+  }
+
+  @override
+  String durHM(String h, String m) {
+    return '$h घं $m मि';
+  }
 }

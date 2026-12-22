@@ -5,6 +5,7 @@ import '../../../app_constants.dart';
 import '../../../models/device_status_model.dart';
 import '../../../models/firmware_release_model.dart';
 import '../providers/user_device_provider.dart';
+import '../../../l10n/l10n.dart';
 
 /// Hub firmware: current version, "update available" with release notes,
 /// confirm → Update, live progress, and the final result.
@@ -34,7 +35,7 @@ class _FirmwareCardState extends ConsumerState<FirmwareCard> {
         border: Border.all(width: 1.2, color: AppColors.outline),
       ),
       child: status == null
-          ? Text('Waiting for the hub…',
+          ? Text(context.l10n.firmwareWaitingHub,
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary))
           : _body(status, release),
     );
@@ -53,11 +54,11 @@ class _FirmwareCardState extends ConsumerState<FirmwareCard> {
         Icon(Icons.system_update_alt_rounded, size: 18, color: AppColors.primary),
         const SizedBox(width: 10),
         Expanded(child: Text(
-            current.isEmpty ? 'Firmware version unknown' : 'Firmware v$current',
+            current.isEmpty ? context.l10n.firmwareFirmwareVersionUnknown : context.l10n.firmwareVersionLabel(current),
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary))),
         if (!busy && !hasUpdate && current.isNotEmpty)
-          _chip('Up to date', AppColors.success),
+          _chip(context.l10n.firmwareUpToDate, AppColors.success),
       ]),
 
       if (busy) ..._progress(s)
@@ -65,7 +66,7 @@ class _FirmwareCardState extends ConsumerState<FirmwareCard> {
         _result(s),
         if (hasUpdate) ..._available(s, release, motorOn),
         if (!hasUpdate && release == null)
-          _hint('No update available right now. When a new hub firmware is released, it will show up here.'),
+          _hint(context.l10n.firmwareNoUpdateAvailableRight),
       ],
       if (_commandId != null && !busy) _commandResult(),
     ]);
@@ -76,8 +77,8 @@ class _FirmwareCardState extends ConsumerState<FirmwareCard> {
       DeviceStatusModel s, FirmwareRelease r, bool motorOn) {
     final offline = s.isStale;
     final reason = offline
-        ? 'Hub is offline'
-        : motorOn ? 'Motor is running \u2014 stop it first' : null;
+        ? context.l10n.hubIsOffline
+        : motorOn ? context.l10n.firmwareMotorRunningStopFirst : null;
     return [
       const SizedBox(height: 12),
       Container(
@@ -92,7 +93,7 @@ class _FirmwareCardState extends ConsumerState<FirmwareCard> {
           Row(children: [
             Icon(Icons.new_releases_outlined, size: 16, color: AppColors.primary),
             const SizedBox(width: 6),
-            Text('Update available \u00b7 v${r.version}',
+            Text(context.l10n.firmwareUpdateAvailable(r.version),
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
                     color: AppColors.primary)),
           ]),
@@ -117,7 +118,7 @@ class _FirmwareCardState extends ConsumerState<FirmwareCard> {
                   child: CircularProgressIndicator(
                       color: Colors.white, strokeWidth: 2))
               : const Icon(Icons.download_rounded, size: 18),
-          label: Text(_sending ? 'Starting\u2026' : 'Update to v${r.version}',
+          label: Text(_sending ? context.l10n.firmwareStarting : context.l10n.firmwareUpdateToButton(r.version),
               style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
       ),
@@ -127,19 +128,19 @@ class _FirmwareCardState extends ConsumerState<FirmwareCard> {
 
   // ── Progress ──────────────────────────────────────────────────────────────
   List<Widget> _progress(DeviceStatusModel s) {
-    const steps = [
-      (OtaState.downloading, 'Downloading'),
-      (OtaState.installing,  'Installing'),
-      (OtaState.rebooting,   'Restarting'),
-      (OtaState.verifying,   'Checking'),
+    final steps = [
+      (OtaState.downloading, context.l10n.firmwareDownloading),
+      (OtaState.installing,  context.l10n.firmwareInstalling),
+      (OtaState.rebooting,   context.l10n.firmwareRestarting),
+      (OtaState.verifying,   context.l10n.firmwareChecking),
     ];
     final idx = steps.indexWhere((e) => e.$1 == s.otaState);
     final downloading = s.otaState == OtaState.downloading;
     return [
       const SizedBox(height: 14),
       Text(s.otaTargetVersion.isEmpty
-              ? 'Updating the hub\u2026'
-              : 'Updating to v${s.otaTargetVersion}\u2026',
+              ? context.l10n.firmwareUpdatingHub
+              : context.l10n.firmwareUpdatingTo(s.otaTargetVersion),
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
               color: AppColors.textPrimary)),
       const SizedBox(height: 10),
@@ -153,7 +154,7 @@ class _FirmwareCardState extends ConsumerState<FirmwareCard> {
         ),
       ),
       const SizedBox(height: 6),
-      Text(downloading ? '${s.otaProgress}%' : 'Please wait\u2026',
+      Text(downloading ? '${s.otaProgress}%' : context.l10n.firmwarePleaseWait,
           style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
       const SizedBox(height: 12),
       Row(children: [
@@ -174,7 +175,7 @@ class _FirmwareCardState extends ConsumerState<FirmwareCard> {
           ])),
       ]),
       const SizedBox(height: 8),
-      _hint('Keep the hub powered. The motor is locked during the update.'),
+      _hint(context.l10n.firmwareKeepHubPoweredMotor),
     ];
   }
 
@@ -182,13 +183,13 @@ class _FirmwareCardState extends ConsumerState<FirmwareCard> {
   Widget _result(DeviceStatusModel s) {
     final (String?, IconData, Color) r = switch (s.otaState) {
       OtaState.success => (
-          'Updated to v${s.otaTargetVersion.isEmpty ? s.firmwareVersion : s.otaTargetVersion}',
+          context.l10n.firmwareUpdatedTo(s.otaTargetVersion.isEmpty ? s.firmwareVersion : s.otaTargetVersion),
           Icons.check_circle_outline_rounded, AppColors.success),
       OtaState.failed => (
-          'Update failed \u2014 the old firmware is still running',
+          context.l10n.firmwareUpdateFailedOldFirmware,
           Icons.error_outline_rounded, AppColors.critical),
       OtaState.rolledBack => (
-          'Update rolled back \u2014 the previous firmware is running again',
+          context.l10n.firmwareUpdateRolledBackPrevious,
           Icons.restore_rounded, AppColors.warning),
       _ => (null, Icons.info_outline, AppColors.textSecondary),
     };
@@ -238,7 +239,7 @@ class _FirmwareCardState extends ConsumerState<FirmwareCard> {
               color: AppColors.critical),
           const SizedBox(width: 6),
           Expanded(child: Text(
-              msg == null || msg.isEmpty ? 'The hub could not start the update' : msg,
+              msg == null || msg.isEmpty ? context.l10n.firmwareHubCouldNotStart : msg,
               style: const TextStyle(fontSize: 12, color: AppColors.critical))),
         ]),
       );
@@ -251,19 +252,17 @@ class _FirmwareCardState extends ConsumerState<FirmwareCard> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('Update hub to v${r.version}?',
+        title: Text(context.l10n.firmwareUpdateConfirmTitle(r.version),
             style: const TextStyle(fontWeight: FontWeight.w800)),
-        content: const Text(
-            'The hub will download and install the update, then restart. '
-            'It takes a few minutes. Keep the hub powered, and the motor '
-            'cannot be used meanwhile.'),
+        content: Text(
+            context.l10n.firmwareHubWillDownloadInstall),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('No')),
+              child: Text(context.l10n.no)),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Yes, update')),
+              child: Text(context.l10n.firmwareYesUpdate)),
         ],
       ),
     );
@@ -275,7 +274,7 @@ class _FirmwareCardState extends ConsumerState<FirmwareCard> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('Error: $e'),
+            content: Text(context.l10n.errorWithDetails('$e')),
             backgroundColor: AppColors.critical,
             behavior: SnackBarBehavior.floating));
       }

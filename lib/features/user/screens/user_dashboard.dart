@@ -1157,9 +1157,7 @@ class _MotorCard extends StatelessWidget {
 }
 
 String _fmtRun(Duration d) {
-  final h = d.inHours; final m = d.inMinutes % 60; final s = d.inSeconds % 60;
-  if (h > 0) return '${h}h ${m}m';
-  return m == 0 ? '${s}s' : '${m}m ${s}s';
+  return fmtDuration(d);
 }
 
 /// Small tinted message box (title + optional live child + note).
@@ -1890,9 +1888,7 @@ class _TodayTilesState extends ConsumerState<_TodayTiles> {
   void dispose() { _timer?.cancel(); super.dispose(); }
 
   static String _fmt(Duration d) {
-    final h = d.inHours, m = d.inMinutes % 60;
-    if (h > 0) return '${h}h ${m}m';
-    return '${d.inMinutes}m';
+    return fmtDuration(d, seconds: false);
   }
 
   @override

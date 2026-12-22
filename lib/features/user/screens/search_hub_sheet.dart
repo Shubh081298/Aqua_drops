@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
+import '../../../l10n/l10n.dart';
 
 // ════════════════════════════════════════════════════════════════════════════
 // SearchHubSheet
@@ -53,27 +54,27 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
     if (code.length != 6) {
       setState(() {
         _searched = true; _hubs = [];
-        _error = 'The device code has 6 characters.';
+        _error = context.l10n.addHubCodeLengthError;
       });
       return;
     }
     setState(() { _loading = true; _error = null; });
+    final l = context.l10n;
     try {
       final db = FirebaseFirestore.instance;
       // Hub publishes claims/{code} → { deviceId } when it registers.
       final claim = await db.collection('claims').doc(code).get();
       final deviceId = claim.data()?['deviceId'] as String?;
       if (!claim.exists || deviceId == null || deviceId.isEmpty) {
-        throw 'No hub found with code $code. Check the code and make sure '
-            'the hub is connected to Wi-Fi.';
+        throw l.addHubNoHubFoundWith(code);
       }
       final dev = await db.collection(AppConstants.colDevices).doc(deviceId).get();
       final data = dev.data();
       if (!dev.exists || data == null) {
-        throw 'This hub has not finished registering. Wait a minute and try again.';
+        throw l.addHubHubHasNotFinished;
       }
       if ((data['ownerId'] as String? ?? '').isNotEmpty) {
-        throw 'This hub is already added to an account.';
+        throw l.addHubHubAlreadyAddedAccount;
       }
       final hub = <String, dynamic>{
         'id':              dev.id,
@@ -89,7 +90,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
       setState(() {
         _hubs = []; _loading = false; _searched = true;
         _error = e.code == 'permission-denied'
-            ? 'This hub is already added to an account.'
+            ? context.l10n.addHubHubAlreadyAddedAccount
             : (e.message ?? e.code);
       });
     } catch (e) {
@@ -141,11 +142,11 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
             Expanded(child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Add Hub',
+                Text(context.l10n.addHubButton,
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800,
                         color: AppColors.primary, letterSpacing: -0.4)),
                 SizedBox(height: 2),
-                Text('Enter the device code shown during hub setup',
+                Text(context.l10n.addHubEnterDeviceCodeShown,
                     style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
               ],
             )),
@@ -161,7 +162,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Device code',
+            Text(context.l10n.addHubDeviceCode,
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
                     color: AppColors.primary)),
             const SizedBox(height: 6),
@@ -205,12 +206,12 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                 ),
-                child: const Text('Find',
+                child: Text(context.l10n.addHubFind,
                     style: TextStyle(fontWeight: FontWeight.w700)),
               )),
             ]),
             const SizedBox(height: 6),
-            Text('6 characters, no 0, 1, I, L or O. Shown on the hub\'s setup page.',
+            Text(context.l10n.addHubCodeHelp,
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
           ]),
         ),
@@ -228,7 +229,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
         children: [
           CircularProgressIndicator(color: AppColors.primary),
           SizedBox(height: 16),
-          Text('Looking up the device code…',
+          Text(context.l10n.addHubLookingUpDeviceCode,
               style: TextStyle(color: AppColors.textSecondary)),
         ],
       ));
@@ -248,7 +249,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
           FilledButton.icon(
             onPressed: _search,
             icon: const Icon(Icons.refresh),
-            label: const Text('Try again'),
+            label: Text(context.l10n.tryAgain),
             style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primary),
           ),
@@ -260,7 +261,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
       return Padding(
         padding: EdgeInsets.all(32),
         child: Text(
-          'Enter the device code above and tap Find.',
+          context.l10n.addHubEnterDeviceCodeAbove,
           textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.textSecondary, height: 1.5),
         ),
@@ -281,13 +282,12 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
                 size: 48, color: AppColors.primary),
           ),
           const SizedBox(height: 20),
-          Text('No hub found',
+          Text(context.l10n.addHubNoHubFound,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary)),
           const SizedBox(height: 8),
           Text(
-            'Check the device code, and make sure the hub is powered on '
-            'and connected to Wi-Fi.',
+            context.l10n.addHubCheckDeviceCodeMake,
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.textSecondary, height: 1.5),
           ),
@@ -295,7 +295,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
           OutlinedButton.icon(
             onPressed: _search,
             icon: Icon(Icons.refresh, color: AppColors.primary),
-            label: Text('Try again',
+            label: Text(context.l10n.tryAgain,
                 style: TextStyle(color: AppColors.primary,
                     fontWeight: FontWeight.w600)),
             style: OutlinedButton.styleFrom(
@@ -332,13 +332,13 @@ class _HubTile extends StatelessWidget {
   final VoidCallback onClaim;
 
   String _formatLastSeen(dynamic ts) {
-    if (ts is! Timestamp) return 'Registered recently';
+    if (ts is! Timestamp) return l10nNow.addHubRegisteredRecently;
     final dt = ts.toDate();
     final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 1)   return 'Registered just now';
-    if (diff.inMinutes < 60)  return 'Registered ${diff.inMinutes}m ago';
-    if (diff.inHours < 24)    return 'Registered ${diff.inHours}h ago';
-    return 'Registered ${diff.inDays}d ago';
+    if (diff.inMinutes < 1)   return l10nNow.addHubRegisteredJustNow;
+    if (diff.inMinutes < 60)  return l10nNow.addHubRegisteredMinutesAgo(diff.inMinutes);
+    if (diff.inHours < 24)    return l10nNow.addHubRegisteredHoursAgo(diff.inHours);
+    return l10nNow.addHubRegisteredDaysAgo(diff.inDays);
   }
 
   @override
@@ -384,7 +384,7 @@ class _HubTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(children: [
-                    Text('Aqua Drops Hub',
+                    Text(context.l10n.addHubAquaDropsHub,
                         style: TextStyle(fontSize: 15,
                             fontWeight: FontWeight.w800,
                             color: AppColors.primary)),
@@ -396,7 +396,7 @@ class _HubTile extends StatelessWidget {
                         color: AppColors.success.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Text('Ready',
+                      child: Text(context.l10n.addHubReady,
                           style: TextStyle(fontSize: 10,
                               fontWeight: FontWeight.w700,
                               color: AppColors.success)),
@@ -472,7 +472,7 @@ class _ClaimDialog extends StatefulWidget {
 
 class _ClaimDialogState extends State<_ClaimDialog> {
   final _formKey  = GlobalKey<FormState>();
-  final _nameCtrl = TextEditingController(text: 'My Tank');
+  final _nameCtrl = TextEditingController(text: l10nNow.defaultHubName);
   final _locCtrl  = TextEditingController();
   bool   _saving  = false;
   String? _error;
@@ -490,10 +490,11 @@ class _ClaimDialogState extends State<_ClaimDialog> {
 
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) {
-      setState(() { _saving = false; _error = 'Not signed in.'; });
+      setState(() { _saving = false; _error = context.l10n.addHubNotSigned; });
       return;
     }
 
+    final l = context.l10n;
     try {
       final db     = FirebaseFirestore.instance;
       final devRef = db.collection(AppConstants.colDevices)
@@ -504,12 +505,12 @@ class _ClaimDialogState extends State<_ClaimDialog> {
 
         // Guard: device must exist and still be unclaimed
         if (!snap.exists) {
-          throw Exception('Device no longer exists.');
+          throw Exception(l.addHubDeviceNoLongerExists);
         }
         final currentOwner = (snap.data()?['ownerId'] as String?) ?? '';
         if (currentOwner.isNotEmpty) {
           throw Exception(
-              'This hub was just claimed by another user. Please search again.');
+              l.addHubHubWasJustClaimed);
         }
 
         tx.update(devRef, {
@@ -537,7 +538,7 @@ class _ClaimDialogState extends State<_ClaimDialog> {
 
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text('Claim this hub',
+      title: Text(context.l10n.addHubClaimHub,
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20,
               color: AppColors.primary, letterSpacing: -0.3)),
       content: SizedBox(width: 340, child: Form(key: _formKey, child: Column(
@@ -589,26 +590,26 @@ class _ClaimDialogState extends State<_ClaimDialog> {
           // Device name
           TextFormField(
             controller: _nameCtrl,
-            decoration: _inputDecor('Device Name', Icons.water_outlined,
-                hint: 'e.g. Rooftop Tank'),
+            decoration: _inputDecor(context.l10n.addHubDeviceName, Icons.water_outlined,
+                hint: context.l10n.addHubEGRooftopTank),
             validator: (v) => (v == null || v.trim().isEmpty)
-                ? 'Device name is required' : null,
+                ? context.l10n.addHubDeviceNameRequired : null,
           ),
           const SizedBox(height: 10),
 
           // Location
           TextFormField(
             controller: _locCtrl,
-            decoration: _inputDecor('Location (optional)',
+            decoration: _inputDecor(context.l10n.addHubLocationOptional,
                 Icons.location_on_outlined,
-                hint: 'e.g. Building A, 3rd Floor'),
+                hint: context.l10n.addHubEGBuilding3rd),
           ),
         ],
       ))),
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           style: FilledButton.styleFrom(
@@ -621,7 +622,7 @@ class _ClaimDialogState extends State<_ClaimDialog> {
               ? const SizedBox(width: 18, height: 18,
                   child: CircularProgressIndicator(
                       color: Colors.white, strokeWidth: 2))
-              : const Text('Claim Hub',
+              : Text(context.l10n.addHubClaimButton,
                   style: TextStyle(fontWeight: FontWeight.w700)),
         ),
       ],
@@ -653,19 +654,13 @@ class _ClaimDialogState extends State<_ClaimDialog> {
 class _NewHubHelp extends StatelessWidget {
   const _NewHubHelp();
 
-  static const _steps = [
-    'Power on the hub. A new hub opens its own Wi-Fi hotspot named '
-        '"AquaDrops-XXXX".',
-    'On your phone, connect to that hotspot (password Aquadrops@123). '
-        'The setup page opens by '
-        'itself (or open http://192.168.4.1 in your browser).',
-    'Pick your home Wi-Fi, enter its password and tap Save.',
-    'Note the 6-character device code shown on the setup page.',
-    'Reconnect your phone to your home Wi-Fi or mobile data, wait about '
-        'a minute, then enter the device code here and tap Find.',
-    'If the hotspot comes back, the password was wrong — connect to it '
-        'again and re-enter it. Hold the hub\'s BOOT button for 10 seconds '
-        'to start Wi-Fi setup over.',
+  static List<String> get _steps => [
+    l10nNow.addHubPowerOnHub,
+    l10nNow.addHubPhoneConnectThatHotspot,
+    l10nNow.addHubPickHomeWiFi,
+    l10nNow.addHubNote6CharacterDevice,
+    l10nNow.addHubReconnectPhoneHomeWi,
+    l10nNow.addHubIfHotspotComesBack,
   ];
 
   @override
@@ -684,10 +679,10 @@ class _NewHubHelp extends StatelessWidget {
         childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
         leading: Icon(Icons.help_outline_rounded,
             color: AppColors.primary, size: 20),
-        title: Text('Set up a new hub',
+        title: Text(context.l10n.addHubSetUpNewHub,
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800,
                 color: AppColors.primary)),
-        subtitle: Text('New hub? Connect it to Wi-Fi first',
+        subtitle: Text(context.l10n.addHubNewHubConnectWi,
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
         children: [
           for (var i = 0; i < _steps.length; i++)

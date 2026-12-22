@@ -10,6 +10,7 @@ import '../../../models/motor_log_model.dart';
 import '../../../models/firmware_release_model.dart';
 import '../../../models/link_test_model.dart';
 import '../../../app_constants.dart';
+import '../../../l10n/l10n.dart';
 
 final _db = FirebaseFirestore.instance;
 
@@ -175,19 +176,19 @@ Future<void> saveDeviceConfig(String deviceId, {
   // Same checks as the hub (sanitizeConfig): a bad value is refused here with a
   // readable message instead of being silently ignored by the hub.
   if (minLevelPercent < 0 || minLevelPercent >= maxLevelPercent || maxLevelPercent > 100) {
-    throw ArgumentError('Motor ON level must be below the motor OFF level');
+    throw ArgumentError(l10nNow.deviceMotorLevelMustBelow);
   }
   if (alertMotorOverloadAmps != null &&
       (alertMotorOverloadAmps < DeviceConfigModel.overloadMinAmps ||
        alertMotorOverloadAmps > DeviceConfigModel.overloadMaxAmps)) {
-    throw ArgumentError('Motor overload must be between '
-        '${DeviceConfigModel.overloadMinAmps} and ${DeviceConfigModel.overloadMaxAmps.toStringAsFixed(0)} A');
+    throw ArgumentError(l10nNow.deviceMotorOverloadMustBetween(
+        '${DeviceConfigModel.overloadMinAmps}', DeviceConfigModel.overloadMaxAmps.toStringAsFixed(0)));
   }
   if (levelPercentages != null) {
     for (var i = 0; i < levelPercentages.length; i++) {
       final v = levelPercentages[i];
       if (v < 1 || v > 100 || (i > 0 && v <= levelPercentages[i - 1])) {
-        throw ArgumentError('Tank level percentages must rise from 1 to 100');
+        throw ArgumentError(l10nNow.deviceTankLevelPercentagesMust);
       }
     }
   }

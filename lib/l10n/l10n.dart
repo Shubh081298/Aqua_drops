@@ -27,3 +27,14 @@ DateFormat appDateFormat(DateFormat Function(String locale) make) {
 
 /// Clock time, e.g. "4:05 PM" in the app language.
 String fmtClock(DateTime t) => appDateFormat((l) => DateFormat.jm(l)).format(t);
+
+/// Short duration in the app language, e.g. "1h 5m", "3m 20s", "45s".
+/// With [seconds] false, anything under an hour is shown in whole minutes.
+String fmtDuration(Duration d, {bool seconds = true}) {
+  final l = l10nNow;
+  final h = d.inHours, m = d.inMinutes % 60, s = d.inSeconds % 60;
+  if (h > 0) return m == 0 ? l.durH('$h') : l.durHM('$h', '$m');
+  if (!seconds) return l.durM('${d.inMinutes}');
+  if (m == 0) return l.durS('$s');
+  return s == 0 ? l.durM('$m') : l.durMS('$m', '$s');
+}

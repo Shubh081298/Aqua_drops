@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../models/alert_model.dart';
 import '../../../app_constants.dart';
+import '../../../l10n/l10n.dart';
 
 final _db = FirebaseFirestore.instance;
 
@@ -65,10 +66,10 @@ Map<String, dynamic> _clearFields() => {
 Future<void> clearAlert(String deviceId, String alertId) async {
   final ref  = _alerts(deviceId).doc(alertId);
   final snap = await ref.get();
-  if (!snap.exists) throw ArgumentError('Alert not found');
+  if (!snap.exists) throw ArgumentError(l10nNow.alertsErrorAlertNotFound);
   final status = snap.data()?['status'] as String?;
   if (status != AppConstants.alertResolved) {
-    throw ArgumentError('Only resolved alerts can be cleared');
+    throw ArgumentError(l10nNow.alertsErrorOnlyResolvedAlertsCan);
   }
   if (snap.data()?['clearedByOwner'] == true) return;
   await ref.update(_clearFields());

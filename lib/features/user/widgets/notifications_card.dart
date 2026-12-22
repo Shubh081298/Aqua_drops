@@ -4,6 +4,7 @@ import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import '../../../services/notification_service.dart';
 import '../providers/notification_settings_provider.dart';
+import '../../../l10n/l10n.dart';
 
 /// Phone notifications for alerts only: a master switch, one switch per alert
 /// type and a test button. Switches save at once (they are per user, not per
@@ -18,18 +19,18 @@ class NotificationsCard extends ConsumerStatefulWidget {
 class _NotificationsCardState extends ConsumerState<NotificationsCard> {
   bool _testing = false;
 
-  static const Map<String, (String, String)> _labels = {
-    AppConstants.alertCriticalLow:   ('Critical low water', 'Tank is almost empty'),
-    AppConstants.alertUgTankEmpty:   ('Underground tank empty', 'Nothing left to pump'),
-    AppConstants.alertNodeOffline:   ('Hub offline', 'Hub stopped reporting'),
-    AppConstants.alertMotorOverload: ('Motor overload', 'Motor drawing too much current'),
-    AppConstants.alertMotorFault:    ('Motor fault', 'Motor stopped because of a fault'),
-    AppConstants.alertMotorRelayOff: ('Running with relay off', 'Motor started at the starter'),
-    AppConstants.alertDryRun:        ('Dry run', 'Motor running without water'),
-    AppConstants.alertSinglePhase:   ('Phase lost', 'One phase missing, motor stopped'),
-    AppConstants.alertImbalance:     ('Current imbalance', 'Phases are not sharing the load'),
-    AppConstants.alertCurrentDrift:  ('Running current rising', 'Pump or bearings may need service'),
-    AppConstants.alertShortCycling:  ('Starting too often', 'Motor is cycling on and off'),
+  static Map<String, (String, String)> get _labels => {
+    AppConstants.alertCriticalLow:   (l10nNow.notifCriticalLowWater, l10nNow.notifTankAlmostEmpty),
+    AppConstants.alertUgTankEmpty:   (l10nNow.notifUndergroundTankEmpty, l10nNow.notifNothingLeftPump),
+    AppConstants.alertNodeOffline:   (l10nNow.notifHubOffline, l10nNow.notifHubStoppedReporting),
+    AppConstants.alertMotorOverload: (l10nNow.notifMotorOverload, l10nNow.notifMotorDrawingTooMuch),
+    AppConstants.alertMotorFault:    (l10nNow.notifMotorFault, l10nNow.notifMotorStoppedBecauseFault),
+    AppConstants.alertMotorRelayOff: (l10nNow.notifRunningWithRelayOff, l10nNow.notifMotorStartedAtStarter),
+    AppConstants.alertDryRun:        (l10nNow.notifDryRun, l10nNow.notifMotorRunningWithoutWater),
+    AppConstants.alertSinglePhase:   (l10nNow.notifPhaseLost, l10nNow.notifOnePhaseMissingMotor),
+    AppConstants.alertImbalance:     (l10nNow.notifCurrentImbalance, l10nNow.notifPhasesAreNotSharing),
+    AppConstants.alertCurrentDrift:  (l10nNow.notifRunningCurrentRising, l10nNow.notifPumpBearingsMayNeed),
+    AppConstants.alertShortCycling:  (l10nNow.notifStartingTooOften, l10nNow.notifMotorCyclingOff),
   };
 
   Future<void> _test() async {
@@ -38,7 +39,7 @@ class _NotificationsCardState extends ConsumerState<NotificationsCard> {
     if (!mounted) return;
     setState(() => _testing = false);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(err ?? 'Test sent. It should arrive in a few seconds.'),
+        content: Text(err ?? context.l10n.notifTestSentShouldArrive),
         behavior: SnackBarBehavior.floating));
   }
 
@@ -61,20 +62,18 @@ class _NotificationsCardState extends ConsumerState<NotificationsCard> {
             Icon(Icons.notifications_active_outlined, size: 14,
                 color: AppColors.textSecondary),
             const SizedBox(width: 6),
-            Text('PHONE NOTIFICATIONS', style: TextStyle(fontSize: 11,
+            Text(context.l10n.notifPhoneNotificationsHeader, style: TextStyle(fontSize: 11,
                 fontWeight: FontWeight.w700, letterSpacing: 1.0,
                 color: AppColors.textSecondary)),
           ]),
           const SizedBox(height: 4),
-          Text('Alerts only. Normal activity like motor start or stop never '
-              'sends a notification. These switches are for your account and '
-              'save instantly.',
+          Text(context.l10n.notifAlertsOnlyNormalActivity,
               style: TextStyle(fontSize: 12, height: 1.35,
                   color: AppColors.textSecondary)),
           const SizedBox(height: 8),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
-            title: Text('Send alerts to this phone',
+            title: Text(context.l10n.notifSendAlertsPhone,
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary)),
             value: st.enabled,
@@ -106,7 +105,7 @@ class _NotificationsCardState extends ConsumerState<NotificationsCard> {
                   ? const SizedBox(width: 14, height: 14,
                       child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.send_rounded, size: 16),
-              label: const Text('Send test notification'),
+              label: Text(context.l10n.notifSendTestNotification),
             ),
           ),
         ]),

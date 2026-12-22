@@ -660,5 +660,11 @@
   "languageHeader": "भाषा",
   "languageSavedOnAccount": "तुमच्या खात्यावर जतन केली जाते आणि तुम्ही साइन इन केलेल्या प्रत्येक फोनवर वापरली जाते.",
   "languageSubtitle": "अ‍ॅपची भाषा",
-  "homeCmdGeneric": "कमांड"
+  "homeCmdGeneric": "कमांड",
+  "addHubPowerOnHub": "हब चालू करा. नवीन हब \"AquaDrops-XXXX\" नावाचा स्वतःचा Wi-Fi हॉटस्पॉट सुरू करतो.",
+  "durS": "{s} से",
+  "durM": "{m} मि",
+  "durH": "{h} ता",
+  "durMS": "{m} मि {s} से",
+  "durHM": "{h} ता {m} मि"
 }

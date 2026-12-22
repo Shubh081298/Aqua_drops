@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/history_provider.dart';
 import '../providers/user_device_provider.dart';
@@ -9,6 +10,7 @@ import '../../../models/history_entry_model.dart';
 import '../../../models/motor_log_model.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
+import '../../../l10n/l10n.dart';
 
 Color get _kBg => AppColors.background;
 const _kShadow  = [
@@ -33,7 +35,7 @@ class HistoryScreen extends ConsumerWidget {
         children: [
           // Header + range picker
           Row(children: [
-            Text('History', style: TextStyle(fontSize: 20,
+            Text(context.l10n.navHistory, style: TextStyle(fontSize: 20,
                 fontWeight: FontWeight.w800, color: AppColors.textPrimary,
                 letterSpacing: -0.4)),
             const Spacer(),
@@ -125,24 +127,24 @@ class _HistoryContent extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       // Stat chips
       Row(children: [
-        Expanded(child: _StatChip(label: 'Min Level', value: '$minLevel%',
+        Expanded(child: _StatChip(label: context.l10n.historyMinLevel, value: '$minLevel%',
             color: AppColors.critical)),
         const SizedBox(width: 10),
-        Expanded(child: _StatChip(label: 'Avg Level', value: '$avgLevel%',
+        Expanded(child: _StatChip(label: context.l10n.historyAvgLevel, value: '$avgLevel%',
             color: AppColors.primary)),
         const SizedBox(width: 10),
-        Expanded(child: _StatChip(label: 'Max Level', value: '$maxLevel%',
+        Expanded(child: _StatChip(label: context.l10n.historyMaxLevel, value: '$maxLevel%',
             color: AppColors.success)),
       ]),
       const SizedBox(height: 10),
       Row(children: [
-        Expanded(child: _StatChip(label: 'Readings', value: '${validEntries.length}',
+        Expanded(child: _StatChip(label: context.l10n.historyReadings, value: '${validEntries.length}',
             color: AppColors.info)),
         const SizedBox(width: 10),
-        Expanded(child: _StatChip(label: 'Motor Runs', value: '$motorRuns',
+        Expanded(child: _StatChip(label: context.l10n.historyMotorRuns, value: '$motorRuns',
             color: AppColors.warning)),
         const SizedBox(width: 10),
-        Expanded(child: _StatChip(label: 'Period', value: range.label,
+        Expanded(child: _StatChip(label: context.l10n.historyPeriod, value: range.label,
             color: AppColors.textSecondary)),
       ]),
 
@@ -191,7 +193,6 @@ class _WaterPerDayCard extends ConsumerWidget {
   const _WaterPerDayCard({required this.deviceId});
   final String deviceId;
 
-  static const _wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -224,20 +225,20 @@ class _WaterPerDayCard extends ConsumerWidget {
           Icon(Icons.water_drop_outlined, size: 14,
               color: AppColors.textSecondary),
           const SizedBox(width: 6),
-          Text('WATER USED PER DAY', style: TextStyle(fontSize: 11,
+          Text(context.l10n.historyWaterUsedPerDayHeader, style: TextStyle(fontSize: 11,
               fontWeight: FontWeight.w700, letterSpacing: 1.0,
               color: AppColors.textSecondary)),
           const Spacer(),
-          Text('Last 7 days', style: TextStyle(fontSize: 10,
+          Text(context.l10n.historyLast7Days, style: TextStyle(fontSize: 10,
               color: AppColors.textDisabled)),
         ]),
         const SizedBox(height: 8),
         if (rows == null)
-          SizedBox(height: 60, child: Center(child: Text('Loading\u2026',
+          SizedBox(height: 60, child: Center(child: Text(context.l10n.historyLoading,
               style: TextStyle(fontSize: 12,
                   color: AppColors.textDisabled))))
         else if (shown.isEmpty)
-          SizedBox(height: 60, child: Center(child: Text('No readings yet',
+          SizedBox(height: 60, child: Center(child: Text(context.l10n.noReadingsYet,
               style: TextStyle(fontSize: 12,
                   color: AppColors.textDisabled))))
         else ...[
@@ -245,7 +246,7 @@ class _WaterPerDayCard extends ConsumerWidget {
             TextSpan(text: avg == null ? '\u2014' : fmt(avg),
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900,
                     color: AppColors.textPrimary)),
-            TextSpan(text: ' $unit average per day',
+            TextSpan(text: context.l10n.historyAveragePerDay(unit),
                 style: TextStyle(fontSize: 12,
                     color: AppColors.textSecondary)),
           ])),
@@ -279,8 +280,8 @@ class _WaterPerDayCard extends ConsumerWidget {
             for (var i = 0; i < days.length; i++) ...[
               if (i > 0) const SizedBox(width: 8),
               Expanded(child: Text(
-                  i == days.length - 1 ? 'Today'
-                      : _wd[days[i].day.weekday - 1],
+                  i == days.length - 1 ? context.l10n.historyToday
+                      : appDateFormat((l) => DateFormat.E(l)).format(days[i].day),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 9,
                       color: AppColors.textDisabled))),
@@ -288,8 +289,7 @@ class _WaterPerDayCard extends ConsumerWidget {
           ]),
         ],
         const SizedBox(height: 6),
-        Text('Logic-based consumption estimate from the tank level sensors. '
-            'Accurate to about one level step; today is partial until midnight.',
+        Text(context.l10n.historyLogicBasedConsumptionEstimate,
             style: TextStyle(fontSize: 10, height: 1.3,
                 color: AppColors.textDisabled)),
       ]),
@@ -322,7 +322,7 @@ class _LevelChartCard extends StatelessWidget {
           Icon(Icons.show_chart_rounded, size: 14,
               color: AppColors.textSecondary),
           const SizedBox(width: 6),
-          Text('WATER LEVEL TREND',
+          Text(context.l10n.historyWaterLevelTrendHeader,
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                   color: AppColors.textSecondary, letterSpacing: 1.0)),
         ]),
@@ -403,12 +403,11 @@ class _LevelChartCard extends StatelessWidget {
 
   String _fmtAxis(DateTime dt, HistoryRange r) => switch (r) {
     HistoryRange.h24 => '${dt.hour.toString().padLeft(2,'0')}:00',
-    HistoryRange.d7  => _kDays[dt.weekday % 7],
+    HistoryRange.d7  => appDateFormat((l) => DateFormat.E(l)).format(dt),
     HistoryRange.d30 => '${dt.day}/${dt.month}',
   };
 }
 
-const _kDays = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 // ── Motor activity bar chart ───────────────────────────────────────────────────
 class _MotorActivityCard extends StatelessWidget {
@@ -453,12 +452,12 @@ class _MotorActivityCard extends StatelessWidget {
           Icon(Icons.electric_bolt_outlined, size: 14,
               color: AppColors.textSecondary),
           const SizedBox(width: 6),
-          Text('MOTOR ACTIVITY BY HOUR',
+          Text(context.l10n.historyMotorActivityByHourHeader,
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                   color: AppColors.textSecondary, letterSpacing: 1.0)),
         ]),
         const SizedBox(height: 4),
-        Text('% of readings with motor running',
+        Text(context.l10n.historyReadingsWithMotorRunning,
             style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
         const SizedBox(height: 14),
         SizedBox(
@@ -474,7 +473,7 @@ class _MotorActivityCard extends StatelessWidget {
                 getTitlesWidget: (v, _) {
                   final h = v.toInt();
                   if (h % 6 != 0) return const SizedBox.shrink();
-                  return Text('${h.toString().padLeft(2,"0")}h',
+                  return Text(l10nNow.durH(h.toString().padLeft(2,"0")),
                       style: TextStyle(fontSize: 8,
                           color: AppColors.textSecondary));
                 },
@@ -519,11 +518,11 @@ class _ReadingsTable extends StatelessWidget {
             Icon(Icons.format_list_bulleted, size: 14,
                 color: AppColors.textSecondary),
             const SizedBox(width: 6),
-            Text('RECENT READINGS',
+            Text(context.l10n.historyRecentReadingsHeader,
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary, letterSpacing: 1.0)),
             const Spacer(),
-            Text('${entries.length} records',
+            Text(context.l10n.historyRecordsCount(entries.length),
                 style: TextStyle(fontSize: 11,
                     color: AppColors.textSecondary)),
           ]),
@@ -535,16 +534,16 @@ class _ReadingsTable extends StatelessWidget {
           color: AppColors.cardSubtle,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(children: [
-            Expanded(flex: 3, child: Text('Time',
+            Expanded(flex: 3, child: Text(context.l10n.historyTime,
                 style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary))),
-            Expanded(flex: 2, child: Text('Level',
+            Expanded(flex: 2, child: Text(context.l10n.historyLevel,
                 style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary))),
-            Expanded(flex: 2, child: Text('Motor',
+            Expanded(flex: 2, child: Text(context.l10n.historyMotor,
                 style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary))),
-            Expanded(flex: 2, child: Text('CT (A)',
+            Expanded(flex: 2, child: Text(context.l10n.historyCt,
                 style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary))),
           ]),
@@ -557,7 +556,7 @@ class _ReadingsTable extends StatelessWidget {
           Divider(height: 1, color: AppColors.border),
           Padding(
             padding: const EdgeInsets.all(12),
-            child: Text('+${entries.length - 30} more readings',
+            child: Text(context.l10n.historyMoreReadings(entries.length - 30),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11,
                     color: AppColors.textSecondary)),
@@ -619,12 +618,12 @@ class _ReadingRow extends StatelessWidget {
   };
 
   String _motorShort(String s) => switch (s) {
-    AppConstants.motorRunning   => 'Run',
-    AppConstants.motorRequested => 'Start',
-    AppConstants.motorStopping  => 'Stop',
-    AppConstants.motorCooldown  => 'Cool',
-    AppConstants.motorFault     => 'Fault',
-    _                           => 'Idle',
+    AppConstants.motorRunning   => l10nNow.historyRun,
+    AppConstants.motorRequested => l10nNow.historyStart,
+    AppConstants.motorStopping  => l10nNow.historyStop,
+    AppConstants.motorCooldown  => l10nNow.historyCool,
+    AppConstants.motorFault     => l10nNow.historyFault,
+    _                           => l10nNow.historyIdle,
   };
 
   String _fmtTime(DateTime dt) {
@@ -675,10 +674,10 @@ class _EmptyCard extends StatelessWidget {
           child: Icon(Icons.show_chart_rounded, size: 36,
               color: AppColors.primary)),
       const SizedBox(height: 14),
-      Text('No history yet', style: TextStyle(fontSize: 16,
+      Text(context.l10n.historyNoHistoryYet, style: TextStyle(fontSize: 16,
           fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
       const SizedBox(height: 6),
-      Text('Readings for the last ${range.label} will appear here once your hub starts logging.',
+      Text(context.l10n.historyReadingsLastWillAppear(range.label),
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
     ]),
@@ -702,7 +701,7 @@ class _MotorRunsCard extends ConsumerWidget {
           Icon(Icons.history_outlined, size: 14,
               color: AppColors.textSecondary),
           const SizedBox(width: 6),
-          Text('MOTOR RUNS', style: TextStyle(fontSize: 11,
+          Text(context.l10n.historyMotorRunsHeader, style: TextStyle(fontSize: 11,
               fontWeight: FontWeight.w700, color: AppColors.textSecondary,
               letterSpacing: 1.0)),
         ]),
@@ -711,12 +710,12 @@ class _MotorRunsCard extends ConsumerWidget {
           loading: () => SizedBox(height: 60,
               child: Center(child: CircularProgressIndicator(
                   color: AppColors.primary, strokeWidth: 2))),
-          error: (e, _) => Text('Failed to load: $e',
+          error: (e, _) => Text(context.l10n.historyFailedToLoad('$e'),
               style: const TextStyle(color: AppColors.critical, fontSize: 12)),
           data: (logs) => logs.isEmpty
               ? Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Center(child: Text('No motor run records yet',
+                  child: Center(child: Text(context.l10n.historyNoMotorRunRecords,
                       style: TextStyle(fontSize: 13,
                           color: AppColors.textSecondary))))
               : Column(children: logs.map((log) => _MotorRunRow(log: log)).toList()),
@@ -734,9 +733,9 @@ class _MotorRunRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final timeStr = '${log.timeApprox ? '\u2248 ' : ''}${_fmt(log.startedAt)}';
     final trigger = switch (log.startedBy) {
-      'auto'   => 'Auto',
-      'button' => 'Button',
-      _        => 'Manual',
+      'auto'   => context.l10n.modeAuto,
+      'button' => context.l10n.historyButton,
+      _        => context.l10n.modeManual,
     };
     final triggerColor = switch (log.startedBy) {
       'auto'   => AppColors.primary,
@@ -776,12 +775,12 @@ class _MotorRunRow extends StatelessWidget {
           ]),
         ])),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(log.durationFormatted, style: TextStyle(
+          Text(fmtDuration(log.duration), style: TextStyle(
               fontSize: 13, fontWeight: FontWeight.w700,
               color: AppColors.textPrimary)),
           if (log.runAvgAmps != null)
-            Text('avg ${log.runAvgAmps!.toStringAsFixed(1)} A'
-                '${log.runPeakAmps != null ? ' \u00b7 peak ${log.runPeakAmps!.toStringAsFixed(1)} A' : ''}',
+            Text(context.l10n.historyRunAmps(log.runAvgAmps!.toStringAsFixed(1),
+                log.runPeakAmps != null ? context.l10n.historyRunPeak(log.runPeakAmps!.toStringAsFixed(1)) : ''),
                 style: TextStyle(fontSize: 10.5,
                     color: AppColors.textSecondary)),
         ]),
@@ -793,11 +792,11 @@ class _MotorRunRow extends StatelessWidget {
     final now = DateTime.now();
     final diff = now.difference(dt);
     if (diff.inDays == 0) {
-      return 'Today ${dt.hour.toString().padLeft(2, '0')}:'
-          '${dt.minute.toString().padLeft(2, '0')}';
+      return l10nNow.historyTodayAt('${dt.hour.toString().padLeft(2, '0')}:'
+          '${dt.minute.toString().padLeft(2, '0')}');
     } else if (diff.inDays == 1) {
-      return 'Yesterday ${dt.hour.toString().padLeft(2, '0')}:'
-          '${dt.minute.toString().padLeft(2, '0')}';
+      return l10nNow.historyYesterdayAt('${dt.hour.toString().padLeft(2, '0')}:'
+          '${dt.minute.toString().padLeft(2, '0')}');
     }
     return '${dt.day}/${dt.month} ${dt.hour.toString().padLeft(2, '0')}:'
         '${dt.minute.toString().padLeft(2, '0')}';

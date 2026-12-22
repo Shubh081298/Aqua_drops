@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
@@ -9,6 +10,7 @@ import '../../../models/history_entry_model.dart';
 import '../../../models/link_test_model.dart';
 import '../providers/history_provider.dart';
 import '../providers/user_device_provider.dart';
+import '../../../l10n/l10n.dart';
 
 /// "Link check": the hub listens to its tank node for 60 s and reports how
 /// many messages arrived, how strong and clean they were and how noisy the
@@ -49,6 +51,7 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
 
   Future<void> _start() async {
     setState(() { _busy = true; _error = null; });
+    final l = context.l10n;
     try {
       final id = await startLinkTest(widget.deviceId);
       final done = await FirebaseFirestore.instance
@@ -62,21 +65,20 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
         _error = _friendlyError(msg);
       }
     } on TimeoutException {
-      _error = 'The hub did not answer. Is it online?';
+      _error = l.hubDidNotAnswer;
     } catch (e) {
-      _error = 'Could not send: $e';
+      _error = l.couldNotSend('$e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   String _friendlyError(String msg) {
-    if (msg.isEmpty) return 'The hub could not start the check.';
+    if (msg.isEmpty) return context.l10n.linkCheckHubCouldNotStart;
     final old = msg.toLowerCase().contains('unknown command');
     return old
-        ? 'The hub could not start the check: $msg. Update the hub firmware '
-          '(2.6.2 or newer) in Settings, Hub Firmware.'
-        : 'The hub could not start the check: $msg';
+        ? context.l10n.linkCheckStartFailedOldFirmware(msg)
+        : context.l10n.linkCheckStartFailedReason(msg);
   }
 
   // ── Verdict ────────────────────────────────────────────────────────────────
@@ -110,31 +112,31 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
   String _headline(LinkTestModel t) {
     final h = t.packetsHeard, e = t.packetsExpected;
     if (_short(t) && h != null && e != null) {
-      return _over(t) ? '$h heard' : '$h of $e';
+      return _over(t) ? context.l10n.linkCheckHeadlineHeard('$h') : context.l10n.linkCheckHeadlineOf('$h', '$e');
     }
     return '${t.reliabilityPct}%';
   }
 
   String _caption(LinkTestModel t) {
     final h = t.packetsHeard, e = t.packetsExpected;
-    if (h == null || e == null) return 'of messages arrived';
+    if (h == null || e == null) return context.l10n.linkCheckCaption;
     if (_over(t)) {
-      return _short(t) ? 'messages, $e expected'
-          : 'of messages arrived ($h heard, $e expected)';
+      return _short(t) ? context.l10n.linkCheckCaptionShortOver('$e')
+          : context.l10n.linkCheckCaptionOver('$h', '$e');
     }
-    return _short(t) ? 'messages arrived' : 'of messages arrived ($h of $e)';
+    return _short(t) ? context.l10n.linkCheckCaptionShort : context.l10n.linkCheckCaptionCounts('$h', '$e');
   }
 
   ({String label, Color color, IconData icon}) _look(_Verdict v) => switch (v) {
-    _Verdict.excellent => (label: 'Excellent link', color: AppColors.success,
+    _Verdict.excellent => (label: context.l10n.linkCheckExcellentLink, color: AppColors.success,
         icon: Icons.check_circle_rounded),
-    _Verdict.good      => (label: 'Good link', color: AppColors.success,
+    _Verdict.good      => (label: context.l10n.linkCheckGoodLink, color: AppColors.success,
         icon: Icons.check_circle_outline_rounded),
-    _Verdict.marginal  => (label: 'Marginal link', color: AppColors.warning,
+    _Verdict.marginal  => (label: context.l10n.linkCheckMarginalLink, color: AppColors.warning,
         icon: Icons.warning_amber_rounded),
-    _Verdict.poor      => (label: 'Poor link', color: AppColors.critical,
+    _Verdict.poor      => (label: context.l10n.linkCheckPoorLink, color: AppColors.critical,
         icon: Icons.error_outline_rounded),
-    _Verdict.silent    => (label: 'Node not heard', color: AppColors.critical,
+    _Verdict.silent    => (label: context.l10n.linkCheckNodeNotHeard, color: AppColors.critical,
         icon: Icons.signal_cellular_off_rounded),
   };
 
@@ -142,25 +144,21 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
     final noisy = (t.noiseFloorDbm ?? -120) > -95;
     final garbled = (t.badFrames ?? 0) > 3;
     final quick = _short(t) && v != _Verdict.silent
-        ? ' This was a quick check. Run it again to be sure.' : '';
+        ? context.l10n.linkCheckWasQuickCheckRun : '';
     final extra = (noisy || garbled)
-        ? ' The air is noisy here. Keep the hub and node away from routers, '
-          'inverters and motors.'
+        ? context.l10n.linkCheckAirNoisyHereKeep
         : '';
     switch (v) {
       case _Verdict.excellent:
-        return 'The link is strong. Nothing to do.';
+        return context.l10n.linkCheckLinkStrongNothingDo;
       case _Verdict.good:
-        return 'The link is healthy.$extra$quick';
+        return context.l10n.linkCheckLinkHealthy(extra, quick);
       case _Verdict.marginal:
-        return 'The link works but loses some messages. Raise the node antenna '
-            'or move the hub nearer to a window.$extra$quick';
+        return context.l10n.linkCheckLinkWorksButLoses(extra, quick);
       case _Verdict.poor:
-        return 'Many messages are being lost. Move the hub or the node closer, '
-            'and keep the antennas upright and clear of metal.$extra';
+        return context.l10n.linkCheckManyMessagesAreBeing(extra);
       case _Verdict.silent:
-        return 'The hub heard nothing from the node. Check the node has power '
-            'and is paired, then run the check again.';
+        return context.l10n.linkCheckHubHeardNothingFrom;
     }
   }
 
@@ -192,13 +190,12 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
           Icon(Icons.network_check_rounded, size: 14,
               color: AppColors.textSecondary),
           const SizedBox(width: 6),
-          Text('LINK CHECK', style: TextStyle(fontSize: 11,
+          Text(context.l10n.linkCheckLinkCheckHeader, style: TextStyle(fontSize: 11,
               fontWeight: FontWeight.w700, letterSpacing: 1.0,
               color: AppColors.textSecondary)),
         ]),
         const SizedBox(height: 10),
-        Text('Test the radio link between the hub and the tank node. '
-            'It takes under a minute and does not affect the motor.',
+        Text(context.l10n.linkCheckTestRadioLinkBetween,
             style: TextStyle(fontSize: 12.5, height: 1.35,
                 color: AppColors.textSecondary)),
         const SizedBox(height: 12),
@@ -217,12 +214,12 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
                     child: CircularProgressIndicator(strokeWidth: 2,
                         color: Colors.white))
                 : const Icon(Icons.play_arrow_rounded, size: 20),
-            label: Text(test.isDone ? 'Run again' : 'Run link check',
+            label: Text(test.isDone ? context.l10n.linkCheckRunAgain : context.l10n.linkCheckRunLinkCheck,
                 style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
           if (!online) ...[
             const SizedBox(height: 6),
-            Text('The hub must be online to run the check.',
+            Text(context.l10n.linkCheckHubMustOnlineRun,
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
           ],
         ],
@@ -233,14 +230,14 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
         ],
         if (staleRun && !running) ...[
           const SizedBox(height: 10),
-          _notice('The last check did not finish. Run it again.',
+          _notice(context.l10n.linkCheckLastCheckDidNot,
               AppColors.warning, Icons.info_outline_rounded),
         ],
         if (test.state == AppConstants.linkRefused && !running) ...[
           const SizedBox(height: 10),
           _notice(test.reason.isEmpty
-              ? 'The hub could not run the check right now. Try again in a minute.'
-              : 'The hub could not run the check: ${test.reason}',
+              ? context.l10n.linkCheckHubCouldNotRun
+              : context.l10n.linkCheckRunFailedReason(test.reason),
               AppColors.warning, Icons.info_outline_rounded),
         ],
 
@@ -261,9 +258,8 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
           minHeight: 8, value: frac,
           color: AppColors.secondary, backgroundColor: AppColors.cardSubtle)),
       const SizedBox(height: 8),
-      Text(left > 0 ? 'Listening to the node, $left s left. '
-              'Keep the node powered and in place.'
-                    : 'Finishing up\u2026',
+      Text(left > 0 ? context.l10n.linkCheckListeningNodeSLeft(left)
+                    : context.l10n.linkCheckFinishingUp,
           style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
     ]);
   }
@@ -325,16 +321,16 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
       ],
       const SizedBox(height: 12),
       if (t.rssiAvg != null)
-        _row('Signal strength', '${t.rssiAvg} dBm',
+        _row(context.l10n.linkCheckSignalStrength, '${t.rssiAvg} dBm',
             sub: (t.rssiMin != null && t.rssiMax != null)
-                ? '(${t.rssiMin} to ${t.rssiMax})' : null),
+                ? context.l10n.linkCheckRssiRange('${t.rssiMin}', '${t.rssiMax}') : null),
       if (t.snrAvg != null)
-        _row('Signal quality', '${_dec(t.snrAvg!)} dB'),
+        _row(context.l10n.linkCheckSignalQuality, '${_dec(t.snrAvg!)} dB'),
       if (noise != null)
-        _row('Background noise', '$noise dBm',
+        _row(context.l10n.linkCheckBackgroundNoise, '$noise dBm',
             sub: noiseWord, subColor: noiseColor),
       if (t.badFrames != null)
-        _row('Garbled messages', '${t.badFrames}'),
+        _row(context.l10n.linkCheckGarbledMessages, '${t.badFrames}'),
       const SizedBox(height: 10),
       Container(
         padding: const EdgeInsets.all(10),
@@ -372,19 +368,18 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
     final hist = ref.watch(deviceHistoryProvider(
         (deviceId: widget.deviceId, range: HistoryRange.h24)));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Node signal over time', style: TextStyle(fontSize: 12.5,
+      Text(context.l10n.linkCheckNodeSignalOverTime, style: TextStyle(fontSize: 12.5,
           fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
       const SizedBox(height: 8),
       hist.when(
         loading: () => const SizedBox(height: 90,
             child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
-        error: (_, _) => Text('Could not load the signal history.',
+        error: (_, _) => Text(context.l10n.linkCheckCouldNotLoadSignal,
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
         data: (rows) {
           final pts = rows.where((e) => e.nodeRssi != null).toList();
           if (pts.length < 2) {
-            return Text('Not enough readings yet. The line appears after the '
-                'hub has been running firmware 2.6.2 for a while.',
+            return Text(context.l10n.linkCheckNotEnoughReadingsYet,
                 style: TextStyle(fontSize: 12, height: 1.35,
                     color: AppColors.textSecondary));
           }
@@ -414,8 +409,8 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
             ),
             const SizedBox(height: 4),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text(spanH >= 23.5 ? '24 h ago'
-                  : '${spanH.toStringAsFixed(spanH % 1 == 0 ? 0 : 1)} h ago',
+              Text(spanH >= 23.5 ? context.l10n.linkCheck24HAgo
+                  : context.l10n.linkCheckHoursAgo(spanH.toStringAsFixed(spanH % 1 == 0 ? 0 : 1)),
                   style: TextStyle(fontSize: 10.5,
                       color: AppColors.textSecondary)),
               Text('now', style: TextStyle(fontSize: 10.5,
@@ -429,14 +424,13 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
 
   static String _dec(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 1);
 
-  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   static String _when(DateTime d) {
     final t = d.toLocal(), n = DateTime.now();
     String two(int x) => x.toString().padLeft(2, '0');
     final hm = '${two(t.hour)}:${two(t.minute)}';
     final today = t.year == n.year && t.month == n.month && t.day == n.day;
-    return today ? 'Today $hm' : '${t.day} ${_months[t.month - 1]} $hm';
+    return today ? l10nNow.linkCheckTodayAt(hm)
+        : '${appDateFormat((l) => DateFormat('d MMM', l)).format(t)} $hm';
   }
 }
 
@@ -478,9 +472,9 @@ class _SignalLinePainter extends CustomPainter {
         textDirection: TextDirection.ltr)..layout();
       tp.paint(canvas, Offset(4, y(topDbm) + 2));
     }
-    text('Good', _top, good);
-    text('OK', -90, ok);
-    text('Weak', -105, weak);
+    text(l10nNow.linkCheckGood, _top, good);
+    text(l10nNow.ok, -90, ok);
+    text(l10nNow.linkCheckWeak, -105, weak);
 
     final start = now.subtract(span);
     final spanSec = span.inSeconds <= 0 ? 1 : span.inSeconds;

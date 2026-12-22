@@ -3157,5 +3157,57 @@
   "homeCmdGeneric": "Command",
   "@homeCmdGeneric": {
     "description": "Home: command banner name when the command type is unknown."
+  },
+  "addHubPowerOnHub": "Power on the hub. A new hub opens its own Wi-Fi hotspot named \"AquaDrops-XXXX\".",
+  "durS": "{s}s",
+  "@durS": {
+    "description": "Short duration unit, digits stay 0-9",
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "durM": "{m}m",
+  "@durM": {
+    "description": "Short duration unit, digits stay 0-9",
+    "placeholders": {
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "durH": "{h}h",
+  "@durH": {
+    "description": "Short duration unit, digits stay 0-9",
+    "placeholders": {
+      "h": {
+        "type": "String"
+      }
+    }
+  },
+  "durMS": "{m}m {s}s",
+  "@durMS": {
+    "description": "Short duration unit, digits stay 0-9",
+    "placeholders": {
+      "m": {
+        "type": "String"
+      },
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "durHM": "{h}h {m}m",
+  "@durHM": {
+    "description": "Short duration unit, digits stay 0-9",
+    "placeholders": {
+      "h": {
+        "type": "String"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
   }
 }

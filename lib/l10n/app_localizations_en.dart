@@ -2359,4 +2359,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeCmdGeneric => 'Command';
+
+  @override
+  String get addHubPowerOnHub =>
+      'Power on the hub. A new hub opens its own Wi-Fi hotspot named \"AquaDrops-XXXX\".';
+
+  @override
+  String durS(String s) {
+    return '${s}s';
+  }
+
+  @override
+  String durM(String m) {
+    return '${m}m';
+  }
+
+  @override
+  String durH(String h) {
+    return '${h}h';
+  }
+
+  @override
+  String durMS(String m, String s) {
+    return '${m}m ${s}s';
+  }
+
+  @override
+  String durHM(String h, String m) {
+    return '${h}h ${m}m';
+  }
 }

@@ -4081,6 +4081,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Command'**
   String get homeCmdGeneric;
+
+  /// No description provided for @addHubPowerOnHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Power on the hub. A new hub opens its own Wi-Fi hotspot named \"AquaDrops-XXXX\".'**
+  String get addHubPowerOnHub;
+
+  /// Short duration unit, digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'{s}s'**
+  String durS(String s);
+
+  /// Short duration unit, digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'{m}m'**
+  String durM(String m);
+
+  /// Short duration unit, digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'{h}h'**
+  String durH(String h);
+
+  /// Short duration unit, digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'{m}m {s}s'**
+  String durMS(String m, String s);
+
+  /// Short duration unit, digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'{h}h {m}m'**
+  String durHM(String h, String m);
 }
 
 class _AppLocalizationsDelegate
