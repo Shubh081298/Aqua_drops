@@ -3237,5 +3237,204 @@
   "linkCheckNow": "now",
   "@linkCheckNow": {
     "description": "Link check chart: right end of the time axis"
+  },
+  "hubLevelUnknown": "unknown",
+  "@hubLevelUnknown": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9"
+  },
+  "hubLevelStale": "not updating",
+  "@hubLevelStale": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9"
+  },
+  "hubLevelFault": "faulty",
+  "@hubLevelFault": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9"
+  },
+  "hubMsgAutoStart": "Motor started automatically at {level}%",
+  "@hubMsgAutoStart": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgRelayOff": "Motor running but the hub relay is OFF ({amps} A): contactor stuck or started at the starter. Switch it off at the starter.",
+  "@hubMsgRelayOff": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "amps": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgTankFull": "Tank full ({level}%) — motor stopped",
+  "@hubMsgTankFull": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgLowWater": "Water level {level}% (alert at {limit}%)",
+  "@hubMsgLowWater": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgNodeSilent": "No signal from tank node for {minutes} min",
+  "@hubMsgNodeSilent": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgLevelBadNearFull": "Tank level {state} near full — motor stopped",
+  "@hubMsgLevelBadNearFull": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgLevelBad2Min": "Tank level {state} for 2 min — motor stopped",
+  "@hubMsgLevelBad2Min": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgShortCycle": "Motor started {count} times in the last hour — check floats, leaks or the min/max levels",
+  "@hubMsgShortCycle": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgImbalanceWarn": "Phase currents unbalanced {percent}% — check the supply voltage or the motor winding",
+  "@hubMsgImbalanceWarn": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgDrift": "Running current rising ({percent}% of normal), check pump or bearings",
+  "@hubMsgDrift": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgUgEmptyStopped": "UG tank empty — motor stopped",
+  "@hubMsgUgEmptyStopped": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9"
+  },
+  "hubMsgUgEmptyBlocked": "UG tank empty — motor blocked",
+  "@hubMsgUgEmptyBlocked": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9"
+  },
+  "hubMsgPhaseMissingStart": "Phase missing at start (L{phase})",
+  "@hubMsgPhaseMissingStart": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "phase": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgNoCurrent": "No current after start",
+  "@hubMsgNoCurrent": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9"
+  },
+  "hubMsgMaxRuntime": "Maximum run time of {minutes} min reached",
+  "@hubMsgMaxRuntime": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgOverload": "Overload: {amps} A, limit {limit} A",
+  "@hubMsgOverload": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "amps": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgCurrentLost": "Current lost while running",
+  "@hubMsgCurrentLost": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9"
+  },
+  "hubMsgPhaseLoss": "Phase lost on L{phase}",
+  "@hubMsgPhaseLoss": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "phase": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgPhaseImbalanceStop": "Phase imbalance {percent}%",
+  "@hubMsgPhaseImbalanceStop": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgDryRunCurrent": "Dry run: {amps} A, below 60% of {baseline} A",
+  "@hubMsgDryRunCurrent": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "amps": {
+        "type": "String"
+      },
+      "baseline": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgInletDry": "No water at inlet for {seconds} s — dry run or motor not working",
+  "@hubMsgInletDry": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "hubMsgNoRise": "Tank level not rising for {minutes} min — check floats, valve, pipe or pump",
+  "@hubMsgNoRise": {
+    "description": "Hub alert/fault text shown in the app; digits stay 0-9",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
   }
 }

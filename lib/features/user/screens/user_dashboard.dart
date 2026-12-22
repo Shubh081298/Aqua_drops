@@ -29,6 +29,7 @@ import 'alerts_screen.dart';
 import '../providers/alerts_provider.dart';
 import '../../../l10n/l10n.dart';
 import '../../../l10n/model_labels.dart';
+import '../../../l10n/hub_text.dart';
 
 // ─── Shared style ─────────────────────────────────────────────────────────────
 const _kShadow = [
@@ -1137,7 +1138,7 @@ class _MotorCard extends StatelessWidget {
           icon: Icons.error_outline_rounded, color: AppColors.critical,
           title: context.l10n.homeMotorMotorFault,
           note: (status.faultReason ?? '').isNotEmpty
-              ? status.faultReason!
+              ? localizeHubText(context.l10n, status.faultReason!)
               : context.l10n.homeMotorHubStoppedMotorKeep,
         ),
         const SizedBox(height: 10),

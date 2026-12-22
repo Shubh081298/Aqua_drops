@@ -2409,4 +2409,115 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkCheckNow => 'now';
+
+  @override
+  String get hubLevelUnknown => 'unknown';
+
+  @override
+  String get hubLevelStale => 'not updating';
+
+  @override
+  String get hubLevelFault => 'faulty';
+
+  @override
+  String hubMsgAutoStart(String level) {
+    return 'Motor started automatically at $level%';
+  }
+
+  @override
+  String hubMsgRelayOff(String amps) {
+    return 'Motor running but the hub relay is OFF ($amps A): contactor stuck or started at the starter. Switch it off at the starter.';
+  }
+
+  @override
+  String hubMsgTankFull(String level) {
+    return 'Tank full ($level%) — motor stopped';
+  }
+
+  @override
+  String hubMsgLowWater(String level, String limit) {
+    return 'Water level $level% (alert at $limit%)';
+  }
+
+  @override
+  String hubMsgNodeSilent(String minutes) {
+    return 'No signal from tank node for $minutes min';
+  }
+
+  @override
+  String hubMsgLevelBadNearFull(String state) {
+    return 'Tank level $state near full — motor stopped';
+  }
+
+  @override
+  String hubMsgLevelBad2Min(String state) {
+    return 'Tank level $state for 2 min — motor stopped';
+  }
+
+  @override
+  String hubMsgShortCycle(String count) {
+    return 'Motor started $count times in the last hour — check floats, leaks or the min/max levels';
+  }
+
+  @override
+  String hubMsgImbalanceWarn(String percent) {
+    return 'Phase currents unbalanced $percent% — check the supply voltage or the motor winding';
+  }
+
+  @override
+  String hubMsgDrift(String percent) {
+    return 'Running current rising ($percent% of normal), check pump or bearings';
+  }
+
+  @override
+  String get hubMsgUgEmptyStopped => 'UG tank empty — motor stopped';
+
+  @override
+  String get hubMsgUgEmptyBlocked => 'UG tank empty — motor blocked';
+
+  @override
+  String hubMsgPhaseMissingStart(String phase) {
+    return 'Phase missing at start (L$phase)';
+  }
+
+  @override
+  String get hubMsgNoCurrent => 'No current after start';
+
+  @override
+  String hubMsgMaxRuntime(String minutes) {
+    return 'Maximum run time of $minutes min reached';
+  }
+
+  @override
+  String hubMsgOverload(String amps, String limit) {
+    return 'Overload: $amps A, limit $limit A';
+  }
+
+  @override
+  String get hubMsgCurrentLost => 'Current lost while running';
+
+  @override
+  String hubMsgPhaseLoss(String phase) {
+    return 'Phase lost on L$phase';
+  }
+
+  @override
+  String hubMsgPhaseImbalanceStop(String percent) {
+    return 'Phase imbalance $percent%';
+  }
+
+  @override
+  String hubMsgDryRunCurrent(String amps, String baseline) {
+    return 'Dry run: $amps A, below 60% of $baseline A';
+  }
+
+  @override
+  String hubMsgInletDry(String seconds) {
+    return 'No water at inlet for $seconds s — dry run or motor not working';
+  }
+
+  @override
+  String hubMsgNoRise(String minutes) {
+    return 'Tank level not rising for $minutes min — check floats, valve, pipe or pump';
+  }
 }

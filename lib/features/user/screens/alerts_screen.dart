@@ -6,6 +6,7 @@ import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import '../../../l10n/l10n.dart';
 import '../../../l10n/locale_controller.dart';
+import '../../../l10n/hub_text.dart';
 
 Color get _kBg => AppColors.background;
 const _kShadow = [
@@ -512,7 +513,7 @@ String? _bodyText(AlertModel a) {
     return l10nNow.alertsHubHasSwitchedIts;
   }
   final m = a.message;
-  return (m == null || m.isEmpty) ? null : m;
+  return (m == null || m.isEmpty) ? null : localizeHubText(l10nNow, m);
 }
 
 _AlertMetaDef _alertMeta(String type) => switch (type) {

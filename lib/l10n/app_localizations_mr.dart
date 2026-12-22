@@ -2409,4 +2409,116 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get linkCheckNow => 'आता';
+
+  @override
+  String get hubLevelUnknown => 'माहीत नाही';
+
+  @override
+  String get hubLevelStale => 'अपडेट होत नाही';
+
+  @override
+  String get hubLevelFault => 'सदोष';
+
+  @override
+  String hubMsgAutoStart(String level) {
+    return 'टाकी $level% वर असताना मोटर आपोआप सुरू झाली';
+  }
+
+  @override
+  String hubMsgRelayOff(String amps) {
+    return 'हबचा रिले बंद असूनही मोटर चालू आहे ($amps A): कॉन्टॅक्टर अडकला किंवा स्टार्टरवरून सुरू केली. स्टार्टरवर बंद करा.';
+  }
+
+  @override
+  String hubMsgTankFull(String level) {
+    return 'टाकी भरली ($level%) — मोटर थांबली';
+  }
+
+  @override
+  String hubMsgLowWater(String level, String limit) {
+    return 'पाण्याची पातळी $level% (अलर्ट $limit% वर)';
+  }
+
+  @override
+  String hubMsgNodeSilent(String minutes) {
+    return '$minutes मिनिटे टाकी नोडकडून सिग्नल नाही';
+  }
+
+  @override
+  String hubMsgLevelBadNearFull(String state) {
+    return 'टाकी जवळपास भरलेली असताना पातळी $state — मोटर थांबली';
+  }
+
+  @override
+  String hubMsgLevelBad2Min(String state) {
+    return 'टाकीची पातळी 2 मिनिटे $state — मोटर थांबली';
+  }
+
+  @override
+  String hubMsgShortCycle(String count) {
+    return 'गेल्या तासात मोटर $count वेळा सुरू झाली — फ्लोट, गळती किंवा किमान/कमाल पातळी तपासा';
+  }
+
+  @override
+  String hubMsgImbalanceWarn(String percent) {
+    return 'फेज करंट $percent% असंतुलित — पुरवठा व्होल्टेज किंवा मोटरची वायंडिंग तपासा';
+  }
+
+  @override
+  String hubMsgDrift(String percent) {
+    return 'चालू करंट वाढत आहे (सामान्यच्या $percent%), पंप किंवा बेअरिंग तपासा';
+  }
+
+  @override
+  String get hubMsgUgEmptyStopped => 'भूमिगत टाकी रिकामी — मोटर थांबली';
+
+  @override
+  String get hubMsgUgEmptyBlocked =>
+      'भूमिगत टाकी रिकामी — मोटर सुरू होणार नाही';
+
+  @override
+  String hubMsgPhaseMissingStart(String phase) {
+    return 'सुरू करताना फेज नाही (L$phase)';
+  }
+
+  @override
+  String get hubMsgNoCurrent => 'सुरू केल्यावर करंट आला नाही';
+
+  @override
+  String hubMsgMaxRuntime(String minutes) {
+    return 'कमाल चालण्याची वेळ $minutes मिनिटे पूर्ण झाली';
+  }
+
+  @override
+  String hubMsgOverload(String amps, String limit) {
+    return 'ओव्हरलोड: $amps A, मर्यादा $limit A';
+  }
+
+  @override
+  String get hubMsgCurrentLost => 'चालू असताना करंट गेला';
+
+  @override
+  String hubMsgPhaseLoss(String phase) {
+    return 'L$phase वरचा फेज गेला';
+  }
+
+  @override
+  String hubMsgPhaseImbalanceStop(String percent) {
+    return 'फेज असंतुलन $percent%';
+  }
+
+  @override
+  String hubMsgDryRunCurrent(String amps, String baseline) {
+    return 'ड्राय रन: $amps A, $baseline A च्या 60% पेक्षा कमी';
+  }
+
+  @override
+  String hubMsgInletDry(String seconds) {
+    return '$seconds सेकंद इनलेटवर पाणी नाही — ड्राय रन किंवा मोटर काम करत नाही';
+  }
+
+  @override
+  String hubMsgNoRise(String minutes) {
+    return '$minutes मिनिटे टाकीची पातळी वाढत नाही — फ्लोट, व्हॉल्व्ह, पाइप किंवा पंप तपासा';
+  }
 }

@@ -4159,6 +4159,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'now'**
   String get linkCheckNow;
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'unknown'**
+  String get hubLevelUnknown;
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'not updating'**
+  String get hubLevelStale;
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'faulty'**
+  String get hubLevelFault;
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Motor started automatically at {level}%'**
+  String hubMsgAutoStart(String level);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Motor running but the hub relay is OFF ({amps} A): contactor stuck or started at the starter. Switch it off at the starter.'**
+  String hubMsgRelayOff(String amps);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Tank full ({level}%) — motor stopped'**
+  String hubMsgTankFull(String level);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Water level {level}% (alert at {limit}%)'**
+  String hubMsgLowWater(String level, String limit);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'No signal from tank node for {minutes} min'**
+  String hubMsgNodeSilent(String minutes);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Tank level {state} near full — motor stopped'**
+  String hubMsgLevelBadNearFull(String state);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Tank level {state} for 2 min — motor stopped'**
+  String hubMsgLevelBad2Min(String state);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Motor started {count} times in the last hour — check floats, leaks or the min/max levels'**
+  String hubMsgShortCycle(String count);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Phase currents unbalanced {percent}% — check the supply voltage or the motor winding'**
+  String hubMsgImbalanceWarn(String percent);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Running current rising ({percent}% of normal), check pump or bearings'**
+  String hubMsgDrift(String percent);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'UG tank empty — motor stopped'**
+  String get hubMsgUgEmptyStopped;
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'UG tank empty — motor blocked'**
+  String get hubMsgUgEmptyBlocked;
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Phase missing at start (L{phase})'**
+  String hubMsgPhaseMissingStart(String phase);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'No current after start'**
+  String get hubMsgNoCurrent;
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum run time of {minutes} min reached'**
+  String hubMsgMaxRuntime(String minutes);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Overload: {amps} A, limit {limit} A'**
+  String hubMsgOverload(String amps, String limit);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Current lost while running'**
+  String get hubMsgCurrentLost;
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Phase lost on L{phase}'**
+  String hubMsgPhaseLoss(String phase);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Phase imbalance {percent}%'**
+  String hubMsgPhaseImbalanceStop(String percent);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Dry run: {amps} A, below 60% of {baseline} A'**
+  String hubMsgDryRunCurrent(String amps, String baseline);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'No water at inlet for {seconds} s — dry run or motor not working'**
+  String hubMsgInletDry(String seconds);
+
+  /// Hub alert/fault text shown in the app; digits stay 0-9
+  ///
+  /// In en, this message translates to:
+  /// **'Tank level not rising for {minutes} min — check floats, valve, pipe or pump'**
+  String hubMsgNoRise(String minutes);
 }
 
 class _AppLocalizationsDelegate
