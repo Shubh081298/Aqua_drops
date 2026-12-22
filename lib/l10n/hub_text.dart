@@ -10,7 +10,7 @@ String localizeHubText(AppLocalizations l, String raw) {
     final m = r.re.firstMatch(s);
     if (m != null) return r.build(l, m);
   }
-  return raw;
+  return raw.replaceAll(' — ', ' · ');
 }
 
 class _Rule {

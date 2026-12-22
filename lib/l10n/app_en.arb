@@ -64,7 +64,7 @@
   "@owner": {
     "description": "Login screen (from the old AppStrings)"
   },
-  "resetSent": "Reset email sent — check your inbox.",
+  "resetSent": "Reset email sent · check your inbox.",
   "@resetSent": {
     "description": "Login screen (from the old AppStrings)"
   },
@@ -1058,7 +1058,7 @@
   "@addHubReconnectPhoneHomeWi": {
     "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
   },
-  "addHubIfHotspotComesBack": "If the hotspot comes back, the password was wrong — connect to it again and re-enter it. Hold the hub's BOOT button for 10 seconds to start Wi-Fi setup over.",
+  "addHubIfHotspotComesBack": "If the hotspot comes back, the password was wrong · connect to it again and re-enter it. Hold the hub's BOOT button for 10 seconds to start Wi-Fi setup over.",
   "@addHubIfHotspotComesBack": {
     "description": "Add Hub sheet (find, claim, Wi-Fi setup steps): text"
   },
@@ -1252,7 +1252,7 @@
   "@homeMotorStopping": {
     "description": "Home screen: text"
   },
-  "homeCmdSending": "{command} — Sending…",
+  "homeCmdSending": "{command} · Sending…",
   "@homeCmdSending": {
     "description": "Home: command progress chip",
     "placeholders": {
@@ -1265,7 +1265,7 @@
   "@homeCommandFailedSend": {
     "description": "Home screen: label"
   },
-  "homeCmdPending": "{command} — Pending…",
+  "homeCmdPending": "{command} · Pending…",
   "@homeCmdPending": {
     "description": "Home: command waiting for the hub",
     "placeholders": {
@@ -1274,7 +1274,7 @@
       }
     }
   },
-  "homeCmdDone": "{command} — Done",
+  "homeCmdDone": "{command} · Done",
   "@homeCmdDone": {
     "description": "Home: command finished",
     "placeholders": {
@@ -1283,7 +1283,7 @@
       }
     }
   },
-  "homeCmdFailed": "{command} — Failed{reason}",
+  "homeCmdFailed": "{command} · Failed{reason}",
   "@homeCmdFailed": {
     "description": "Home: command failed; {reason} is empty or \": <hub reason in English>\"",
     "placeholders": {
@@ -1295,7 +1295,7 @@
       }
     }
   },
-  "homeCmdExpired": "{command} — Expired (hub offline?)",
+  "homeCmdExpired": "{command} · Expired (hub offline?)",
   "@homeCmdExpired": {
     "description": "Home: command expired",
     "placeholders": {
@@ -1564,19 +1564,19 @@
   "@hubIsOffline": {
     "description": "Reason a button is disabled"
   },
-  "homeMotorAutoModeLevelBased": "Auto mode — level-based control",
+  "homeMotorAutoModeLevelBased": "Auto mode · level-based control",
   "@homeMotorAutoModeLevelBased": {
     "description": "Home > motor card: text"
   },
-  "homeMotorStoppingPleaseWait": "Stopping — please wait",
+  "homeMotorStoppingPleaseWait": "Stopping · please wait",
   "@homeMotorStoppingPleaseWait": {
     "description": "Home > motor card: text"
   },
-  "homeMotorRestingReadyStartSoon": "Resting — ready to start soon",
+  "homeMotorRestingReadyStartSoon": "Resting · ready to start soon",
   "@homeMotorRestingReadyStartSoon": {
     "description": "Home > motor card: text"
   },
-  "homeMotorFaultSeeMessageBelow": "Fault — see the message below",
+  "homeMotorFaultSeeMessageBelow": "Fault · see the message below",
   "@homeMotorFaultSeeMessageBelow": {
     "description": "Home > motor card: text"
   },
@@ -1584,7 +1584,7 @@
   "@homeMotorWaitingCurrentSensor": {
     "description": "Home > motor card: text"
   },
-  "homeMotorHighCurrentMotorOverloaded": "High current — motor is overloaded",
+  "homeMotorHighCurrentMotorOverloaded": "High current · motor is overloaded",
   "@homeMotorHighCurrentMotorOverloaded": {
     "description": "Home > motor card: text"
   },
@@ -1601,7 +1601,7 @@
       }
     }
   },
-  "homeMotorMotorOffNoCurrent": "Motor is off — no current",
+  "homeMotorMotorOffNoCurrent": "Motor is off · no current",
   "@homeMotorMotorOffNoCurrent": {
     "description": "Home > motor card: text"
   },
@@ -1692,7 +1692,7 @@
   "@homeMotorDataMayOutdated": {
     "description": "Home > motor card: text"
   },
-  "homeMotorDeviceOfflineShowingLast": "Device offline — showing last reading",
+  "homeMotorDeviceOfflineShowingLast": "Device offline · showing last reading",
   "@homeMotorDeviceOfflineShowingLast": {
     "description": "Home > motor card: text"
   },
@@ -2289,7 +2289,7 @@
   "@settingsStatusOnly": {
     "description": "Settings: text"
   },
-  "settingsMonitorWaterLevelOnly": "Monitor water level only — no motor control",
+  "settingsMonitorWaterLevelOnly": "Monitor water level only · no motor control",
   "@settingsMonitorWaterLevelOnly": {
     "description": "Settings: text"
   },
@@ -2484,7 +2484,7 @@
   "@firmwareNoUpdateAvailableRight": {
     "description": "Settings > Hub Firmware card: text"
   },
-  "firmwareMotorRunningStopFirst": "Motor is running — stop it first",
+  "firmwareMotorRunningStopFirst": "Motor is running · stop it first",
   "@firmwareMotorRunningStopFirst": {
     "description": "Settings > Hub Firmware card: text"
   },
@@ -2556,11 +2556,11 @@
       }
     }
   },
-  "firmwareUpdateFailedOldFirmware": "Update failed — the old firmware is still running",
+  "firmwareUpdateFailedOldFirmware": "Update failed · the old firmware is still running",
   "@firmwareUpdateFailedOldFirmware": {
     "description": "Settings > Hub Firmware card: text"
   },
-  "firmwareUpdateRolledBackPrevious": "Update rolled back — the previous firmware is running again",
+  "firmwareUpdateRolledBackPrevious": "Update rolled back · the previous firmware is running again",
   "@firmwareUpdateRolledBackPrevious": {
     "description": "Settings > Hub Firmware card: text"
   },
@@ -3268,7 +3268,7 @@
       }
     }
   },
-  "hubMsgTankFull": "Tank full ({level}%) — motor stopped",
+  "hubMsgTankFull": "Tank full ({level}%) · motor stopped",
   "@hubMsgTankFull": {
     "description": "Hub alert/fault text shown in the app; digits stay 0-9",
     "placeholders": {
@@ -3298,7 +3298,7 @@
       }
     }
   },
-  "hubMsgLevelBadNearFull": "Tank level {state} near full — motor stopped",
+  "hubMsgLevelBadNearFull": "Tank level {state} near full · motor stopped",
   "@hubMsgLevelBadNearFull": {
     "description": "Hub alert/fault text shown in the app; digits stay 0-9",
     "placeholders": {
@@ -3307,7 +3307,7 @@
       }
     }
   },
-  "hubMsgLevelBad2Min": "Tank level {state} for 2 min — motor stopped",
+  "hubMsgLevelBad2Min": "Tank level {state} for 2 min · motor stopped",
   "@hubMsgLevelBad2Min": {
     "description": "Hub alert/fault text shown in the app; digits stay 0-9",
     "placeholders": {
@@ -3316,7 +3316,7 @@
       }
     }
   },
-  "hubMsgShortCycle": "Motor started {count} times in the last hour — check floats, leaks or the min/max levels",
+  "hubMsgShortCycle": "Motor started {count} times in the last hour · check floats, leaks or the min/max levels",
   "@hubMsgShortCycle": {
     "description": "Hub alert/fault text shown in the app; digits stay 0-9",
     "placeholders": {
@@ -3325,7 +3325,7 @@
       }
     }
   },
-  "hubMsgImbalanceWarn": "Phase currents unbalanced {percent}% — check the supply voltage or the motor winding",
+  "hubMsgImbalanceWarn": "Phase currents unbalanced {percent}% · check the supply voltage or the motor winding",
   "@hubMsgImbalanceWarn": {
     "description": "Hub alert/fault text shown in the app; digits stay 0-9",
     "placeholders": {
@@ -3343,11 +3343,11 @@
       }
     }
   },
-  "hubMsgUgEmptyStopped": "UG tank empty — motor stopped",
+  "hubMsgUgEmptyStopped": "UG tank empty · motor stopped",
   "@hubMsgUgEmptyStopped": {
     "description": "Hub alert/fault text shown in the app; digits stay 0-9"
   },
-  "hubMsgUgEmptyBlocked": "UG tank empty — motor blocked",
+  "hubMsgUgEmptyBlocked": "UG tank empty · motor blocked",
   "@hubMsgUgEmptyBlocked": {
     "description": "Hub alert/fault text shown in the app; digits stay 0-9"
   },
@@ -3419,7 +3419,7 @@
       }
     }
   },
-  "hubMsgInletDry": "No water at inlet for {seconds} s — dry run or motor not working",
+  "hubMsgInletDry": "No water at inlet for {seconds} s · dry run or motor not working",
   "@hubMsgInletDry": {
     "description": "Hub alert/fault text shown in the app; digits stay 0-9",
     "placeholders": {
@@ -3428,7 +3428,7 @@
       }
     }
   },
-  "hubMsgNoRise": "Tank level not rising for {minutes} min — check floats, valve, pipe or pump",
+  "hubMsgNoRise": "Tank level not rising for {minutes} min · check floats, valve, pipe or pump",
   "@hubMsgNoRise": {
     "description": "Hub alert/fault text shown in the app; digits stay 0-9",
     "placeholders": {

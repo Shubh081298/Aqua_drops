@@ -58,7 +58,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get owner => 'मालक';
 
   @override
-  String get resetSent => 'रीसेट ईमेल पाठवला — तुमचा इनबॉक्स तपासा.';
+  String get resetSent => 'रीसेट ईमेल पाठवला · तुमचा इनबॉक्स तपासा.';
 
   @override
   String get resetFailed => 'रीसेट ईमेल पाठवता आला नाही.';
@@ -129,7 +129,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get accountStatusPendingBody =>
-      'नोंदणी केल्याबद्दल धन्यवाद! तुमचे खाते तपासले जात आहे. मंजुरी मिळताच तुम्हाला आपोआप प्रवेश मिळेल — ही स्क्रीन उघडी ठेवू शकता.';
+      'नोंदणी केल्याबद्दल धन्यवाद! तुमचे खाते तपासले जात आहे. मंजुरी मिळताच तुम्हाला आपोआप प्रवेश मिळेल · ही स्क्रीन उघडी ठेवू शकता.';
 
   @override
   String get signOut => 'साइन आउट';
@@ -823,7 +823,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get addHubIfHotspotComesBack =>
-      'हॉटस्पॉट परत आला, तर पासवर्ड चुकीचा होता — त्याला पुन्हा जोडा आणि पासवर्ड पुन्हा टाका. Wi-Fi सेटअप नव्याने सुरू करण्यासाठी हबचे BOOT बटण 10 सेकंद दाबून ठेवा.';
+      'हॉटस्पॉट परत आला, तर पासवर्ड चुकीचा होता · त्याला पुन्हा जोडा आणि पासवर्ड पुन्हा टाका. Wi-Fi सेटअप नव्याने सुरू करण्यासाठी हबचे BOOT बटण 10 सेकंद दाबून ठेवा.';
 
   @override
   String get addHubSetUpNewHub => 'नवीन हब सेट करा';
@@ -971,7 +971,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String homeCmdSending(String command) {
-    return '$command — पाठवत आहे…';
+    return '$command · पाठवत आहे…';
   }
 
   @override
@@ -979,22 +979,22 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String homeCmdPending(String command) {
-    return '$command — प्रलंबित…';
+    return '$command · प्रलंबित…';
   }
 
   @override
   String homeCmdDone(String command) {
-    return '$command — पूर्ण';
+    return '$command · पूर्ण';
   }
 
   @override
   String homeCmdFailed(String command, String reason) {
-    return '$command — अयशस्वी$reason';
+    return '$command · अयशस्वी$reason';
   }
 
   @override
   String homeCmdExpired(String command) {
-    return '$command — मुदत संपली (हब ऑफलाइन?)';
+    return '$command · मुदत संपली (हब ऑफलाइन?)';
   }
 
   @override
@@ -1183,24 +1183,24 @@ class AppLocalizationsMr extends AppLocalizations {
   String get hubIsOffline => 'हब ऑफलाइन आहे';
 
   @override
-  String get homeMotorAutoModeLevelBased => 'ऑटो मोड — पातळीनुसार नियंत्रण';
+  String get homeMotorAutoModeLevelBased => 'ऑटो मोड · पातळीनुसार नियंत्रण';
 
   @override
-  String get homeMotorStoppingPleaseWait => 'थांबत आहे — कृपया थांबा';
+  String get homeMotorStoppingPleaseWait => 'थांबत आहे · कृपया थांबा';
 
   @override
   String get homeMotorRestingReadyStartSoon =>
-      'विश्रांतीत — लवकरच सुरू होण्यास तयार';
+      'विश्रांतीत · लवकरच सुरू होण्यास तयार';
 
   @override
-  String get homeMotorFaultSeeMessageBelow => 'बिघाड — खालील संदेश पहा';
+  String get homeMotorFaultSeeMessageBelow => 'बिघाड · खालील संदेश पहा';
 
   @override
   String get homeMotorWaitingCurrentSensor => 'करंट सेन्सरची प्रतीक्षा';
 
   @override
   String get homeMotorHighCurrentMotorOverloaded =>
-      'जास्त करंट — मोटरवर ओव्हरलोड';
+      'जास्त करंट · मोटरवर ओव्हरलोड';
 
   @override
   String get homeMotorMotorRunningNormally => 'मोटर व्यवस्थित चालू आहे';
@@ -1211,7 +1211,7 @@ class AppLocalizationsMr extends AppLocalizations {
   }
 
   @override
-  String get homeMotorMotorOffNoCurrent => 'मोटर बंद — करंट नाही';
+  String get homeMotorMotorOffNoCurrent => 'मोटर बंद · करंट नाही';
 
   @override
   String get homeMotorLowCurrent => 'कमी करंट';
@@ -1282,7 +1282,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get homeMotorDeviceOfflineShowingLast =>
-      'डिव्हाइस ऑफलाइन — शेवटचे रीडिंग दाखवत आहे';
+      'डिव्हाइस ऑफलाइन · शेवटचे रीडिंग दाखवत आहे';
 
   @override
   String get settingsAppearanceThemeLightDark =>
@@ -1733,7 +1733,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get settingsMonitorWaterLevelOnly =>
-      'फक्त पाण्याची पातळी पहा — मोटर नियंत्रण नाही';
+      'फक्त पाण्याची पातळी पहा · मोटर नियंत्रण नाही';
 
   @override
   String get settingsMotorSettingsHeader => 'मोटर सेटिंग्ज';
@@ -1885,7 +1885,7 @@ class AppLocalizationsMr extends AppLocalizations {
       'सध्या कोणतेही अपडेट उपलब्ध नाही. हबचे नवीन फर्मवेअर आल्यावर ते येथे दिसेल.';
 
   @override
-  String get firmwareMotorRunningStopFirst => 'मोटर चालू आहे — आधी ती बंद करा';
+  String get firmwareMotorRunningStopFirst => 'मोटर चालू आहे · आधी ती बंद करा';
 
   @override
   String firmwareUpdateAvailable(String version) {
@@ -1934,11 +1934,11 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get firmwareUpdateFailedOldFirmware =>
-      'अपडेट अयशस्वी — जुने फर्मवेअर अजून चालू आहे';
+      'अपडेट अयशस्वी · जुने फर्मवेअर अजून चालू आहे';
 
   @override
   String get firmwareUpdateRolledBackPrevious =>
-      'अपडेट मागे घेतले — आधीचे फर्मवेअर पुन्हा चालू आहे';
+      'अपडेट मागे घेतले · आधीचे फर्मवेअर पुन्हा चालू आहे';
 
   @override
   String get firmwareHubCouldNotStart => 'हब अपडेट सुरू करू शकला नाही';
@@ -2431,7 +2431,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String hubMsgTankFull(String level) {
-    return 'टाकी भरली ($level%) — मोटर थांबली';
+    return 'टाकी भरली ($level%) · मोटर थांबली';
   }
 
   @override
@@ -2446,22 +2446,22 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String hubMsgLevelBadNearFull(String state) {
-    return 'टाकी जवळपास भरलेली असताना पातळी $state — मोटर थांबली';
+    return 'टाकी जवळपास भरलेली असताना पातळी $state · मोटर थांबली';
   }
 
   @override
   String hubMsgLevelBad2Min(String state) {
-    return 'टाकीची पातळी 2 मिनिटे $state — मोटर थांबली';
+    return 'टाकीची पातळी 2 मिनिटे $state · मोटर थांबली';
   }
 
   @override
   String hubMsgShortCycle(String count) {
-    return 'गेल्या तासात मोटर $count वेळा सुरू झाली — फ्लोट, गळती किंवा किमान/कमाल पातळी तपासा';
+    return 'गेल्या तासात मोटर $count वेळा सुरू झाली · फ्लोट, गळती किंवा किमान/कमाल पातळी तपासा';
   }
 
   @override
   String hubMsgImbalanceWarn(String percent) {
-    return 'फेज करंट $percent% असंतुलित — पुरवठा व्होल्टेज किंवा मोटरची वायंडिंग तपासा';
+    return 'फेज करंट $percent% असंतुलित · पुरवठा व्होल्टेज किंवा मोटरची वायंडिंग तपासा';
   }
 
   @override
@@ -2470,11 +2470,11 @@ class AppLocalizationsMr extends AppLocalizations {
   }
 
   @override
-  String get hubMsgUgEmptyStopped => 'भूमिगत टाकी रिकामी — मोटर थांबली';
+  String get hubMsgUgEmptyStopped => 'भूमिगत टाकी रिकामी · मोटर थांबली';
 
   @override
   String get hubMsgUgEmptyBlocked =>
-      'भूमिगत टाकी रिकामी — मोटर सुरू होणार नाही';
+      'भूमिगत टाकी रिकामी · मोटर सुरू होणार नाही';
 
   @override
   String hubMsgPhaseMissingStart(String phase) {
@@ -2514,19 +2514,19 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String hubMsgInletDry(String seconds) {
-    return '$seconds सेकंद इनलेटवर पाणी नाही — ड्राय रन किंवा मोटर काम करत नाही';
+    return '$seconds सेकंद इनलेटवर पाणी नाही · ड्राय रन किंवा मोटर काम करत नाही';
   }
 
   @override
   String hubMsgNoRise(String minutes) {
-    return '$minutes मिनिटे टाकीची पातळी वाढत नाही — फ्लोट, व्हॉल्व्ह, पाइप किंवा पंप तपासा';
+    return '$minutes मिनिटे टाकीची पातळी वाढत नाही · फ्लोट, व्हॉल्व्ह, पाइप किंवा पंप तपासा';
   }
 
   @override
   String notifTestFailedCode(String code) {
-    return 'टेस्ट नोटिफिकेशन पाठवता आले नाही ($code).';
+    return 'चाचणी सूचना पाठवता आली नाही ($code).';
   }
 
   @override
-  String get notifTestFailed => 'टेस्ट नोटिफिकेशन पाठवता आले नाही.';
+  String get notifTestFailed => 'चाचणी सूचना पाठवता आली नाही.';
 }

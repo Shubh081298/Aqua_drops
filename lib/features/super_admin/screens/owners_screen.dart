@@ -554,7 +554,7 @@ class _AddDeviceDialogState extends ConsumerState<_AddDeviceDialog> {
     final state = ref.watch(addOwnerProvider);
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text('Add Device — ${widget.ownerName}',
+      title: Text('Add Device · ${widget.ownerName}',
           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17,
               color: AppColors.textPrimary)),
       content: SizedBox(width: 380, child: Form(key: _formKey, child: Column(

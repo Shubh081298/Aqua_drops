@@ -59,7 +59,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get owner => 'Owner';
 
   @override
-  String get resetSent => 'Reset email sent — check your inbox.';
+  String get resetSent => 'Reset email sent · check your inbox.';
 
   @override
   String get resetFailed => 'Failed to send reset email.';
@@ -823,7 +823,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addHubIfHotspotComesBack =>
-      'If the hotspot comes back, the password was wrong — connect to it again and re-enter it. Hold the hub\'s BOOT button for 10 seconds to start Wi-Fi setup over.';
+      'If the hotspot comes back, the password was wrong · connect to it again and re-enter it. Hold the hub\'s BOOT button for 10 seconds to start Wi-Fi setup over.';
 
   @override
   String get addHubSetUpNewHub => 'Set up a new hub';
@@ -971,7 +971,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeCmdSending(String command) {
-    return '$command — Sending…';
+    return '$command · Sending…';
   }
 
   @override
@@ -979,22 +979,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeCmdPending(String command) {
-    return '$command — Pending…';
+    return '$command · Pending…';
   }
 
   @override
   String homeCmdDone(String command) {
-    return '$command — Done';
+    return '$command · Done';
   }
 
   @override
   String homeCmdFailed(String command, String reason) {
-    return '$command — Failed$reason';
+    return '$command · Failed$reason';
   }
 
   @override
   String homeCmdExpired(String command) {
-    return '$command — Expired (hub offline?)';
+    return '$command · Expired (hub offline?)';
   }
 
   @override
@@ -1182,23 +1182,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hubIsOffline => 'Hub is offline';
 
   @override
-  String get homeMotorAutoModeLevelBased => 'Auto mode — level-based control';
+  String get homeMotorAutoModeLevelBased => 'Auto mode · level-based control';
 
   @override
-  String get homeMotorStoppingPleaseWait => 'Stopping — please wait';
+  String get homeMotorStoppingPleaseWait => 'Stopping · please wait';
 
   @override
-  String get homeMotorRestingReadyStartSoon => 'Resting — ready to start soon';
+  String get homeMotorRestingReadyStartSoon => 'Resting · ready to start soon';
 
   @override
-  String get homeMotorFaultSeeMessageBelow => 'Fault — see the message below';
+  String get homeMotorFaultSeeMessageBelow => 'Fault · see the message below';
 
   @override
   String get homeMotorWaitingCurrentSensor => 'Waiting for the current sensor';
 
   @override
   String get homeMotorHighCurrentMotorOverloaded =>
-      'High current — motor is overloaded';
+      'High current · motor is overloaded';
 
   @override
   String get homeMotorMotorRunningNormally => 'Motor is running normally';
@@ -1209,7 +1209,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get homeMotorMotorOffNoCurrent => 'Motor is off — no current';
+  String get homeMotorMotorOffNoCurrent => 'Motor is off · no current';
 
   @override
   String get homeMotorLowCurrent => 'Low current';
@@ -1281,7 +1281,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeMotorDeviceOfflineShowingLast =>
-      'Device offline — showing last reading';
+      'Device offline · showing last reading';
 
   @override
   String get settingsAppearanceThemeLightDark =>
@@ -1730,7 +1730,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsMonitorWaterLevelOnly =>
-      'Monitor water level only — no motor control';
+      'Monitor water level only · no motor control';
 
   @override
   String get settingsMotorSettingsHeader => 'MOTOR SETTINGS';
@@ -1884,7 +1884,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get firmwareMotorRunningStopFirst =>
-      'Motor is running — stop it first';
+      'Motor is running · stop it first';
 
   @override
   String firmwareUpdateAvailable(String version) {
@@ -1933,11 +1933,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get firmwareUpdateFailedOldFirmware =>
-      'Update failed — the old firmware is still running';
+      'Update failed · the old firmware is still running';
 
   @override
   String get firmwareUpdateRolledBackPrevious =>
-      'Update rolled back — the previous firmware is running again';
+      'Update rolled back · the previous firmware is running again';
 
   @override
   String get firmwareHubCouldNotStart => 'The hub could not start the update';
@@ -2431,7 +2431,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String hubMsgTankFull(String level) {
-    return 'Tank full ($level%) — motor stopped';
+    return 'Tank full ($level%) · motor stopped';
   }
 
   @override
@@ -2446,22 +2446,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String hubMsgLevelBadNearFull(String state) {
-    return 'Tank level $state near full — motor stopped';
+    return 'Tank level $state near full · motor stopped';
   }
 
   @override
   String hubMsgLevelBad2Min(String state) {
-    return 'Tank level $state for 2 min — motor stopped';
+    return 'Tank level $state for 2 min · motor stopped';
   }
 
   @override
   String hubMsgShortCycle(String count) {
-    return 'Motor started $count times in the last hour — check floats, leaks or the min/max levels';
+    return 'Motor started $count times in the last hour · check floats, leaks or the min/max levels';
   }
 
   @override
   String hubMsgImbalanceWarn(String percent) {
-    return 'Phase currents unbalanced $percent% — check the supply voltage or the motor winding';
+    return 'Phase currents unbalanced $percent% · check the supply voltage or the motor winding';
   }
 
   @override
@@ -2470,10 +2470,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get hubMsgUgEmptyStopped => 'UG tank empty — motor stopped';
+  String get hubMsgUgEmptyStopped => 'UG tank empty · motor stopped';
 
   @override
-  String get hubMsgUgEmptyBlocked => 'UG tank empty — motor blocked';
+  String get hubMsgUgEmptyBlocked => 'UG tank empty · motor blocked';
 
   @override
   String hubMsgPhaseMissingStart(String phase) {
@@ -2513,12 +2513,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String hubMsgInletDry(String seconds) {
-    return 'No water at inlet for $seconds s — dry run or motor not working';
+    return 'No water at inlet for $seconds s · dry run or motor not working';
   }
 
   @override
   String hubMsgNoRise(String minutes) {
-    return 'Tank level not rising for $minutes min — check floats, valve, pipe or pump';
+    return 'Tank level not rising for $minutes min · check floats, valve, pipe or pump';
   }
 
   @override
