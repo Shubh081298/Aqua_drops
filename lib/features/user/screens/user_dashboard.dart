@@ -2399,8 +2399,9 @@ class _DeviceSettingsEditorState
   @override
   void didUpdateWidget(_DeviceSettingsEditor old) {
     super.didUpdateWidget(old);
-    if (old.active && !widget.active && _openGroups.isNotEmpty) {
-      setState(() => _openGroups.clear());
+    if (old.active && !widget.active &&
+        (_openGroups.isNotEmpty || _page != null)) {
+      setState(() { _openGroups.clear(); _page = null; });
     }
     if (old.config != widget.config) {
       // Refresh only the blocks the user is not editing, so saving one
@@ -2713,8 +2714,335 @@ class _DeviceSettingsEditorState
     );
   }
 
+  // ── Settings home: quick switches + a short list; each row opens a page ───
+  String? _page;            // null = the list; else the open page id
+  bool _quickBusy = false;
+
+  static const _pageDefs = <String, ({String title, IconData icon, Color color,
+      List<String> groups})>{
+    'tanks':  (title: 'Tanks and water source', icon: Icons.water_drop_outlined,
+        color: Color(0xFF3B8FD9), groups: ['source', 'oht', 'ug']),
+    'motor':  (title: 'Motor and control', icon: Icons.electric_bolt_outlined,
+        color: Color(0xFF2E9E6B), groups: ['mode', 'motor']),
+    'alerts': (title: 'Alerts and notifications',
+        icon: Icons.notifications_active_outlined,
+        color: Color(0xFFD98A00), groups: ['alerts']),
+    'node':   (title: 'Tank node and link', icon: Icons.sensors_rounded,
+        color: Color(0xFF7C5CD2), groups: ['node']),
+    'device': (title: 'Hub and app', icon: Icons.system_update_alt_rounded,
+        color: Color(0xFF6B7888), groups: ['firmware', 'appearance']),
+  };
+
+  bool _pageDirty(String page) => _pageDefs[page]!.groups
+      .any((g) => _saveGroups.contains(g) && _dirty(g));
+
+  String _pageSummary(String page) {
+    final c = widget.config;
+    switch (page) {
+      case 'tanks':
+        final ug = c.sourceType == AppConstants.sourceUgTank
+            ? ' \u00b7 Ground ${_fmtVol(c.ugTankCapacityLitres)} L' : '';
+        return '${_srcDef(c.sourceType).label} \u00b7 '
+            'Roof ${_fmtVol(c.tankCapacityLitres)} L$ug';
+      case 'motor':
+        if (c.operatingMode == AppConstants.modeAuto) {
+          return 'Auto \u00b7 starts at ${c.minLevelPercent}%, '
+              'stops at ${c.maxLevelPercent}%';
+        }
+        return c.operatingMode == AppConstants.modeManual
+            ? 'Manual \u00b7 you use the ON and OFF buttons'
+            : 'Status only \u00b7 no motor control';
+      case 'alerts':
+        return 'Low level ${c.alertLowLevelPct}% \u00b7 overload '
+            '${c.alertMotorOverloadAmps.toStringAsFixed(1)} A \u00b7 '
+            'offline ${c.alertOfflineMinutes} min';
+      case 'node':
+        final paired = ref.watch(deviceStatusProvider(widget.deviceId))
+            .valueOrNull?.nodePaired == true;
+        return paired ? 'Paired \u00b7 run a link check here'
+            : 'Not paired yet \u00b7 scan and pair';
+      default:
+        return _firmwareSubtitle();
+    }
+  }
+
+  /// One settings block by id (conditional blocks return nothing when off).
+  /// [flat] = shown open on its own page, without the fold arrow.
+  Widget _groupById(String id, {bool flat = false}) {
+    switch (id) {
+      case 'appearance':
+        return _group('appearance', Icons.contrast_rounded, 'Appearance',
+            'Light, dark or follow phone', [const AppearanceCard()],
+            flat: flat);
+      case 'source':
+        return _group('source', Icons.water_drop_outlined, 'Water Source',
+            _srcDef(_sourceType).label, [_sourceSection()],
+            saveId: 'source', flat: flat);
+      case 'oht':
+        return _group('oht', Icons.water_outlined, 'Overhead Tank',
+            '${_fmtVol(_capacityLitres)} L \u00b7 float levels and motor logic', [
+          _tankCapacitySection(),
+          _levelConfigSection(),
+          if (_mode == AppConstants.modeAuto) _thresholdSection(),
+        ], saveId: 'oht', flat: flat);
+      case 'ug':
+        if (widget.config.sourceType != AppConstants.sourceUgTank) {
+          return const SizedBox.shrink();
+        }
+        return _group('ug', Icons.storage_rounded, 'Underground Tank',
+            _ugTankEnabled ? 'Monitoring on \u00b7 3 floats' : 'Monitoring off',
+            [_ugTankSection()], saveId: 'ug', flat: flat);
+      case 'mode':
+        return _group('mode', Icons.tune_rounded, 'Operating Mode',
+            _mode == AppConstants.modeAuto
+                ? 'Auto'
+                : _mode == AppConstants.modeManual ? 'Manual' : 'Status only',
+            [_operatingModeSection()], saveId: 'mode', flat: flat);
+      case 'motor':
+        if (_mode == AppConstants.modeStatusOnly) {
+          return const SizedBox.shrink();
+        }
+        return _group('motor', Icons.electric_bolt_outlined, 'Motor Settings',
+            'Control, protection and motor type',
+            [_motorSection(), _motorTypeSection()],
+            saveId: 'motor', flat: flat);
+      case 'node':
+        return _group('node', Icons.sensors_rounded, 'Tank Node',
+            'Scan, pair and check the tank node link', [
+          _NodeCard(deviceId: widget.deviceId),
+          if (ref.watch(deviceStatusProvider(widget.deviceId))
+                  .valueOrNull?.nodePaired == true)
+            LinkCheckCard(deviceId: widget.deviceId),
+        ], flat: flat);
+      case 'firmware':
+        return _group('firmware', Icons.system_update_alt_rounded,
+            'Hub Firmware', _firmwareSubtitle(),
+            [FirmwareCard(deviceId: widget.deviceId)],
+            forceOpen: OtaState.isBusy(ref
+                    .watch(deviceStatusProvider(widget.deviceId))
+                    .valueOrNull?.otaState ?? ''),
+            flat: flat);
+      case 'alerts':
+        return _group('alerts', Icons.notifications_active_outlined,
+            'Alert Rules', 'What you get notified about',
+            [_alertRulesSection(), const NotificationsCard()],
+            saveId: 'alerts', flat: flat);
+    }
+    return const SizedBox.shrink();
+  }
+
+  static const _allGroupIds = ['appearance', 'source', 'oht', 'ug', 'mode',
+      'motor', 'node', 'firmware', 'alerts'];
+
+  // ── Quick switches (save at once) ──────────────────────────────────────────
+  Future<bool> _askYesNo(String title, String body) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        content: Text(body),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('No')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Yes')),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  /// Saves ONE switch straight away; everything else stays as saved.
+  Future<void> _quickSave({String? mode, bool? motorEnabled}) async {
+    if ((mode != null && _dirty('mode')) ||
+        (motorEnabled != null && _dirty('motor'))) {
+      _warn('Save or discard your changes in Motor and control first');
+      return;
+    }
+    final c = widget.config;
+    setState(() => _quickBusy = true);
+    try {
+      await saveDeviceConfig(widget.deviceId,
+        operatingMode:   mode ?? c.operatingMode,
+        minLevelPercent: c.minLevelPercent,
+        maxLevelPercent: c.maxLevelPercent,
+        motorEnabled:    motorEnabled ?? c.motorEnabled,
+        cooldownMinutes: c.cooldownMinutes,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Could not save: ${e is ArgumentError ? e.message : e}'),
+            backgroundColor: AppColors.critical,
+            behavior: SnackBarBehavior.floating));
+      }
+    } finally {
+      if (mounted) setState(() => _quickBusy = false);
+    }
+  }
+
+  Widget _quickSettings() {
+    final c = widget.config;
+    final statusOnly = c.operatingMode == AppConstants.modeStatusOnly;
+    final auto = c.operatingMode == AppConstants.modeAuto;
+    TextStyle t() => TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
+        color: AppColors.textPrimary);
+    TextStyle sub() => TextStyle(fontSize: 12, color: AppColors.textSecondary);
+
+    return _SaasCard(
+      padding: const EdgeInsets.fromLTRB(16, 12, 10, 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _secHeader(Icons.bolt_rounded, 'QUICK SETTINGS'),
+        const SizedBox(height: 4),
+        if (statusOnly)
+          ListTile(
+            contentPadding: EdgeInsets.zero, dense: true,
+            title: Text('Status only', style: t()),
+            subtitle: Text('Motor control is off. Change it under '
+                'Motor and control.', style: sub()),
+          )
+        else ...[
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Auto mode', style: t()),
+            subtitle: Text(auto
+                ? 'The system runs the motor by tank level'
+                : 'You run the motor with the ON and OFF buttons',
+                style: sub()),
+            value: auto,
+            activeThumbColor: AppColors.success,
+            onChanged: _quickBusy ? null : (v) async {
+              final ok = await _askYesNo(
+                  v ? 'Switch to Auto mode?' : 'Switch to Manual mode?',
+                  v ? 'The system will start and stop the motor by itself, '
+                      'based on the tank level.'
+                    : 'Automatic control stops. You will use the ON and '
+                      'OFF buttons.');
+              if (!mounted) return;
+              if (ok) {
+                await _quickSave(mode: v
+                    ? AppConstants.modeAuto : AppConstants.modeManual);
+              }
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Motor control', style: t()),
+            subtitle: Text('Turn off to lock all motor commands', style: sub()),
+            value: c.motorEnabled,
+            activeThumbColor: AppColors.success,
+            onChanged: _quickBusy ? null : (v) async {
+              if (!v) {
+                final ok = await _askYesNo('Lock motor control?',
+                    'The motor cannot be started or stopped from the app '
+                    'until you turn this back on.');
+                if (!ok || !mounted) return;
+              }
+              await _quickSave(motorEnabled: v);
+            },
+          ),
+        ],
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Beep when tank node is offline', style: t()),
+          subtitle: Text('Motor fault beeps always stay on', style: sub()),
+          value: c.buzzerNodeOffline,
+          activeThumbColor: AppColors.success,
+          onChanged: (v) async {
+            try {
+              await setNodeOfflineBeep(widget.deviceId, v);
+            } catch (e) {
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text('Could not save: $e'),
+                  behavior: SnackBarBehavior.floating));
+            }
+          },
+        ),
+      ]),
+    );
+  }
+
+  Widget _pageRow(String page) {
+    final d = _pageDefs[page]!;
+    final pending = _pageDirty(page);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: _SaasCard(
+        padding: EdgeInsets.zero,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => setState(() => _page = page),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            child: Row(children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                    color: d.color.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(11)),
+                child: Icon(d.icon, size: 19, color: d.color)),
+              const SizedBox(width: 12),
+              Expanded(child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(d.title, style: TextStyle(fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary)),
+                const SizedBox(height: 2),
+                Text(_pageSummary(page), maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, height: 1.3,
+                        color: AppColors.textSecondary)),
+              ])),
+              if (pending) ...[
+                Container(width: 8, height: 8,
+                    decoration: const BoxDecoration(
+                        color: AppColors.warning, shape: BoxShape.circle)),
+                const SizedBox(width: 8),
+              ],
+              Icon(Icons.chevron_right_rounded,
+                  color: AppColors.textSecondary),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _pageView(String page) {
+    final d = _pageDefs[page]!;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _page = null);
+      },
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(children: [
+            IconButton(
+              tooltip: 'Back',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.arrow_back_rounded),
+              onPressed: () => setState(() => _page = null)),
+            const SizedBox(width: 4),
+            Expanded(child: Text(d.title, style: TextStyle(fontSize: 20,
+                fontWeight: FontWeight.w800, color: AppColors.textPrimary,
+                letterSpacing: -0.4))),
+          ]),
+          const SizedBox(height: 12),
+          for (final g in d.groups) _groupById(g, flat: true),
+          const SizedBox(height: 20),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_page != null && _q.isEmpty) return _pageView(_page!);
+    final searching = _q.isNotEmpty;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -2742,61 +3070,20 @@ class _DeviceSettingsEditorState
           ),
         ),
         const SizedBox(height: 16),
-        if (_q.isNotEmpty && !_anyMatch)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: Text('No settings match your search',
-                style: TextStyle(color: AppColors.textSecondary)))),
 
-        // Every block sits under its own title; tap a title to open / close it.
-        _group('appearance', Icons.contrast_rounded, 'Appearance',
-            'Light, dark or follow phone', [
-          const AppearanceCard(),
-        ]),
-        _group('source', Icons.water_drop_outlined, 'Water Source',
-            _srcDef(_sourceType).label, [
-          _sourceSection(),
-        ], saveId: 'source'),
-        _group('oht', Icons.water_outlined, 'Overhead Tank',
-            '${_fmtVol(_capacityLitres)} L \u00b7 float levels and motor logic', [
-          _tankCapacitySection(),
-          _levelConfigSection(),
-          if (_mode == AppConstants.modeAuto) _thresholdSection(),
-        ], saveId: 'oht'),
-        if (widget.config.sourceType == AppConstants.sourceUgTank)
-          _group('ug', Icons.storage_rounded, 'Underground Tank',
-              _ugTankEnabled ? 'Monitoring on \u00b7 3 floats' : 'Monitoring off', [
-            _ugTankSection(),
-          ], saveId: 'ug'),
-        _group('mode', Icons.tune_rounded, 'Operating Mode',
-            _mode == AppConstants.modeAuto
-                ? 'Auto'
-                : _mode == AppConstants.modeManual ? 'Manual' : 'Status only', [
-          _operatingModeSection(),
-        ], saveId: 'mode'),
-        if (_mode != AppConstants.modeStatusOnly)
-          _group('motor', Icons.electric_bolt_outlined, 'Motor Settings',
-              'Control, protection and motor type', [
-            _motorSection(),
-            _motorTypeSection(),
-          ], saveId: 'motor'),
-        _group('node', Icons.sensors_rounded, 'Tank Node',
-            'Scan, pair and check the tank node link', [
-          _NodeCard(deviceId: widget.deviceId),
-          if (ref.watch(deviceStatusProvider(widget.deviceId))
-                  .valueOrNull?.nodePaired == true)
-            LinkCheckCard(deviceId: widget.deviceId),
-        ]),
-        _group('firmware', Icons.system_update_alt_rounded, 'Hub Firmware',
-            _firmwareSubtitle(), [
-          FirmwareCard(deviceId: widget.deviceId),
-        ], forceOpen: OtaState.isBusy(
-            ref.watch(deviceStatusProvider(widget.deviceId)).valueOrNull?.otaState ?? '')),
-        _group('alerts', Icons.notifications_active_outlined, 'Alert Rules',
-            'What you get notified about', [
-          _alertRulesSection(),
-          const NotificationsCard(),
-        ], saveId: 'alerts'),
+        if (searching) ...[
+          if (!_anyMatch)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Center(child: Text('No settings match your search',
+                  style: TextStyle(color: AppColors.textSecondary)))),
+          // Search shows the matching blocks, open, ready to edit.
+          for (final g in _allGroupIds) _groupById(g),
+        ] else ...[
+          _quickSettings(),
+          const SizedBox(height: 14),
+          for (final p in _pageDefs.keys) _pageRow(p),
+        ],
 
         const SizedBox(height: 8),
         // ── Sign out ──────────────────────────────────────────────
@@ -2830,9 +3117,10 @@ class _DeviceSettingsEditorState
   final Set<String> _openGroups = {};   // 'firmware' also opens itself while updating
 
   Widget _group(String id, IconData icon, String title, String subtitle,
-      List<Widget> children, {bool forceOpen = false, String? saveId}) {
+      List<Widget> children, {bool forceOpen = false, String? saveId,
+      bool flat = false}) {
     if (!_matches(id, title)) return const SizedBox.shrink();
-    final open = forceOpen || _q.isNotEmpty || _openGroups.contains(id);
+    final open = flat || forceOpen || _q.isNotEmpty || _openGroups.contains(id);
     final pending = saveId != null && _dirty(saveId);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -2841,7 +3129,7 @@ class _DeviceSettingsEditorState
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           InkWell(
             borderRadius: BorderRadius.circular(16),
-            onTap: () => setState(() {
+            onTap: flat ? null : () => setState(() {
               open ? _openGroups.remove(id) : _openGroups.add(id);
             }),
             child: Padding(
@@ -2869,11 +3157,12 @@ class _DeviceSettingsEditorState
                           color: AppColors.warning, shape: BoxShape.circle)),
                   const SizedBox(width: 10),
                 ],
-                AnimatedRotation(
-                  turns: open ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 180),
-                  child: Icon(Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.textSecondary)),
+                if (!flat)
+                  AnimatedRotation(
+                    turns: open ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: Icon(Icons.keyboard_arrow_down_rounded,
+                        color: AppColors.textSecondary)),
               ]),
             ),
           ),
