@@ -698,5 +698,7 @@
   "hubMsgPhaseImbalanceStop": "फेज असंतुलन {percent}%",
   "hubMsgDryRunCurrent": "ड्राय रन: {amps} A, {baseline} A च्या 60% पेक्षा कमी",
   "hubMsgInletDry": "{seconds} सेकंद इनलेटवर पाणी नाही — ड्राय रन किंवा मोटर काम करत नाही",
-  "hubMsgNoRise": "{minutes} मिनिटे टाकीची पातळी वाढत नाही — फ्लोट, व्हॉल्व्ह, पाइप किंवा पंप तपासा"
+  "hubMsgNoRise": "{minutes} मिनिटे टाकीची पातळी वाढत नाही — फ्लोट, व्हॉल्व्ह, पाइप किंवा पंप तपासा",
+  "notifTestFailedCode": "टेस्ट नोटिफिकेशन पाठवता आले नाही ({code}).",
+  "notifTestFailed": "टेस्ट नोटिफिकेशन पाठवता आले नाही."
 }

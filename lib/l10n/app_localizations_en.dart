@@ -2520,4 +2520,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String hubMsgNoRise(String minutes) {
     return 'Tank level not rising for $minutes min — check floats, valve, pipe or pump';
   }
+
+  @override
+  String notifTestFailedCode(String code) {
+    return 'Could not send the test notification ($code).';
+  }
+
+  @override
+  String get notifTestFailed => 'Could not send the test notification.';
 }

@@ -3436,5 +3436,18 @@
         "type": "String"
       }
     }
+  },
+  "notifTestFailedCode": "Could not send the test notification ({code}).",
+  "@notifTestFailedCode": {
+    "description": "Snackbar when the test push fails (Cloud Function missing on Spark, or offline)",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "notifTestFailed": "Could not send the test notification.",
+  "@notifTestFailed": {
+    "description": "Snackbar when the test push fails (Cloud Function missing on Spark, or offline)"
   }
 }

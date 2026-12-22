@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import '../app_constants.dart';
+import '../l10n/l10n.dart';
 
 /// A tapped alert notification: open the Alerts tab of [deviceId].
 @immutable
@@ -131,9 +132,11 @@ class NotificationService {
           .call<void>();
       return null;
     } on FirebaseFunctionsException catch (e) {
-      return e.message ?? 'Could not send the test notification (${e.code}).';
+      // e.message is Firebase's English text; show the code in the app language.
+      return l10nNow.notifTestFailedCode(e.code);
     } catch (e) {
-      return 'Could not send the test notification: $e';
+      debugPrint('[FCM] test notification failed: $e');
+      return l10nNow.notifTestFailed;
     }
   }
 }

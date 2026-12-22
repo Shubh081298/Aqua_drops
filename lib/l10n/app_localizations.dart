@@ -4309,6 +4309,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tank level not rising for {minutes} min — check floats, valve, pipe or pump'**
   String hubMsgNoRise(String minutes);
+
+  /// Snackbar when the test push fails (Cloud Function missing on Spark, or offline)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the test notification ({code}).'**
+  String notifTestFailedCode(String code);
+
+  /// Snackbar when the test push fails (Cloud Function missing on Spark, or offline)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the test notification.'**
+  String get notifTestFailed;
 }
 
 class _AppLocalizationsDelegate

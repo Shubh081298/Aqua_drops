@@ -2523,4 +2523,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String hubMsgNoRise(String minutes) {
     return '$minutes मिनट से टंकी का स्तर नहीं बढ़ रहा — फ्लोट, वाल्व, पाइप या पंप जाँचें';
   }
+
+  @override
+  String notifTestFailedCode(String code) {
+    return 'टेस्ट नोटिफ़िकेशन नहीं भेज सके ($code)।';
+  }
+
+  @override
+  String get notifTestFailed => 'टेस्ट नोटिफ़िकेशन नहीं भेज सके।';
 }
