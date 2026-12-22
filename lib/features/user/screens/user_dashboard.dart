@@ -353,8 +353,6 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
   // 2×2 status cards
   Widget _statusGrid(DeviceStatusModel status) {
     return Column(children: [
-      _MotorCurrentCard(status: status),
-      const SizedBox(height: 10),
       if (status.nodePaired == true) ...[
         _NodeSignalCard(status: status),
         const SizedBox(height: 10),
@@ -1194,7 +1192,7 @@ class _MotorCard extends StatelessWidget {
           Text(isAuto
                   ? 'The system starts and stops the motor by itself, based on '
                     'the tank water level. You don\u2019t need to do anything.'
-                  : 'You are controlling the motor with START and STOP. '
+                  : 'You are controlling the motor with the ON and OFF buttons. '
                     'Automatic control is paused until you switch back.',
               style: TextStyle(fontSize: 12, height: 1.4,
                   color: AppColors.textSecondary)),
@@ -1254,137 +1252,6 @@ class _InfoBox extends StatelessWidget {
       ])),
     ]),
   );
-}
-
-// ── Round motor-current gauge ─────────────────────────────────────────────────
-class _AmpRing extends StatelessWidget {
-  const _AmpRing({required this.amps, required this.size, this.label});
-  final double? amps;
-  final double  size;
-  final String? label;      // e.g. L1
-
-  @override
-  Widget build(BuildContext context) {
-    final a     = amps;
-    final color = a == null ? AppColors.textDisabled : AppColors.forCurrent(a);
-    final frac  = a == null
-        ? 0.0 : (a / AppConstants.ctDisplayMaxAmps).clamp(0.0, 1.0);
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      SizedBox(
-        width: size, height: size,
-        child: CustomPaint(
-          painter: _RingPainter(
-              fraction: frac, color: color, track: AppColors.border,
-              stroke: size * 0.11),
-          child: Center(child: Column(
-              mainAxisSize: MainAxisSize.min, children: [
-            Text(a == null ? '\u2014' : a.toStringAsFixed(1),
-                style: TextStyle(fontSize: size * 0.27,
-                    fontWeight: FontWeight.w900, color: color, height: 1.0)),
-            Text('A', style: TextStyle(fontSize: size * 0.14,
-                fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
-          ])),
-        ),
-      ),
-      if (label != null) ...[
-        const SizedBox(height: 4),
-        Text(label!, style: TextStyle(fontSize: 12,
-            fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
-      ],
-    ]);
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter({required this.fraction, required this.color,
-      required this.track, required this.stroke});
-  final double fraction, stroke;
-  final Color  color, track;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset(stroke / 2, stroke / 2) &
-        Size(size.width - stroke, size.height - stroke);
-    final base = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..color = track;
-    canvas.drawArc(rect, 0, 6.2831853, false, base);        // full circle
-    if (fraction > 0) {
-      final arc = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..strokeCap = StrokeCap.round
-        ..color = color;
-      canvas.drawArc(rect, -1.5707963, 6.2831853 * fraction, false, arc);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter o) =>
-      o.fraction != fraction || o.color != color || o.track != track;
-}
-
-/// Motor current card: round gauge(s) + a plain sentence.
-class _MotorCurrentCard extends StatelessWidget {
-  const _MotorCurrentCard({required this.status});
-  final DeviceStatusModel status;
-
-  @override
-  Widget build(BuildContext context) {
-    final three = status.motorPhases == 3 && status.ctAmps.length >= 3;
-    final amps  = three
-        ? status.ctAmps.take(3).reduce((a, b) => a > b ? a : b)
-        : status.motorCurrentAmps;
-    final over  = amps != null && amps >= AppConstants.ctOverloadThresholdAmps;
-    final color = amps == null ? AppColors.textDisabled : AppColors.forCurrent(amps);
-
-    final String msg;
-    if (amps == null)      { msg = 'Waiting for the current sensor'; }
-    else if (over)         { msg = 'High current \u2014 motor is overloaded'; }
-    else if (status.motorConfirmedRunning) { msg = 'Motor is running normally'; }
-    else if (amps < 0.5)   { msg = 'Motor is off \u2014 no current'; }
-    else                   { msg = 'Low current'; }
-
-    return _SaasCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Icon(Icons.bolt_rounded, size: 14, color: AppColors.textSecondary),
-          const SizedBox(width: 6),
-          Text(three ? 'MOTOR CURRENT \u00b7 3 PHASE' : 'MOTOR CURRENT',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary, letterSpacing: 1.0)),
-        ]),
-        const SizedBox(height: 14),
-        if (three)
-          Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            for (var i = 0; i < 3; i++)
-              _AmpRing(amps: status.ctAmps[i], size: 78, label: 'L${i + 1}'),
-          ])
-        else
-          Row(children: [
-            _AmpRing(amps: amps, size: 104),
-            const SizedBox(width: 18),
-            Expanded(child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(msg, style: TextStyle(fontSize: 14,
-                  fontWeight: FontWeight.w700, color: color)),
-              const SizedBox(height: 6),
-              Text('Safe limit: below '
-                  '${AppConstants.ctOverloadThresholdAmps.toStringAsFixed(0)} A',
-                  style: TextStyle(fontSize: 12,
-                      color: AppColors.textSecondary)),
-            ])),
-          ]),
-        if (three) ...[
-          const SizedBox(height: 12),
-          Center(child: Text(msg, style: TextStyle(fontSize: 13,
-              fontWeight: FontWeight.w700, color: color))),
-        ],
-      ]),
-    );
-  }
 }
 
 class _CmdButton extends StatelessWidget {
@@ -1865,109 +1732,151 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
     final canStart = !locked && !running;
     final canStop  = !locked && running;
 
+    // Motor current (single phase, or the highest of three phases).
+    final three = status.motorPhases == 3 && status.ctAmps.length >= 3;
+    final amps  = three
+        ? status.ctAmps.take(3).reduce((a, b) => a > b ? a : b)
+        : status.motorCurrentAmps;
+    final over  = amps != null && amps >= AppConstants.ctOverloadThresholdAmps;
+    final ampColor = amps == null
+        ? AppColors.textDisabled : AppColors.forCurrent(amps);
+    final String ampMsg;
+    if (amps == null)                      { ampMsg = 'Waiting for the current sensor'; }
+    else if (over)                         { ampMsg = 'High current \u2014 motor is overloaded'; }
+    else if (status.motorConfirmedRunning) { ampMsg = 'Motor is running normally'; }
+    else if (amps < 0.5)                   { ampMsg = 'Motor is off \u2014 no current'; }
+    else                                   { ampMsg = 'Low current'; }
+
     return _SaasCard(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      child: Row(children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            Container(width: 9, height: 9,
-                decoration: BoxDecoration(
-                    color: stateColor, shape: BoxShape.circle)),
-            const SizedBox(width: 7),
-            Flexible(child: Text(stateLabel,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800,
-                    color: stateColor))),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // Status (left) and live current (right)
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Container(width: 9, height: 9,
+                  decoration: BoxDecoration(
+                      color: stateColor, shape: BoxShape.circle)),
+              const SizedBox(width: 7),
+              Flexible(child: Text(stateLabel,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800,
+                      color: stateColor))),
+            ]),
+            const SizedBox(height: 8),
+            _ModePill(isAuto: isAuto),
+          ])),
+          const SizedBox(width: 12),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(three ? 'CURRENT \u00b7 3 PHASE' : 'MOTOR CURRENT',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                    letterSpacing: 0.9, color: AppColors.textSecondary)),
+            const SizedBox(height: 2),
+            Text.rich(TextSpan(children: [
+              TextSpan(text: amps == null ? '\u2014' : amps.toStringAsFixed(1),
+                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900,
+                      color: ampColor, height: 1.1)),
+              TextSpan(text: ' A', style: TextStyle(fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary)),
+            ])),
           ]),
-          const SizedBox(height: 6),
-          _ModePill(isAuto: isAuto),
-          const SizedBox(height: 6),
-          Row(children: [
-            if (locked) ...[
-              Icon(Icons.lock_outline_rounded, size: 12,
-                  color: AppColors.textSecondary),
-              const SizedBox(width: 4),
-            ],
-            Expanded(child: Text(
-                lockReason ?? (running
-                    ? 'Press STOP to switch the motor off'
-                    : 'Press START to switch the motor on'),
-                maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, height: 1.3,
-                    color: AppColors.textSecondary))),
-          ]),
+        ]),
+        const SizedBox(height: 12),
+        _CurrentBar(amps: amps),
+        const SizedBox(height: 6),
+        Text.rich(TextSpan(children: [
+          TextSpan(text: ampMsg, style: TextStyle(fontSize: 12,
+              fontWeight: FontWeight.w700, color: ampColor)),
+          TextSpan(text: '  \u00b7  Safe limit below '
+              '${AppConstants.ctOverloadThresholdAmps.toStringAsFixed(0)} A',
+              style: TextStyle(fontSize: 12,
+                  color: AppColors.textSecondary)),
         ])),
-        const SizedBox(width: 12),
-        _roundButton(
-          label: 'START', icon: Icons.play_arrow_rounded,
-          color: AppColors.success, enabled: canStart, locked: locked,
-          blink: false,
-          onTap: () => _confirm(context, false)),
-        const SizedBox(width: 14),
-        _roundButton(
-          label: 'STOP', icon: Icons.stop_rounded,
-          color: AppColors.critical, enabled: canStop, locked: locked,
-          blink: running,
-          onTap: () => _confirm(context, true)),
+        if (three) ...[
+          const SizedBox(height: 6),
+          Row(children: [
+            for (var i = 0; i < 3; i++) ...[
+              if (i > 0) const SizedBox(width: 14),
+              Text('L${i + 1}  ${status.ctAmps[i].toStringAsFixed(1)} A',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
+                      color: AppColors.forCurrent(status.ctAmps[i]))),
+            ],
+          ]),
+        ],
+        const SizedBox(height: 14),
+
+        // Why the buttons are locked, or what to press
+        Row(children: [
+          if (locked) ...[
+            Icon(Icons.lock_outline_rounded, size: 13,
+                color: AppColors.textSecondary),
+            const SizedBox(width: 5),
+          ],
+          Expanded(child: Text(
+              lockReason ?? (running
+                  ? 'Press OFF to switch the motor off'
+                  : 'Press ON to switch the motor on'),
+              maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, height: 1.3,
+                  color: AppColors.textSecondary))),
+        ]),
+        const SizedBox(height: 10),
+
+        // Panel with two push buttons, like a starter: OFF (red), ON (green)
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+          decoration: BoxDecoration(
+            color: AppColors.cardSubtle,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border)),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+            _pushButton(
+              label: 'OFF', color: const Color(0xFFD32F2F),
+              enabled: canStop, locked: locked, glow: running,
+              onTap: () => _confirm(context, true)),
+            _pushButton(
+              label: 'ON', color: const Color(0xFF2E9E4F),
+              enabled: canStart, locked: locked, glow: false,
+              onTap: () => _confirm(context, false)),
+          ]),
+        ),
       ]),
     );
   }
 
-  /// Round starter-style push button. Lit when usable, dim when not.
-  /// [blink] = slow pulsing glow (STOP while the motor is on).
-  Widget _roundButton({
+  /// Round domed push button with the label above it. Vivid when usable,
+  /// muted with a lock when not. [glow] = slow pulsing glow (OFF while the
+  /// motor is on).
+  Widget _pushButton({
     required String label,
-    required IconData icon,
     required Color color,
     required bool enabled,
     required bool locked,
-    required bool blink,
+    required bool glow,
     required VoidCallback onTap,
   }) {
-    final base = enabled ? color : AppColors.textDisabled;
+    final lit = enabled || glow;
     return Column(mainAxisSize: MainAxisSize.min, children: [
+      Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
+          letterSpacing: 1.4,
+          color: lit ? AppColors.textPrimary : AppColors.textDisabled)),
+      const SizedBox(height: 10),
       AnimatedBuilder(
         animation: _pulse,
         builder: (context, _) {
-          final t = blink ? Curves.easeInOut.transform(_pulse.value) : 0.0;
-          return Opacity(
-            opacity: blink ? 1.0 - 0.45 * t : 1.0,
-            child: Container(
-              width: 60, height: 60,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: enabled || blink
-                    ? [BoxShadow(
-                        color: color.withValues(alpha: 0.30 + 0.30 * (1 - t)),
-                        blurRadius: 10 + 8 * (1 - t), spreadRadius: 1)]
-                    : null,
-              ),
-              child: Material(
-                color: enabled || blink
-                    ? color
-                    : base.withValues(alpha: 0.18),
-                shape: CircleBorder(side: BorderSide(
-                    color: Colors.white.withValues(alpha: enabled || blink ? 0.45 : 0.0),
-                    width: 3)),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: enabled ? onTap : null,
-                  child: Center(child: Icon(
-                      locked && !blink ? Icons.lock_outline_rounded : icon,
-                      size: 30,
-                      color: enabled || blink
-                          ? Colors.white : AppColors.textDisabled)),
-                ),
-              ),
-            ),
+          final t = glow ? Curves.easeInOut.transform(_pulse.value) : 0.0;
+          return _PushDome(
+            color: color,
+            lit: lit,
+            showLock: locked && !glow,
+            glow: glow ? 1.0 - t : 0.0,
+            onTap: enabled ? onTap : null,
           );
         },
       ),
-      const SizedBox(height: 5),
-      Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800,
-          letterSpacing: 0.8,
-          color: enabled || blink ? color : AppColors.textDisabled)),
     ]);
   }
 
@@ -1998,6 +1907,140 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
       await widget.onCommand(widget.deviceId,
           stop ? AppConstants.cmdMotorOff : AppConstants.cmdMotorOn);
     }
+  }
+}
+
+/// Thin current bar: green / amber / red zones on a 0..15 A scale, the live
+/// value filled in, and a tick at the overload limit.
+class _CurrentBar extends StatelessWidget {
+  const _CurrentBar({required this.amps});
+  final double? amps;
+
+  @override
+  Widget build(BuildContext context) {
+    const maxA = AppConstants.ctDisplayMaxAmps;
+    const lim  = AppConstants.ctOverloadThresholdAmps;
+    final a     = amps;
+    final frac  = a == null ? 0.0 : (a / maxA).clamp(0.0, 1.0);
+    final color = a == null ? AppColors.textDisabled : AppColors.forCurrent(a);
+    return LayoutBuilder(builder: (context, c) {
+      final w = c.maxWidth;
+      return SizedBox(
+        height: 10,
+        child: Stack(clipBehavior: Clip.none, children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Row(children: [
+              Expanded(flex: 8, child: Container(
+                  color: AppColors.forCurrent(4).withValues(alpha: 0.20))),
+              Expanded(flex: 2, child: Container(
+                  color: AppColors.forCurrent(9).withValues(alpha: 0.28))),
+              Expanded(flex: 5, child: Container(
+                  color: AppColors.forCurrent(12).withValues(alpha: 0.22))),
+            ]),
+          ),
+          Positioned(left: 0, top: 0, bottom: 0, width: w * frac,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: Container(color: color))),
+          Positioned(left: w * lim / maxA - 1, top: -2, bottom: -2, width: 2,
+            child: Container(color: AppColors.textPrimary
+                .withValues(alpha: 0.45))),
+        ]),
+      );
+    });
+  }
+}
+
+/// Round domed push button (like a panel start / stop button): dark rim,
+/// glossy dome, soft shadow, small press animation.
+class _PushDome extends StatefulWidget {
+  const _PushDome({
+    required this.color, required this.lit, required this.showLock,
+    required this.glow, required this.onTap,
+  });
+  final Color color;
+  final bool  lit;
+  final bool  showLock;
+  final double glow;            // 0..1 glow strength (pulsing OFF)
+  final VoidCallback? onTap;
+  @override
+  State<_PushDome> createState() => _PushDomeState();
+}
+
+class _PushDomeState extends State<_PushDome> {
+  bool _down = false;
+
+  static Color _shade(Color c, double dl) {
+    final h = HSLColor.fromColor(c);
+    return h.withLightness((h.lightness + dl).clamp(0.0, 1.0)).toColor();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = widget.lit
+        ? widget.color
+        : Color.lerp(widget.color, AppColors.textDisabled, 0.70)!;
+    final rim  = widget.lit ? const Color(0xFF3A3A3A) : AppColors.border;
+    const d = 84.0;
+
+    return GestureDetector(
+      onTapDown:   widget.onTap == null ? null : (_) => setState(() => _down = true),
+      onTapUp:     widget.onTap == null ? null : (_) => setState(() => _down = false),
+      onTapCancel: widget.onTap == null ? null : () => setState(() => _down = false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _down ? 0.94 : 1.0,
+        duration: const Duration(milliseconds: 90),
+        child: Container(
+          width: d, height: d,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: rim,
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.18),
+                  blurRadius: 10, offset: const Offset(0, 5)),
+              if (widget.glow > 0)
+                BoxShadow(color: widget.color
+                    .withValues(alpha: 0.25 + 0.35 * widget.glow),
+                    blurRadius: 10 + 10 * widget.glow, spreadRadius: 1),
+            ],
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                center: const Alignment(-0.30, -0.40),
+                radius: 1.0,
+                colors: [_shade(base, 0.16), base, _shade(base, -0.16)],
+                stops: const [0.0, 0.55, 1.0],
+              ),
+            ),
+            child: Stack(alignment: Alignment.center, children: [
+              // soft highlight, top left
+              Align(
+                alignment: const Alignment(-0.35, -0.55),
+                child: Container(
+                  width: 30, height: 16,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white.withValues(alpha: widget.lit ? 0.30 : 0.18),
+                        Colors.white.withValues(alpha: 0.0)]),
+                  ),
+                ),
+              ),
+              if (widget.showLock)
+                Icon(Icons.lock_outline_rounded, size: 22,
+                    color: Colors.white.withValues(alpha: 0.75)),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 }
 
