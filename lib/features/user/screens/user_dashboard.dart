@@ -570,7 +570,9 @@ class _WaterSystemPanel extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min, children: [
                   Text(srcName, maxLines: 2, overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
-                          color: src.color)),
+                          // the custom colour is a pale grey: unreadable as text
+                          color: src.id == 'custom'
+                              ? AppColors.textPrimary : src.color)),
                   Text(context.l10n.settingsWaterSource, style: TextStyle(fontSize: 10,
                       color: AppColors.textSecondary)),
                   if (src.id == 'ug_tank') ...[
