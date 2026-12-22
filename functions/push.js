@@ -10,13 +10,13 @@ const MAX_AGE_MS = 2 * 60 * 60 * 1000;
 // Title per alertType (keys = the hub's ALERT_NAME values in hub_types.h).
 const TITLES = {
   critical_low_water:      'Water level low',
-  dry_run_detected:        'Dry run — motor stopped',
+  dry_run_detected:        'Dry run · motor stopped',
   node_offline:            'Tank sensor offline',
-  motor_overload:          'Motor overload — motor stopped',
-  motor_fault:             'Motor fault — motor stopped',
+  motor_overload:          'Motor overload · motor stopped',
+  motor_fault:             'Motor fault · motor stopped',
   ug_tank_empty:           'Underground tank empty',
   motor_running_relay_off: 'Motor running with the hub relay OFF',
-  single_phase:            'Single-phasing — motor stopped',
+  single_phase:            'Single-phasing · motor stopped',
   current_imbalance:       'Phase currents unbalanced',
   current_drift:           'Motor current rising',
   short_cycling:           'Motor starting too often',

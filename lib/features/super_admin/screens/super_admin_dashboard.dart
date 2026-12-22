@@ -182,7 +182,7 @@ class _SuperAdminDashboardState extends ConsumerState<SuperAdminDashboard> {
   };
 }
 
-// ── Sidebar — fixed 240px dark navy ───────────────────────────────────────────
+// ── Sidebar · fixed 240px dark navy ───────────────────────────────────────────
 class _Sidebar extends StatelessWidget {
   const _Sidebar({required this.items, required this.selected, required this.onSelect, required this.onLogout});
   final List<_NavItem> items;
@@ -535,7 +535,7 @@ class _OwnerTable extends StatelessWidget {
                         Text(c['email'] as String? ?? '', style: TextStyle(fontSize: 11, color: _textGrey), overflow: TextOverflow.ellipsis),
                       ])),
                     ])),
-                    Expanded(flex: 2, child: Text('—', style: TextStyle(color: _textGrey, fontSize: 13))),
+                    Expanded(flex: 2, child: Text('Not set', style: TextStyle(color: _textGrey, fontSize: 13))),
                     Expanded(flex: 2, child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(color: active ? AppColors.tintGreen : AppColors.tintRed, borderRadius: BorderRadius.circular(10)),
@@ -698,7 +698,7 @@ class _DevicesTabState extends ConsumerState<_DevicesTab> {
     final ownersAsync  = ref.watch(allOwnersProvider);
     final ownerMap = Map.fromEntries(
         (ownersAsync.valueOrNull ?? [])
-            .map((o) => MapEntry(_str(o['id']), _str(o['name']).isEmpty ? '—' : _str(o['name']))));
+            .map((o) => MapEntry(_str(o['id']), _str(o['name']).isEmpty ? 'Not set' : _str(o['name']))));
 
     return Stack(children: [
       SingleChildScrollView(
@@ -759,7 +759,7 @@ class _DevicesTabState extends ConsumerState<_DevicesTab> {
                   child: Column(children: [
                     Icon(Icons.devices_other_outlined, size: 48, color: Colors.grey[400]),
                     const SizedBox(height: 12),
-                    Text(_search.isEmpty ? 'No devices yet — tap Add Device'
+                    Text(_search.isEmpty ? 'No devices yet · tap Add Device'
                         : 'No devices match "$_search"',
                         style: TextStyle(color: Colors.grey[600])),
                   ]),
@@ -771,7 +771,7 @@ class _DevicesTabState extends ConsumerState<_DevicesTab> {
                   for (final d in filtered) ...[
                     _DeviceCard(
                       device: d,
-                      ownerName: ownerMap[_str(d['ownerId'])] ?? '—',
+                      ownerName: ownerMap[_str(d['ownerId'])] ?? 'Not set',
                     ),
                     const SizedBox(height: 10),
                   ],
@@ -808,7 +808,7 @@ class _DevicesTabState extends ConsumerState<_DevicesTab> {
                     return Column(children: [
                       _DeviceRow(
                         device: d,
-                        ownerName: ownerMap[_str(d['ownerId'])] ?? '—',
+                        ownerName: ownerMap[_str(d['ownerId'])] ?? 'Not set',
                       ),
                       if (!isLast) Divider(height: 1, color: _border),
                     ]);
@@ -903,7 +903,7 @@ class _DeviceCard extends ConsumerWidget {
               const SizedBox(width: 14),
               Icon(Icons.place_outlined, size: 15, color: _textGrey),
               const SizedBox(width: 5),
-              Flexible(child: Text(loc.isEmpty ? '—' : loc, maxLines: 1, overflow: TextOverflow.ellipsis,
+              Flexible(child: Text(loc.isEmpty ? 'Not set' : loc, maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12, color: _textGrey))),
               const Spacer(),
               Icon(Icons.chevron_right, size: 20, color: _textGrey),
@@ -944,7 +944,7 @@ class _DeviceRow extends ConsumerWidget {
         Expanded(flex: 2, child: Text(ownerName,
             style: TextStyle(fontSize: 12, color: _textGrey),
             overflow: TextOverflow.ellipsis)),
-        Expanded(flex: 2, child: Text(loc.isEmpty ? '—' : loc,
+        Expanded(flex: 2, child: Text(loc.isEmpty ? 'Not set' : loc,
             style: TextStyle(fontSize: 12, color: _textGrey),
             overflow: TextOverflow.ellipsis)),
         Expanded(flex: 2, child: Row(children: [
@@ -1040,7 +1040,7 @@ class _DeviceDetailSheet extends ConsumerWidget {
               : Row(children: [
                   _MiniInfoTile(label: 'Level',
                       value: s.levelValidity == 'valid'
-                          ? '${s.waterLevelPercent}%' : '—',
+                          ? '${s.waterLevelPercent}%' : 'Not set',
                       color: AppColors.forLevel(s.waterLevelPercent)),
                   const SizedBox(width: 10),
                   _MiniInfoTile(label: 'Motor',
@@ -1048,7 +1048,7 @@ class _DeviceDetailSheet extends ConsumerWidget {
                       color: AppColors.forMotorState(s.motorState, s.motorConfirmedRunning)),
                   const SizedBox(width: 10),
                   _MiniInfoTile(label: 'Last seen',
-                      value: s.lastSeenAt != null ? _ago(s.lastSeenAt!) : '—',
+                      value: s.lastSeenAt != null ? _ago(s.lastSeenAt!) : 'Never',
                       color: _textGrey),
                 ]),
         ),
@@ -1319,7 +1319,7 @@ class _StatCard extends ConsumerWidget {
         value.when(
           data: (n) => Text('$n', style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: color)),
           loading: () => const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(strokeWidth: 2)),
-          error: (_, _) => Text('—', style: TextStyle(fontSize: 28, color: _textGrey)),
+          error: (_, _) => Text('Not set', style: TextStyle(fontSize: 28, color: _textGrey)),
         ),
       ]),
     );
@@ -2177,7 +2177,7 @@ class _ComingSoon extends StatelessWidget {
     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
       Icon(Icons.construction_outlined, size: 48, color: Colors.grey[400]),
       const SizedBox(height: 12),
-      Text('$label — coming soon', style: TextStyle(fontSize: 16, color: Colors.grey[600])),
+      Text('$label · coming soon', style: TextStyle(fontSize: 16, color: Colors.grey[600])),
     ]),
   );
 }
@@ -2233,13 +2233,13 @@ class _SettingsTab extends ConsumerWidget {
                 error: (e, _) => Text('Error: $e',
                     style: const TextStyle(color: _critical, fontSize: 13)),
                 data: (p) {
-                  if (p == null) return const Text('—');
+                  if (p == null) return const Text('Not set');
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _InfoRow(label: 'Name',  value: p['name']  as String? ?? '—'),
-                      _InfoRow(label: 'Email', value: p['email'] as String? ?? '—'),
-                      _InfoRow(label: 'Role',  value: p['role']  as String? ?? '—'),
+                      _InfoRow(label: 'Name',  value: p['name']  as String? ?? 'Not set'),
+                      _InfoRow(label: 'Email', value: p['email'] as String? ?? 'Not set'),
+                      _InfoRow(label: 'Role',  value: p['role']  as String? ?? 'Not set'),
                     ],
                   );
                 },

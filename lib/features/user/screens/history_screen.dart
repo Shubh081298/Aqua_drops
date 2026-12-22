@@ -588,7 +588,7 @@ class _ReadingRow extends StatelessWidget {
             style: TextStyle(fontSize: 11,
                 color: AppColors.textSecondary))),
         Expanded(flex: 2, child: Text(
-            entry.isValid ? '${entry.waterLevelPercent}%' : '—',
+            entry.isValid ? '${entry.waterLevelPercent}%' : context.l10n.unknown,
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
                 color: levelColor))),
         Expanded(flex: 2, child: Row(children: [
@@ -603,7 +603,7 @@ class _ReadingRow extends StatelessWidget {
         Expanded(flex: 2, child: Text(
             entry.motorCurrentAmps != null
                 ? entry.motorCurrentAmps!.toStringAsFixed(1)
-                : '—',
+                : context.l10n.unknown,
             style: TextStyle(fontSize: 11,
                 color: AppColors.textSecondary))),
       ]),

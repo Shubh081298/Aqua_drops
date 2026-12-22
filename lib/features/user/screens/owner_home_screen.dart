@@ -347,7 +347,7 @@ class _DeviceCard extends ConsumerWidget {
                     _LiveStatusRow(status: status, config: config),
                     const SizedBox(height: 8),
                     Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                      Text(valid ? '$pct%' : '—',
+                      Text(valid ? '$pct%' : context.l10n.unknown,
                           style: TextStyle(fontSize: 22,
                               fontWeight: FontWeight.w900, color: color,
                               letterSpacing: ls(-1))),

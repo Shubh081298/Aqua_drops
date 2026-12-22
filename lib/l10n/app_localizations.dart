@@ -199,7 +199,7 @@ abstract class AppLocalizations {
   /// Login screen (from the old AppStrings)
   ///
   /// In en, this message translates to:
-  /// **'Reset email sent — check your inbox.'**
+  /// **'Reset email sent · check your inbox.'**
   String get resetSent;
 
   /// Login screen (from the old AppStrings)
@@ -1474,7 +1474,7 @@ abstract class AppLocalizations {
   /// Add Hub sheet (find, claim, Wi-Fi setup steps): text
   ///
   /// In en, this message translates to:
-  /// **'If the hotspot comes back, the password was wrong — connect to it again and re-enter it. Hold the hub\'s BOOT button for 10 seconds to start Wi-Fi setup over.'**
+  /// **'If the hotspot comes back, the password was wrong · connect to it again and re-enter it. Hold the hub\'s BOOT button for 10 seconds to start Wi-Fi setup over.'**
   String get addHubIfHotspotComesBack;
 
   /// Add Hub sheet (find, claim, Wi-Fi setup steps): title
@@ -1750,7 +1750,7 @@ abstract class AppLocalizations {
   /// Home: command progress chip
   ///
   /// In en, this message translates to:
-  /// **'{command} — Sending…'**
+  /// **'{command} · Sending…'**
   String homeCmdSending(String command);
 
   /// Home screen: label
@@ -1762,25 +1762,25 @@ abstract class AppLocalizations {
   /// Home: command waiting for the hub
   ///
   /// In en, this message translates to:
-  /// **'{command} — Pending…'**
+  /// **'{command} · Pending…'**
   String homeCmdPending(String command);
 
   /// Home: command finished
   ///
   /// In en, this message translates to:
-  /// **'{command} — Done'**
+  /// **'{command} · Done'**
   String homeCmdDone(String command);
 
   /// Home: command failed; {reason} is empty or ": <hub reason in English>"
   ///
   /// In en, this message translates to:
-  /// **'{command} — Failed{reason}'**
+  /// **'{command} · Failed{reason}'**
   String homeCmdFailed(String command, String reason);
 
   /// Home: command expired
   ///
   /// In en, this message translates to:
-  /// **'{command} — Expired (hub offline?)'**
+  /// **'{command} · Expired (hub offline?)'**
   String homeCmdExpired(String command);
 
   /// Home > motor card / water today: text
@@ -2104,25 +2104,25 @@ abstract class AppLocalizations {
   /// Home > motor card: text
   ///
   /// In en, this message translates to:
-  /// **'Auto mode — level-based control'**
+  /// **'Auto mode · level-based control'**
   String get homeMotorAutoModeLevelBased;
 
   /// Home > motor card: text
   ///
   /// In en, this message translates to:
-  /// **'Stopping — please wait'**
+  /// **'Stopping · please wait'**
   String get homeMotorStoppingPleaseWait;
 
   /// Home > motor card: text
   ///
   /// In en, this message translates to:
-  /// **'Resting — ready to start soon'**
+  /// **'Resting · ready to start soon'**
   String get homeMotorRestingReadyStartSoon;
 
   /// Home > motor card: text
   ///
   /// In en, this message translates to:
-  /// **'Fault — see the message below'**
+  /// **'Fault · see the message below'**
   String get homeMotorFaultSeeMessageBelow;
 
   /// Home > motor card: text
@@ -2134,7 +2134,7 @@ abstract class AppLocalizations {
   /// Home > motor card: text
   ///
   /// In en, this message translates to:
-  /// **'High current — motor is overloaded'**
+  /// **'High current · motor is overloaded'**
   String get homeMotorHighCurrentMotorOverloaded;
 
   /// Home > motor card: text
@@ -2152,7 +2152,7 @@ abstract class AppLocalizations {
   /// Home > motor card: text
   ///
   /// In en, this message translates to:
-  /// **'Motor is off — no current'**
+  /// **'Motor is off · no current'**
   String get homeMotorMotorOffNoCurrent;
 
   /// Home > motor card: text
@@ -2266,7 +2266,7 @@ abstract class AppLocalizations {
   /// Home > motor card: text
   ///
   /// In en, this message translates to:
-  /// **'Device offline — showing last reading'**
+  /// **'Device offline · showing last reading'**
   String get homeMotorDeviceOfflineShowingLast;
 
   /// Settings search: space-separated words that find this settings page. Translate the words, and keep the English ones too so English search still works
@@ -3023,7 +3023,7 @@ abstract class AppLocalizations {
   /// Settings: text
   ///
   /// In en, this message translates to:
-  /// **'Monitor water level only — no motor control'**
+  /// **'Monitor water level only · no motor control'**
   String get settingsMonitorWaterLevelOnly;
 
   /// Settings: text
@@ -3281,7 +3281,7 @@ abstract class AppLocalizations {
   /// Settings > Hub Firmware card: text
   ///
   /// In en, this message translates to:
-  /// **'Motor is running — stop it first'**
+  /// **'Motor is running · stop it first'**
   String get firmwareMotorRunningStopFirst;
 
   /// Settings > Hub Firmware card: text. {version} = value filled in by the app
@@ -3359,13 +3359,13 @@ abstract class AppLocalizations {
   /// Settings > Hub Firmware card: text
   ///
   /// In en, this message translates to:
-  /// **'Update failed — the old firmware is still running'**
+  /// **'Update failed · the old firmware is still running'**
   String get firmwareUpdateFailedOldFirmware;
 
   /// Settings > Hub Firmware card: text
   ///
   /// In en, this message translates to:
-  /// **'Update rolled back — the previous firmware is running again'**
+  /// **'Update rolled back · the previous firmware is running again'**
   String get firmwareUpdateRolledBackPrevious;
 
   /// Settings > Hub Firmware card: text
@@ -4193,7 +4193,7 @@ abstract class AppLocalizations {
   /// Hub alert/fault text shown in the app; digits stay 0-9
   ///
   /// In en, this message translates to:
-  /// **'Tank full ({level}%) — motor stopped'**
+  /// **'Tank full ({level}%) · motor stopped'**
   String hubMsgTankFull(String level);
 
   /// Hub alert/fault text shown in the app; digits stay 0-9
@@ -4211,25 +4211,25 @@ abstract class AppLocalizations {
   /// Hub alert/fault text shown in the app; digits stay 0-9
   ///
   /// In en, this message translates to:
-  /// **'Tank level {state} near full — motor stopped'**
+  /// **'Tank level {state} near full · motor stopped'**
   String hubMsgLevelBadNearFull(String state);
 
   /// Hub alert/fault text shown in the app; digits stay 0-9
   ///
   /// In en, this message translates to:
-  /// **'Tank level {state} for 2 min — motor stopped'**
+  /// **'Tank level {state} for 2 min · motor stopped'**
   String hubMsgLevelBad2Min(String state);
 
   /// Hub alert/fault text shown in the app; digits stay 0-9
   ///
   /// In en, this message translates to:
-  /// **'Motor started {count} times in the last hour — check floats, leaks or the min/max levels'**
+  /// **'Motor started {count} times in the last hour · check floats, leaks or the min/max levels'**
   String hubMsgShortCycle(String count);
 
   /// Hub alert/fault text shown in the app; digits stay 0-9
   ///
   /// In en, this message translates to:
-  /// **'Phase currents unbalanced {percent}% — check the supply voltage or the motor winding'**
+  /// **'Phase currents unbalanced {percent}% · check the supply voltage or the motor winding'**
   String hubMsgImbalanceWarn(String percent);
 
   /// Hub alert/fault text shown in the app; digits stay 0-9
@@ -4241,13 +4241,13 @@ abstract class AppLocalizations {
   /// Hub alert/fault text shown in the app; digits stay 0-9
   ///
   /// In en, this message translates to:
-  /// **'UG tank empty — motor stopped'**
+  /// **'UG tank empty · motor stopped'**
   String get hubMsgUgEmptyStopped;
 
   /// Hub alert/fault text shown in the app; digits stay 0-9
   ///
   /// In en, this message translates to:
-  /// **'UG tank empty — motor blocked'**
+  /// **'UG tank empty · motor blocked'**
   String get hubMsgUgEmptyBlocked;
 
   /// Hub alert/fault text shown in the app; digits stay 0-9
@@ -4301,13 +4301,13 @@ abstract class AppLocalizations {
   /// Hub alert/fault text shown in the app; digits stay 0-9
   ///
   /// In en, this message translates to:
-  /// **'No water at inlet for {seconds} s — dry run or motor not working'**
+  /// **'No water at inlet for {seconds} s · dry run or motor not working'**
   String hubMsgInletDry(String seconds);
 
   /// Hub alert/fault text shown in the app; digits stay 0-9
   ///
   /// In en, this message translates to:
-  /// **'Tank level not rising for {minutes} min — check floats, valve, pipe or pump'**
+  /// **'Tank level not rising for {minutes} min · check floats, valve, pipe or pump'**
   String hubMsgNoRise(String minutes);
 
   /// Snackbar when the test push fails (Cloud Function missing on Spark, or offline)

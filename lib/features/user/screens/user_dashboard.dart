@@ -326,7 +326,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
   // Desktop: tank left, status + sensors right
   Widget _wideLayout(String deviceId, DeviceStatusModel status, DeviceConfigModel? config) {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SizedBox(width: 260,
+      SizedBox(width: 340,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _WaterSystemPanel(
                 hubName: _hubName,
@@ -493,7 +493,7 @@ class _WaterSystemPanel extends StatelessWidget {
     final isOnline   = status.isOnline && !status.isStale;
     final flowing    = status.inletFlowDetected && isOnline;
 
-    return _SaasCard(padding: EdgeInsets.zero, child: Column(children: [
+    return _SaasCard(padding: EdgeInsets.zero, border: false, child: Column(children: [
       // ── Header strip ──────────────────────────────────────────
       Container(
         padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
@@ -520,35 +520,19 @@ class _WaterSystemPanel extends StatelessWidget {
       ),
 
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
         child: Column(children: [
-          // ── Overhead tank info, top right ─────────────────────────
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: !isOnline
-                ? Padding(
-                    padding: const EdgeInsets.only(top: 4, right: 10),
-                    child: Text(context.l10n.homeLastKnownLevelHub,
-                        style: TextStyle(fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary)))
-                : const SizedBox.shrink()),
-            _TankInfoBlock.oht(status, config, alignEnd: true),
-          ]),
-          const SizedBox(height: 8),
-
-          // ── Water system: source → pipe → motor → pipe → tank ─────
-          // One continuous pipe; the level ruler sits beside the tank.
+          // ── Drawing on the left, status of each part on the right ─
           AnimatedBuilder(
             animation: Listenable.merge([fillAnim, waveCtrl, flowCtrl]),
-            builder: (ctx, _) => Opacity(
-              opacity: isOnline ? 1.0 : 0.55,
-              child: WaterSystemScene(
+            builder: (ctx, _) => WaterSystemScene(
+                dimmed:           !isOnline,
+                ohtInfo:          _TankInfoBlock.oht(status, config,
+                    alignEnd: false, sensorWet: flowing),
                 levelPercent:     level,
                 isValid:          isValid,
                 inletFlowing:     flowing,
                 animValue:        fillAnim.value,
-                wavePhase:        flowing
-                    ? waveCtrl.value * 2 * math.pi : 0.0,
                 flowPhase:        flowCtrl.value,
                 levels:           config?.levelPercentages ?? const [25, 50, 75, 100],
                 motorState:       status.motorState,
@@ -568,22 +552,20 @@ class _WaterSystemPanel extends StatelessWidget {
                     ? config!.minLevelPercent : null,
                 motorOffPercent:  config?.isAuto == true
                     ? config!.maxLevelPercent : null,
-                motorInfo: Column(crossAxisAlignment: CrossAxisAlignment.end,
+                motorInfo: Column(crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min, children: [
                   Text(src.id == 'borewell' ? context.l10n.homeSubmersiblePumpHeader : context.l10n.homeMotorPumpHeader,
-                      textAlign: TextAlign.right,
                       style: TextStyle(
                           fontSize: 9, fontWeight: FontWeight.w600,
                           color: AppColors.textSecondary, letterSpacing: ls(0.5))),
                   const SizedBox(height: 2),
                   Text(
                     isRunning ? context.l10n.homeRunning : _motorStaticLabel(status.motorState),
-                    textAlign: TextAlign.right,
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
                         color: motorColor)),
                 ]),
                 sourceInfo: (src.id == 'ug_tank' && config?.ugActive == true)
-                    ? const SizedBox.shrink()
+                    ? _TankInfoBlock.ug(status, config, alignEnd: false)
                     : Column(crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min, children: [
                   Text(srcName, maxLines: 2, overflow: TextOverflow.ellipsis,
@@ -599,14 +581,7 @@ class _WaterSystemPanel extends StatelessWidget {
                   ],
                 ]),
               ),
-            ),
           ),
-          if (src.id == 'ug_tank' && config?.ugActive == true) ...[
-            const SizedBox(height: 8),
-            // UG tank info, bottom left
-            Align(alignment: Alignment.centerLeft,
-                child: _TankInfoBlock.ug(status, config, alignEnd: false)),
-          ],
           const SizedBox(height: 10),
           // Hub name, exactly as the owner set it.
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -703,10 +678,11 @@ class _TankInfoBlock extends StatelessWidget {
     required this.capacityLitres,
     required this.validity,
     required this.alignEnd,
+    this.sensorWet,
   });
 
   factory _TankInfoBlock.oht(DeviceStatusModel s, DeviceConfigModel? c,
-      {required bool alignEnd}) {
+      {required bool alignEnd, bool? sensorWet}) {
     final valid = s.levelValidity == AppConstants.levelValid;
     final stage = valid ? c?.ohtStage(s.waterLevelPercent) : null;
     return _TankInfoBlock(
@@ -721,6 +697,7 @@ class _TankInfoBlock extends StatelessWidget {
       capacityLitres: c?.tankCapacityLitres ?? 0,
       validity: s.levelValidity,
       alignEnd: alignEnd,
+      sensorWet: sensorWet,
     );
   }
 
@@ -751,6 +728,7 @@ class _TankInfoBlock extends StatelessWidget {
   final int     capacityLitres;
   final String  validity;
   final bool    alignEnd;
+  final bool?   sensorWet;   // status sensor at the inlet (roof tank only)
 
   @override
   Widget build(BuildContext context) {
@@ -759,9 +737,11 @@ class _TankInfoBlock extends StatelessWidget {
     final fc  = ok ? AppColors.success
         : bad ? AppColors.critical : AppColors.textDisabled;
     final vol = capacityLitres <= 0
-        ? '—'
-        : '${valid ? _fmtVol((capacityLitres * percent / 100).round()) : '—'}'
-          ' / ${_fmtVol(capacityLitres)} L';
+        ? null
+        : valid
+            ? '${_fmtVol((capacityLitres * percent / 100).round())}'
+              ' / ${_fmtVol(capacityLitres)} L'
+            : '${_fmtVol(capacityLitres)} L';
     final cross = alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start;
     final main  = alignEnd ? MainAxisAlignment.end : MainAxisAlignment.start;
 
@@ -777,19 +757,22 @@ class _TankInfoBlock extends StatelessWidget {
       const SizedBox(height: 5),
       _StatusMark(label: state.label, color: state.color),
       const SizedBox(height: 5),
-      line([
-        Text(valid ? '$percent%' : '—', style: TextStyle(fontSize: 26,
-            fontWeight: FontWeight.w900, color: color, height: 1.0,
-            letterSpacing: ls(-1))),
-        if (stageLabel != null) ...[
-          const SizedBox(width: 6),
-          Text(stageLabel!, style: TextStyle(fontSize: 11,
-              fontWeight: FontWeight.w800, color: color)),
-        ],
-      ]),
-      const SizedBox(height: 3),
-      Text(vol, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary)),
+      if (valid) ...[
+        line([
+          Text('$percent%', style: TextStyle(fontSize: 26,
+              fontWeight: FontWeight.w900, color: color, height: 1.0,
+              letterSpacing: ls(-1))),
+          if (stageLabel != null) ...[
+            const SizedBox(width: 6),
+            Text(stageLabel!, style: TextStyle(fontSize: 11,
+                fontWeight: FontWeight.w800, color: color)),
+          ],
+        ]),
+        const SizedBox(height: 3),
+      ],
+      if (vol != null)
+        Text(vol, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary)),
       const SizedBox(height: 4),
       line([
         Icon(ok ? Icons.check_circle : bad ? Icons.error : Icons.help_outline,
@@ -799,6 +782,13 @@ class _TankInfoBlock extends StatelessWidget {
             style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                 color: fc)),
       ]),
+      if (sensorWet != null) ...[
+        const SizedBox(height: 4),
+        Text(context.l10n.tankArtStatusSensor(sensorWet! ? 'wet' : 'dry'),
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                color: sensorWet!
+                    ? AppColors.success : AppColors.textSecondary)),
+      ],
     ]);
   }
 }
@@ -839,7 +829,9 @@ class _CommandStatusBannerState extends ConsumerState<_CommandStatusBanner> {
   /// derived from the current motor state.
   String? _failReason(Map<String, dynamic> data) {
     final msg = data['resultMessage'];
-    if (msg is String && msg.trim().isNotEmpty) return msg.trim();
+    if (msg is String && msg.trim().isNotEmpty) {
+      return msg.trim().replaceAll(' — ', ' · ');
+    }
     if (widget.commandType == AppConstants.cmdMotorOn) {
       return switch (widget.motorState) {
         AppConstants.motorCooldown => context.l10n.homeCoolingDown,
@@ -1556,14 +1548,16 @@ class _NodeSignalCard extends StatelessWidget {
 }
 
 class _SaasCard extends StatelessWidget {
-  const _SaasCard({required this.child, this.padding});
+  const _SaasCard({required this.child, this.padding, this.border = true});
+  final bool border;
   final Widget child;
   final EdgeInsetsGeometry? padding;
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(color: AppColors.card,
         borderRadius: BorderRadius.circular(16), boxShadow: _kShadow,
-        border: Border.all(width: 1.2, color: AppColors.outline)),
+        border: border
+            ? Border.all(width: 1.2, color: AppColors.outline) : null),
     padding: padding ?? const EdgeInsets.all(16),
     // ListTile / Switch ripples paint on the nearest Material; without one
     // here they would be hidden under this Container's white fill.
@@ -3434,7 +3428,7 @@ class _DeviceSettingsEditorState
               color: AppColors.textSecondary)),
           const SizedBox(height: 2),
           Text(vol != null
-                  ? '${_fmtVol(vol)} L' : '—',
+                  ? '${_fmtVol(vol)} L' : context.l10n.unknown,
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary)),
           if (cap > 0)
