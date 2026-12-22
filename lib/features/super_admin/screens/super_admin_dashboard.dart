@@ -641,7 +641,7 @@ class _OwnerDetailSheet extends ConsumerWidget {
                   child: Text('No devices assigned',
                       style: TextStyle(color: _textGrey)))
               : Column(children: devices.map((d) {
-                  final online = d['hubOnline'] as bool? ?? false;
+                  final online = ref.watch(hubOnlineProvider(d['id'] as String? ?? ''));
                   return Container(
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(12),
@@ -835,25 +835,27 @@ void _openDeviceSheet(BuildContext context, Map<String, dynamic> device, String 
       builder: (_) => _DeviceDetailSheet(device: device, ownerName: ownerName),
     );
 
-({String label, Color color}) _deviceState(Map<String, dynamic> d) {
+/// [online] must come from hubOnlineProvider (heartbeat in the last 45 s);
+/// devices/{id}.hubOnline stays true after a power cut.
+({String label, Color color}) _deviceState(Map<String, dynamic> d, bool online) {
   final active = (d['status'] is String ? d['status'] as String : 'active') == 'active';
-  final online = d['hubOnline'] == true;
   if (!active) return (label: 'Inactive', color: _warning);
   return online ? (label: 'Online', color: _success) : (label: 'Offline', color: _textGrey);
 }
 
 // Phone layout: one card per device
-class _DeviceCard extends StatelessWidget {
+class _DeviceCard extends ConsumerWidget {
   const _DeviceCard({required this.device, required this.ownerName});
   final Map<String, dynamic> device;
   final String ownerName;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final name = _str(device['deviceName']).isEmpty ? 'Unnamed device' : _str(device['deviceName']);
     final hw   = _str(device['hardwareId']);
     final loc  = _str(device['location']);
-    final st   = _deviceState(device);
+    final st   = _deviceState(device,
+        ref.watch(hubOnlineProvider(_str(device['id']))));
 
     return Material(
       color: AppColors.card,
@@ -912,17 +914,18 @@ class _DeviceCard extends StatelessWidget {
 }
 
 // Wide layout: one table row per device
-class _DeviceRow extends StatelessWidget {
+class _DeviceRow extends ConsumerWidget {
   const _DeviceRow({required this.device, required this.ownerName});
   final Map<String, dynamic> device;
   final String ownerName;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final name = _str(device['deviceName']).isEmpty ? 'Unnamed device' : _str(device['deviceName']);
     final hw   = _str(device['hardwareId']);
     final loc  = _str(device['location']);
-    final st   = _deviceState(device);
+    final st   = _deviceState(device,
+        ref.watch(hubOnlineProvider(_str(device['id']))));
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -976,7 +979,7 @@ class _DeviceDetailSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final deviceId = device['id'] as String? ?? '';
     final statusAsync = ref.watch(deviceStatusProvider(deviceId));
-    final online  = device['hubOnline'] as bool? ?? false;
+    final online  = ref.watch(hubOnlineProvider(deviceId));
     final active  = (device['status'] as String? ?? 'active') == 'active';
 
     return DraggableScrollableSheet(

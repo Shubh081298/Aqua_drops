@@ -372,7 +372,7 @@ class _DeviceRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final status0 = ref.watch(deviceStatusProvider(device['id'] as String))
         .valueOrNull;
-    final online   = status0 != null && status0.isOnline;
+    final online   = ref.watch(hubOnlineProvider(device['id'] as String));
     final lastSeen = status0?.lastSeenAt;
     final name     = device['deviceName'] as String? ?? 'Unnamed Device';
     final location = device['location']   as String?;
