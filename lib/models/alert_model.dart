@@ -14,6 +14,8 @@ class AlertModel {
     this.level,
     this.motorAmps,
     this.timeApprox = false,
+    this.cleared    = false,
+    this.clearedAt,
   });
 
   final String    id;
@@ -28,6 +30,10 @@ class AlertModel {
   final double?   motorAmps;
   /// Hub had no real clock yet when this was recorded, so the time is a guess.
   final bool      timeApprox;
+  /// Owner cleared it from their Alerts list (clearedByOwner). The doc stays
+  /// in Firestore for history and the super admin. Only resolved alerts.
+  final bool      cleared;
+  final DateTime? clearedAt;
 
   bool get isActive       => status == AppConstants.alertActive;
   bool get isAcknowledged => status == AppConstants.alertAcknowledged;
@@ -50,6 +56,8 @@ class AlertModel {
       level:           (d['waterLevelPercent'] as num?)?.toInt(),
       motorAmps:       (d['motorCurrentAmps'] as num?)?.toDouble(),
       timeApprox:      d['timeApprox'] as bool? ?? false,
+      cleared:         d['clearedByOwner'] as bool? ?? false,
+      clearedAt:       (d['clearedAt'] as Timestamp?)?.toDate(),
     );
   }
 }

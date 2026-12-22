@@ -159,7 +159,18 @@ service cloud.firestore {
         allow read:   if isSuperAdmin() || isDeviceOwner(deviceId);
         // Hub reads its active alerts to see an app acknowledge/resolve (fw 2.6.1)
         allow get:    if isHub();
-        allow update: if isSuperAdmin() || isDeviceOwner(deviceId);
+        allow update: if isSuperAdmin();
+        // Owner: acknowledge / resolve (status + its time only) ...
+        allow update: if isDeviceOwner(deviceId) &&
+                         request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['status', 'acknowledgedAt', 'resolvedAt']) &&
+                         request.resource.data.status in ['acknowledged', 'resolved'];
+        // ... or clear a RESOLVED alert from their list (doc is kept, never deleted)
+        allow update: if isDeviceOwner(deviceId) &&
+                         resource.data.status == 'resolved' &&
+                         request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['clearedByOwner', 'clearedAt']) &&
+                         request.resource.data.clearedByOwner == true;
         // Hub resolves its own alerts: may change only status + resolvedAt
         allow update: if isHub() &&
                          request.resource.data.diff(resource.data).affectedKeys()

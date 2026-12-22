@@ -96,6 +96,23 @@ t('g10 hub reads one alert (2.6.1)', 'ALLOW', 'hub', 'get', 'devices/dA/alerts/a
 t('g11 hub lists alerts', 'DENY', 'hub', 'list', 'devices/dA/alerts/x', null, {});
 t('g12 hub deletes alert', 'DENY', 'hub', 'delete', 'devices/dA/alerts/a1', null, { alertType: 'tank_full' });
 t('g13 stranger reads alert', 'DENY', 'L', 'get', 'devices/dA/alerts/a1', null, { alertType: 'tank_full' });
+// k. owner clears resolved alerts (clearedByOwner / clearedAt)
+const resA = { alertType: 'tank_full', status: 'resolved', resolvedAt: 1 };
+t('k1 owner acknowledges', 'ALLOW', 'A', 'update', 'devices/dA/alerts/a1', { alertType: 'tank_full', status: 'acknowledged', acknowledgedAt: 2 }, { alertType: 'tank_full', status: 'active' });
+t('k2 owner resolves', 'ALLOW', 'A', 'update', 'devices/dA/alerts/a1', { alertType: 'tank_full', status: 'resolved', resolvedAt: 2 }, { alertType: 'tank_full', status: 'active' });
+t('k3 owner clears resolved', 'ALLOW', 'A', 'update', 'devices/dA/alerts/a1', { ...resA, clearedByOwner: true, clearedAt: 3 }, resA);
+t('k4 owner clears active', 'DENY', 'A', 'update', 'devices/dA/alerts/a1', { alertType: 'tank_full', status: 'active', clearedByOwner: true, clearedAt: 3 }, { alertType: 'tank_full', status: 'active' });
+t('k5 owner clears acknowledged', 'DENY', 'A', 'update', 'devices/dA/alerts/a1', { alertType: 'tank_full', status: 'acknowledged', clearedByOwner: true, clearedAt: 3 }, { alertType: 'tank_full', status: 'acknowledged' });
+t('k6 owner clears + edits message', 'DENY', 'A', 'update', 'devices/dA/alerts/a1', { ...resA, message: 'x', clearedByOwner: true, clearedAt: 3 }, resA);
+t('k7 owner un-clears', 'DENY', 'A', 'update', 'devices/dA/alerts/a1', { ...resA, clearedByOwner: false, clearedAt: 3 }, { ...resA, clearedByOwner: true, clearedAt: 1 });
+t('k8 owner edits alertType', 'DENY', 'A', 'update', 'devices/dA/alerts/a1', { alertType: 'x', status: 'resolved' }, resA);
+t('k9 owner sets status active', 'DENY', 'A', 'update', 'devices/dA/alerts/a1', { alertType: 'tank_full', status: 'active' }, resA);
+t('k10 other owner clears', 'DENY', 'L', 'update', 'devices/dA/alerts/a1', { ...resA, clearedByOwner: true, clearedAt: 3 }, resA);
+t('k11 owner deletes alert', 'DENY', 'A', 'delete', 'devices/dA/alerts/a1', null, resA);
+t('k12 super admin reads cleared', 'ALLOW', 'S', 'get', 'devices/dA/alerts/a1', null, { ...resA, clearedByOwner: true, clearedAt: 3 });
+t('k13 owner reads cleared', 'ALLOW', 'A', 'get', 'devices/dA/alerts/a1', null, { ...resA, clearedByOwner: true, clearedAt: 3 });
+t('k14 hub resolves cleared-safe (mask)', 'ALLOW', 'hub', 'update', 'devices/dA/alerts/a1', { ...resA, clearedByOwner: true, resolvedAt: 5 }, { ...resA, clearedByOwner: true });
+t('k15 hub sets clearedByOwner', 'DENY', 'hub', 'update', 'devices/dA/alerts/a1', { ...resA, clearedByOwner: false }, { ...resA, clearedByOwner: true });
 // l. link check (2.6.2)
 t('l1 hub writes linkTest/current', 'ALLOW', 'hub', 'create', 'devices/dA/linkTest/current', { state: 'running' });
 t('l2 hub updates linkTest/current', 'ALLOW', 'hub', 'update', 'devices/dA/linkTest/current', { state: 'done' }, { state: 'running' });
