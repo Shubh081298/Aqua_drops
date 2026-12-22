@@ -895,7 +895,7 @@ class _ScenePipePainter extends CustomPainter {
       const yD = _motorBottom + 30;
       final suction = _poly([
         Offset(dipX, dipEnd),
-        const Offset(dipX, yD),
+        Offset(dipX, yD),
         const Offset(_cxs, yD),
         const Offset(_cxs, _motorBottom - 6),
       ], 18);
