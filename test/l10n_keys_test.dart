@@ -42,13 +42,11 @@ void main() {
         }
       });
 
-      // Fails until Claude Chat's translations are in: lists what is missing.
       test('has every English key', () {
         final missing = _keys(en).difference(_keys(arb)).toList()..sort();
         expect(missing, isEmpty,
             reason: '${missing.length} keys missing in app_$code.arb');
-      }, skip: 'Waiting for the mr/hi translations from Claude Chat '
-          '(Phase 1 ships only the 18 old login strings).');
+      });
     });
   }
 

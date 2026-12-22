@@ -28,20 +28,19 @@ class AppLocalizationsHi extends AppLocalizations {
   String get emailRequired => 'ईमेल आवश्यक है';
 
   @override
-  String get emailInvalid => 'वैध ईमेल दर्ज करें';
+  String get emailInvalid => 'मान्य ईमेल दर्ज करें';
 
   @override
   String get passwordRequired => 'पासवर्ड आवश्यक है';
 
   @override
-  String get passwordMinLength => 'न्यूनतम 6 अक्षर';
+  String get passwordMinLength => 'कम से कम 6 अक्षर';
 
   @override
   String get resetPassword => 'पासवर्ड रीसेट करें';
 
   @override
-  String get resetHint =>
-      'अपना पंजीकृत ईमेल दर्ज करें और हम रीसेट लिंक भेजेंगे।';
+  String get resetHint => 'अपना पंजीकृत ईमेल दर्ज करें, हम रीसेट लिंक भेजेंगे।';
 
   @override
   String get cancel => 'रद्द करें';
@@ -50,7 +49,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get sendLink => 'लिंक भेजें';
 
   @override
-  String get roleAuto => 'आपकी भूमिका स्वतः पहचानी जाती है';
+  String get roleAuto => 'आपकी भूमिका अपने-आप पहचानी जाती है';
 
   @override
   String get admin => 'एडमिन';
@@ -59,493 +58,495 @@ class AppLocalizationsHi extends AppLocalizations {
   String get owner => 'मालिक';
 
   @override
-  String get resetSent => 'रीसेट ईमेल भेजा गया — अपना इनबॉक्स देखें।';
+  String get resetSent => 'रीसेट ईमेल भेज दिया गया — अपना इनबॉक्स देखें।';
 
   @override
-  String get resetFailed => 'रीसेट ईमेल भेजने में विफल।';
+  String get resetFailed => 'रीसेट ईमेल भेजा नहीं जा सका।';
 
   @override
   String get authCouldNotCreateAccount =>
-      'Could not create your account. Please try again.';
+      'आपका खाता नहीं बन सका। कृपया फिर कोशिश करें।';
 
   @override
   String get authAccountWithEmailAlready =>
-      'An account with this email already exists. Please sign in.';
+      'इस ईमेल का खाता पहले से मौजूद है। कृपया साइन इन करें।';
 
   @override
   String get authPasswordTooWeakUse =>
-      'Password is too weak. Use at least 6 characters.';
+      'पासवर्ड बहुत कमज़ोर है। कम से कम 6 अक्षर रखें।';
 
   @override
-  String get authPleaseEnterValidEmail => 'Please enter a valid email address.';
+  String get authPleaseEnterValidEmail => 'कृपया मान्य ईमेल पता दर्ज करें।';
 
   @override
   String get authSignUpNotEnabled =>
-      'Sign-up is not enabled. Please contact support.';
+      'साइन अप चालू नहीं है। कृपया सपोर्ट से संपर्क करें।';
 
   @override
   String get authNoInternetConnectionPlease =>
-      'No internet connection. Please try again.';
+      'इंटरनेट कनेक्शन नहीं है। कृपया फिर कोशिश करें।';
 
   @override
-  String get authSignUpFailedPlease => 'Sign up failed. Please try again.';
+  String get authSignUpFailedPlease =>
+      'साइन अप विफल रहा। कृपया फिर कोशिश करें।';
 
   @override
-  String get authNoAccountFoundWith => 'No account found with this email.';
+  String get authNoAccountFoundWith => 'इस ईमेल का कोई खाता नहीं मिला।';
 
   @override
-  String get authIncorrectPassword => 'Incorrect password.';
+  String get authIncorrectPassword => 'गलत पासवर्ड।';
 
   @override
-  String get authAccountHasBeenDisabled => 'This account has been disabled.';
+  String get authAccountHasBeenDisabled => 'यह खाता बंद कर दिया गया है।';
 
   @override
   String get authTooManyAttemptsPlease =>
-      'Too many attempts. Please try again later.';
+      'बहुत अधिक प्रयास हो गए। कृपया बाद में फिर कोशिश करें।';
 
   @override
-  String get authInvalidEmailPassword => 'Invalid email or password.';
+  String get authInvalidEmailPassword => 'ईमेल या पासवर्ड गलत है।';
 
   @override
-  String get authSignFailedPleaseTry => 'Sign in failed. Please try again.';
+  String get authSignFailedPleaseTry =>
+      'साइन इन विफल रहा। कृपया फिर कोशिश करें।';
 
   @override
-  String get accountStatusAccountSuspended => 'Account suspended';
+  String get accountStatusAccountSuspended => 'खाता निलंबित';
 
   @override
   String get accountStatusAccountHasBeenDisabled =>
-      'Your account has been disabled by the administrator. Please contact Aqua Drops support to reactivate it.';
+      'आपका खाता एडमिन द्वारा बंद कर दिया गया है। इसे फिर से चालू कराने के लिए कृपया Aqua Drops सपोर्ट से संपर्क करें।';
 
   @override
-  String get accountStatusRegistrationDeclined => 'Registration declined';
+  String get accountStatusRegistrationDeclined => 'पंजीकरण अस्वीकृत';
 
   @override
   String get accountStatusRegistrationWasNotApproved =>
-      'Your registration was not approved. Please contact Aqua Drops support for help.';
+      'आपके पंजीकरण को मंज़ूरी नहीं मिली। मदद के लिए कृपया Aqua Drops सपोर्ट से संपर्क करें।';
 
   @override
-  String get accountStatusWaitingApproval => 'Waiting for approval';
+  String get accountStatusWaitingApproval => 'मंज़ूरी की प्रतीक्षा';
 
   @override
   String get accountStatusPendingBody =>
-      'Thanks for registering! Your account is being reviewed. You will get access automatically as soon as it is approved - you can keep this screen open.';
+      'पंजीकरण के लिए धन्यवाद! आपके खाते की जाँच हो रही है। मंज़ूरी मिलते ही आपको अपने-आप एक्सेस मिल जाएगा — आप यह स्क्रीन खुली रख सकते हैं।';
 
   @override
-  String get signOut => 'Sign out';
+  String get signOut => 'साइन आउट';
 
   @override
   String get loginSignedButNoProfile =>
-      'Signed in, but no profile was found for this account. Please contact your administrator.';
+      'साइन इन हो गया, लेकिन इस खाते की प्रोफ़ाइल नहीं मिली। कृपया अपने एडमिन से संपर्क करें।';
 
   @override
   String get loginNoInternetConnectionCheck =>
-      'No internet connection. Check your network and try again.';
+      'इंटरनेट कनेक्शन नहीं है। अपना नेटवर्क जाँचें और फिर कोशिश करें।';
 
   @override
   String get loginWeCouldnTLoad =>
-      'We couldn\'t load your account details. Please contact your administrator.';
+      'आपके खाते का विवरण लोड नहीं हो सका। कृपया अपने एडमिन से संपर्क करें।';
 
   @override
   String get loginSomethingWentWrongPlease =>
-      'Something went wrong. Please try again.';
+      'कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।';
 
   @override
-  String get loginWelcomeBack => 'Welcome back';
+  String get loginWelcomeBack => 'वापसी पर स्वागत है';
 
   @override
-  String get loginSignAquaDropsAccount => 'Sign in to your Aqua Drops account';
+  String get loginSignAquaDropsAccount =>
+      'अपने Aqua Drops खाते में साइन इन करें';
 
   @override
-  String get loginEnterPassword => 'Enter your password';
+  String get loginEnterPassword => 'अपना पासवर्ड दर्ज करें';
 
   @override
-  String get loginShowPassword => 'Show password';
+  String get loginShowPassword => 'पासवर्ड दिखाएँ';
 
   @override
-  String get loginHidePassword => 'Hide password';
+  String get loginHidePassword => 'पासवर्ड छिपाएँ';
 
   @override
-  String get loginDonTHaveAccount => 'Don\'t have an account? ';
+  String get loginDonTHaveAccount => 'खाता नहीं है? ';
 
   @override
-  String get loginCreateAccount => 'Create account';
+  String get loginCreateAccount => 'खाता बनाएँ';
 
   @override
   String get loginCopyright => '© 2026 Aqua Drops';
 
   @override
-  String get registerCreateAccount => 'Create your account';
+  String get registerCreateAccount => 'अपना खाता बनाएँ';
 
   @override
   String get registerStartMonitoringWaterLevels =>
-      'Start monitoring your water levels today.';
+      'आज ही अपने पानी के स्तर की निगरानी शुरू करें।';
 
   @override
-  String get registerFullName => 'Full Name';
+  String get registerFullName => 'पूरा नाम';
 
   @override
-  String get registerFullNameHint => 'Shubham Kumar';
+  String get registerFullNameHint => 'शुभम कुमार';
 
   @override
-  String get registerFullNameRequired => 'Full name is required';
+  String get registerFullNameRequired => 'पूरा नाम आवश्यक है';
 
   @override
-  String get registerEmailAddress => 'Email Address';
+  String get registerEmailAddress => 'ईमेल पता';
 
   @override
-  String get registerEmailRequired => 'Email is required';
+  String get registerEmailRequired => 'ईमेल आवश्यक है';
 
   @override
-  String get registerEnterValidEmailAddress => 'Enter a valid email address';
+  String get registerEnterValidEmailAddress => 'मान्य ईमेल पता दर्ज करें';
 
   @override
-  String get registerPhoneNumber => 'Phone Number';
+  String get registerPhoneNumber => 'फ़ोन नंबर';
 
   @override
-  String get registerPhoneNumberRequired => 'Phone number is required';
+  String get registerPhoneNumberRequired => 'फ़ोन नंबर आवश्यक है';
 
   @override
-  String get registerPassword => 'Password';
+  String get registerPassword => 'पासवर्ड';
 
   @override
-  String get registerMin8Characters => 'Min. 8 characters';
+  String get registerMin8Characters => 'कम से कम 8 अक्षर';
 
   @override
-  String get registerPasswordRequired => 'Password is required';
+  String get registerPasswordRequired => 'पासवर्ड आवश्यक है';
 
   @override
   String get registerPasswordMustAtLeast =>
-      'Password must be at least 8 characters';
+      'पासवर्ड कम से कम 8 अक्षर का होना चाहिए';
 
   @override
-  String get registerConfirmPassword => 'Confirm Password';
+  String get registerConfirmPassword => 'पासवर्ड की पुष्टि करें';
 
   @override
-  String get registerReEnterPassword => 'Re-enter your password';
+  String get registerReEnterPassword => 'पासवर्ड दोबारा दर्ज करें';
 
   @override
-  String get registerPleaseConfirmPassword => 'Please confirm your password';
+  String get registerPleaseConfirmPassword => 'कृपया पासवर्ड की पुष्टि करें';
 
   @override
-  String get registerPasswordsDoNotMatch => 'Passwords do not match';
+  String get registerPasswordsDoNotMatch => 'पासवर्ड मेल नहीं खाते';
 
   @override
-  String get registerCreateAccountButton => 'Create Account';
+  String get registerCreateAccountButton => 'खाता बनाएँ';
 
   @override
-  String get registerAlreadyHaveAccount => 'Already have an account? ';
+  String get registerAlreadyHaveAccount => 'पहले से खाता है? ';
 
   @override
-  String get registerSignInLink => 'Sign In';
+  String get registerSignInLink => 'साइन इन करें';
 
   @override
   String get registerNewAccountsRequireAdministrator =>
-      'New accounts require administrator approval before access is granted.';
+      'एक्सेस मिलने से पहले नए खातों को एडमिन की मंज़ूरी चाहिए।';
 
   @override
-  String get splashPoweredBy => 'Powered by ';
+  String get splashPoweredBy => 'संचालित: ';
 
   @override
-  String get signOutDialogSignOut => 'Sign out?';
+  String get signOutDialogSignOut => 'साइन आउट करें?';
 
   @override
   String get signOutDialogYouWillNeedSign =>
-      'You will need to sign in again to use the app.';
+      'ऐप इस्तेमाल करने के लिए आपको फिर से साइन इन करना होगा।';
 
   @override
-  String get no => 'No';
+  String get no => 'नहीं';
 
   @override
-  String get yes => 'Yes';
+  String get yes => 'हाँ';
 
   @override
-  String get alertsErrorAlertNotFound => 'Alert not found';
+  String get alertsErrorAlertNotFound => 'अलर्ट नहीं मिला';
 
   @override
   String get alertsErrorOnlyResolvedAlertsCan =>
-      'Only resolved alerts can be cleared';
+      'केवल सुलझाए गए अलर्ट ही हटाए जा सकते हैं';
 
   @override
   String get deviceMotorLevelMustBelow =>
-      'Motor ON level must be below the motor OFF level';
+      'मोटर चालू करने का स्तर मोटर बंद करने के स्तर से कम होना चाहिए';
 
   @override
   String deviceMotorOverloadMustBetween(
     String overloadMinAmps,
     String overloadMaxAmps,
   ) {
-    return 'Motor overload must be between $overloadMinAmps and $overloadMaxAmps A';
+    return 'मोटर ओवरलोड $overloadMinAmps से $overloadMaxAmps A के बीच होना चाहिए';
   }
 
   @override
   String get deviceTankLevelPercentagesMust =>
-      'Tank level percentages must rise from 1 to 100';
+      'टंकी के स्तर का प्रतिशत 1 से 100 तक बढ़ता हुआ होना चाहिए';
 
   @override
-  String get deviceNoActivity => 'No activity';
+  String get deviceNoActivity => 'कोई गतिविधि नहीं';
 
   @override
-  String get navAlerts => 'Alerts';
+  String get navAlerts => 'अलर्ट';
 
   @override
   String alertsActive(String activeCount) {
-    return '$activeCount active';
+    return '$activeCount सक्रिय';
   }
 
   @override
   String alertsNeedsAttentionHeader(int needs) {
-    return 'NEEDS ATTENTION · $needs';
+    return 'ध्यान दें · $needs';
   }
 
   @override
-  String get alertsNeedsAttention0Header => 'NEEDS ATTENTION · 0';
+  String get alertsNeedsAttention0Header => 'ध्यान दें · 0';
 
   @override
   String alertsEarlierHeader(int earlier) {
-    return 'EARLIER · $earlier';
+    return 'पहले के · $earlier';
   }
 
   @override
-  String get alertsClearAll => 'Clear all';
+  String get alertsClearAll => 'सभी हटाएँ';
 
   @override
-  String get alertsShowFewer => 'Show fewer';
+  String get alertsShowFewer => 'कम दिखाएँ';
 
   @override
   String alertsShowAll(int earlier) {
-    return 'Show all $earlier';
+    return 'सभी $earlier दिखाएँ';
   }
 
   @override
   String errorWithDetails(String error) {
-    return 'Error: $error';
+    return 'त्रुटि: $error';
   }
 
   @override
-  String get alertsClearResolvedAlerts => 'Clear resolved alerts?';
+  String get alertsClearResolvedAlerts => 'सुलझाए गए अलर्ट हटाएँ?';
 
   @override
   String alertsClearConfirmBody(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count resolved alerts will be removed from this list.',
-      one: '1 resolved alert will be removed from this list.',
+      other: '$count सुलझाए गए अलर्ट इस सूची से हटा दिए जाएँगे।',
+      one: '1 सुलझाया गया अलर्ट इस सूची से हटा दिया जाएगा।',
     );
-    return '$_temp0 Your alert history is kept.';
+    return '$_temp0 आपका अलर्ट इतिहास सुरक्षित रहता है।';
   }
 
   @override
-  String get clear => 'Clear';
+  String get clear => 'हटाएँ';
 
   @override
   String alertsClearedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Cleared $count alerts',
-      one: 'Cleared 1 alert',
+      other: '$count अलर्ट हटाए गए',
+      one: '1 अलर्ट हटाया गया',
     );
     return '$_temp0';
   }
 
   @override
-  String get alertsAll => 'All';
+  String get alertsAll => 'सभी';
 
   @override
-  String get alertsFilterActive => 'Active';
+  String get alertsFilterActive => 'सक्रिय';
 
   @override
-  String get alertsResolved => 'Resolved';
+  String get alertsResolved => 'सुलझाए गए';
 
   @override
   String get alertsNothingNeedsAttentionSystem =>
-      'Nothing needs attention. Your system is running normally.';
+      'ध्यान देने लायक कुछ नहीं है। आपका सिस्टम ठीक से चल रहा है।';
 
   @override
   String alertsLevel(String level) {
-    return 'Level: $level%';
+    return 'स्तर: $level%';
   }
 
   @override
   String alertsAcknowledged(String acknowledgedAt) {
-    return 'Acknowledged $acknowledgedAt';
+    return 'स्वीकार किया $acknowledgedAt';
   }
 
   @override
-  String get alertsAcknowledge => 'Acknowledge';
+  String get alertsAcknowledge => 'स्वीकार करें';
 
   @override
-  String get alertsResolve => 'Resolve';
+  String get alertsResolve => 'सुलझाएँ';
 
   @override
   String get alertsResolvingStopsHubBeeping =>
-      'Resolving stops the hub beeping. If the problem is still there, you’ll get a new alert in 30 minutes.';
+      'सुलझाने पर हब की बीप बंद हो जाती है। समस्या बनी रहने पर 30 मिनट बाद नया अलर्ट मिलेगा।';
 
   @override
   String alertsResolvedAt(String resolvedAt) {
-    return 'Resolved $resolvedAt';
+    return 'सुलझाया गया $resolvedAt';
   }
 
   @override
   String get alertsHubHasSwitchedIts =>
-      'The hub has switched its relay off, but the motor is still drawing current. Switch the motor off at the starter / main switch now.';
+      'हब ने रिले बंद कर दिया है, लेकिन मोटर अब भी करंट खींच रही है। अभी स्टार्टर / मेन स्विच पर मोटर बंद करें।';
 
   @override
-  String get alertsCriticalLowWater => 'Critical Low Water';
+  String get alertsCriticalLowWater => 'पानी गंभीर रूप से कम';
 
   @override
-  String get alertsMotorAutoStarted => 'Motor Auto-Started';
+  String get alertsMotorAutoStarted => 'मोटर अपने-आप चालू हुई';
 
   @override
-  String get alertsTankFull => 'Tank Full';
+  String get alertsTankFull => 'टंकी भर गई';
 
   @override
-  String get alertsDryRunDetected => 'Dry Run Detected';
+  String get alertsDryRunDetected => 'ड्राई रन पकड़ा गया';
 
   @override
-  String get alertsHubOffline => 'Hub Offline';
+  String get alertsHubOffline => 'हब ऑफ़लाइन';
 
   @override
-  String get alertsMotorOverload => 'Motor Overload';
+  String get alertsMotorOverload => 'मोटर ओवरलोड';
 
   @override
-  String get alertsSwitchOffAtStarter => 'Switch off at the starter';
+  String get alertsSwitchOffAtStarter => 'स्टार्टर पर बंद करें';
 
   @override
-  String get alertsMotorFault => 'Motor Fault';
+  String get alertsMotorFault => 'मोटर में खराबी';
 
   @override
-  String get alertsUndergroundTankEmpty => 'Underground Tank Empty';
+  String get alertsUndergroundTankEmpty => 'भूमिगत टंकी खाली';
 
   @override
-  String get alertsPhaseLostMotorStopped => 'Phase Lost - Motor Stopped';
+  String get alertsPhaseLostMotorStopped => 'फेज़ गया - मोटर रुकी';
 
   @override
-  String get alertsCurrentImbalance => 'Current Imbalance';
+  String get alertsCurrentImbalance => 'करंट असंतुलन';
 
   @override
-  String get alertsRunningCurrentRising => 'Running Current Rising';
+  String get alertsRunningCurrentRising => 'चालू करंट बढ़ रहा है';
 
   @override
-  String get alertsMotorStartingTooOften => 'Motor Starting Too Often';
+  String get alertsMotorStartingTooOften => 'मोटर बहुत बार चालू हो रही है';
 
   @override
-  String get alertsAlert => 'Alert';
+  String get alertsAlert => 'अलर्ट';
 
   @override
-  String get justNow => 'Just now';
+  String get justNow => 'अभी-अभी';
 
   @override
   String minutesAgo(int minutes) {
-    return '${minutes}m ago';
+    return '$minutes मि. पहले';
   }
 
   @override
   String hoursAgo(int hours) {
-    return '${hours}h ago';
+    return '$hours घंटे पहले';
   }
 
   @override
   String daysAgo(int days) {
-    return '${days}d ago';
+    return '$days दिन पहले';
   }
 
   @override
-  String get alertsBadgeActive => '● Active';
+  String get alertsBadgeActive => '● सक्रिय';
 
   @override
-  String get alertsBadgeAcknowledged => '✓ Acknowledged';
+  String get alertsBadgeAcknowledged => '✓ स्वीकार किया';
 
   @override
-  String get alertsBadgeResolved => '✓ Resolved';
+  String get alertsBadgeResolved => '✓ सुलझाया गया';
 
   @override
-  String get alertsNoActiveAlerts => 'No active alerts';
+  String get alertsNoActiveAlerts => 'कोई सक्रिय अलर्ट नहीं';
 
   @override
-  String get alertsNoAlertsYet => 'No alerts yet';
+  String get alertsNoAlertsYet => 'अभी तक कोई अलर्ट नहीं';
 
   @override
-  String get alertsSystemRunningNormally => 'Your system is running normally.';
+  String get alertsSystemRunningNormally => 'आपका सिस्टम ठीक से चल रहा है।';
 
   @override
-  String get navHistory => 'History';
+  String get navHistory => 'इतिहास';
 
   @override
-  String get historyMinLevel => 'Min Level';
+  String get historyMinLevel => 'न्यूनतम स्तर';
 
   @override
-  String get historyAvgLevel => 'Avg Level';
+  String get historyAvgLevel => 'औसत स्तर';
 
   @override
-  String get historyMaxLevel => 'Max Level';
+  String get historyMaxLevel => 'अधिकतम स्तर';
 
   @override
-  String get historyReadings => 'Readings';
+  String get historyReadings => 'रीडिंग';
 
   @override
-  String get historyMotorRuns => 'Motor Runs';
+  String get historyMotorRuns => 'मोटर रन';
 
   @override
-  String get historyPeriod => 'Period';
+  String get historyPeriod => 'अवधि';
 
   @override
-  String get historyWaterUsedPerDayHeader => 'WATER USED PER DAY';
+  String get historyWaterUsedPerDayHeader => 'प्रतिदिन उपयोग किया पानी';
 
   @override
-  String get historyLast7Days => 'Last 7 days';
+  String get historyLast7Days => 'पिछले 7 दिन';
 
   @override
-  String get historyLoading => 'Loading…';
+  String get historyLoading => 'लोड हो रहा है…';
 
   @override
-  String get noReadingsYet => 'No readings yet';
+  String get noReadingsYet => 'अभी तक कोई रीडिंग नहीं';
 
   @override
   String historyAveragePerDay(String unit) {
-    return ' $unit average per day';
+    return ' $unit औसत प्रतिदिन';
   }
 
   @override
-  String get historyToday => 'Today';
+  String get historyToday => 'आज';
 
   @override
   String get historyLogicBasedConsumptionEstimate =>
-      'Logic-based consumption estimate from the tank level sensors. Accurate to about one level step; today is partial until midnight.';
+      'टंकी के स्तर सेंसर से निकाला गया तर्क-आधारित खपत का अनुमान। लगभग एक स्तर-चरण तक सटीक; आज का आँकड़ा आधी रात तक अधूरा रहता है।';
 
   @override
-  String get historyWaterLevelTrendHeader => 'WATER LEVEL TREND';
+  String get historyWaterLevelTrendHeader => 'पानी के स्तर का रुझान';
 
   @override
-  String get historyMotorActivityByHourHeader => 'MOTOR ACTIVITY BY HOUR';
+  String get historyMotorActivityByHourHeader => 'घंटे के अनुसार मोटर गतिविधि';
 
   @override
-  String get historyReadingsWithMotorRunning =>
-      '% of readings with motor running';
+  String get historyReadingsWithMotorRunning => 'मोटर चालू वाली रीडिंग का %';
 
   @override
-  String get historyRecentReadingsHeader => 'RECENT READINGS';
+  String get historyRecentReadingsHeader => 'हाल की रीडिंग';
 
   @override
   String historyRecordsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count records',
-      one: '1 record',
+      other: '$count रिकॉर्ड',
+      one: '1 रिकॉर्ड',
     );
     return '$_temp0';
   }
 
   @override
-  String get historyTime => 'Time';
+  String get historyTime => 'समय';
 
   @override
-  String get historyLevel => 'Level';
+  String get historyLevel => 'स्तर';
 
   @override
-  String get historyMotor => 'Motor';
+  String get historyMotor => 'मोटर';
 
   @override
   String get historyCt => 'CT (A)';
@@ -555,601 +556,603 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '+$count more readings',
-      one: '+1 more reading',
+      other: '+$count और रीडिंग',
+      one: '+1 और रीडिंग',
     );
     return '$_temp0';
   }
 
   @override
-  String get historyRun => 'Run';
+  String get historyRun => 'चालू';
 
   @override
-  String get historyStart => 'Start';
+  String get historyStart => 'शुरू';
 
   @override
-  String get historyStop => 'Stop';
+  String get historyStop => 'बंद';
 
   @override
-  String get historyCool => 'Cool';
+  String get historyCool => 'कूल';
 
   @override
-  String get historyFault => 'Fault';
+  String get historyFault => 'खराबी';
 
   @override
-  String get historyIdle => 'Idle';
+  String get historyIdle => 'निष्क्रिय';
 
   @override
-  String get historyNoHistoryYet => 'No history yet';
+  String get historyNoHistoryYet => 'अभी तक कोई इतिहास नहीं';
 
   @override
   String historyReadingsLastWillAppear(String label) {
-    return 'Readings for the last $label will appear here once your hub starts logging.';
+    return 'आपका हब लॉग करना शुरू करते ही पिछले $label की रीडिंग यहाँ दिखेंगी।';
   }
 
   @override
-  String get historyMotorRunsHeader => 'MOTOR RUNS';
+  String get historyMotorRunsHeader => 'मोटर रन';
 
   @override
   String historyFailedToLoad(String error) {
-    return 'Failed to load: $error';
+    return 'लोड नहीं हो सका: $error';
   }
 
   @override
-  String get historyNoMotorRunRecords => 'No motor run records yet';
+  String get historyNoMotorRunRecords => 'अभी तक मोटर रन का कोई रिकॉर्ड नहीं';
 
   @override
-  String get modeAuto => 'Auto';
+  String get modeAuto => 'ऑटो';
 
   @override
-  String get historyButton => 'Button';
+  String get historyButton => 'बटन';
 
   @override
-  String get modeManual => 'Manual';
+  String get modeManual => 'मैनुअल';
 
   @override
   String historyRunAmps(String avg, String peak) {
-    return 'avg $avg A$peak';
+    return 'औसत $avg A$peak';
   }
 
   @override
   String historyRunPeak(String peak) {
-    return ' · peak $peak A';
+    return ' · अधिकतम $peak A';
   }
 
   @override
   String historyTodayAt(String time) {
-    return 'Today $time';
+    return 'आज $time';
   }
 
   @override
   String historyYesterdayAt(String time) {
-    return 'Yesterday $time';
+    return 'कल $time';
   }
 
   @override
-  String get addHubButton => 'Add Hub';
+  String get addHubButton => 'हब जोड़ें';
 
   @override
-  String get hubListOwner => 'Owner';
+  String get hubListOwner => 'मालिक';
 
   @override
-  String get hubListNoDevicesYet => 'No devices yet';
+  String get hubListNoDevicesYet => 'अभी तक कोई डिवाइस नहीं';
 
   @override
   String get hubListIfHubAlreadyPowered =>
-      'If your hub is already powered on and connected to Wi-Fi, tap Search to find and claim it.';
+      'अगर आपका हब पहले से चालू है और Wi-Fi से जुड़ा है, तो उसे खोजने और जोड़ने के लिए खोजें पर टैप करें।';
 
   @override
-  String get hubListSearchHub => 'Search for Hub';
+  String get hubListSearchHub => 'हब खोजें';
 
   @override
-  String get hubListMyDevices => 'My Devices';
+  String get hubListMyDevices => 'मेरे डिवाइस';
 
   @override
-  String get hubListTanksHubsAtGlance => 'Your tanks and hubs at a glance';
+  String get hubListTanksHubsAtGlance => 'आपकी टंकियाँ और हब एक नज़र में';
 
   @override
   String hubListDevicesAssigned(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count devices assigned',
-      one: '1 device assigned',
+      other: '$count डिवाइस सौंपे गए',
+      one: '1 डिवाइस सौंपा गया',
     );
     return '$_temp0';
   }
 
   @override
   String get hubListTapDeviceMonitorControl =>
-      'Tap a device to monitor and control it';
+      'देखने और नियंत्रित करने के लिए डिवाइस पर टैप करें';
 
   @override
-  String get hubListOpenDashboard => 'Open dashboard';
+  String get hubListOpenDashboard => 'डैशबोर्ड खोलें';
 
   @override
-  String get hubListIdle => 'Idle';
+  String get hubListIdle => 'निष्क्रिय';
 
   @override
-  String get hubListStarting => 'Starting';
+  String get hubListStarting => 'शुरू हो रहा है';
 
   @override
-  String get hubListRunning => 'Running';
+  String get hubListRunning => 'चालू';
 
   @override
-  String get hubListStopping => 'Stopping';
+  String get hubListStopping => 'बंद हो रहा है';
 
   @override
-  String get hubListCooldown => 'Cooldown';
+  String get hubListCooldown => 'कूलडाउन';
 
   @override
-  String get hubListFault => 'Fault ⚠';
+  String get hubListFault => 'खराबी ⚠';
 
   @override
-  String get unknown => 'Unknown';
+  String get unknown => 'अज्ञात';
 
   @override
-  String get online => 'Online';
+  String get online => 'ऑनलाइन';
 
   @override
-  String get offline => 'Offline';
+  String get offline => 'ऑफ़लाइन';
 
   @override
-  String get hubListWaitingFirstReading => 'Waiting for first reading';
+  String get hubListWaitingFirstReading => 'पहली रीडिंग की प्रतीक्षा';
 
   @override
-  String get addHubCodeLengthError => 'The device code has 6 characters.';
+  String get addHubCodeLengthError => 'डिवाइस कोड 6 अक्षर का होता है।';
 
   @override
   String addHubNoHubFoundWith(String code) {
-    return 'No hub found with code $code. Check the code and make sure the hub is connected to Wi-Fi.';
+    return 'कोड $code वाला हब नहीं मिला। कोड जाँचें और पक्का करें कि हब Wi-Fi से जुड़ा है।';
   }
 
   @override
   String get addHubHubHasNotFinished =>
-      'This hub has not finished registering. Wait a minute and try again.';
+      'इस हब का पंजीकरण अभी पूरा नहीं हुआ है। एक मिनट रुकें और फिर कोशिश करें।';
 
   @override
   String get addHubHubAlreadyAddedAccount =>
-      'This hub is already added to an account.';
+      'यह हब पहले से किसी खाते से जुड़ा है।';
 
   @override
   String get addHubEnterDeviceCodeShown =>
-      'Enter the device code shown during hub setup';
+      'हब सेटअप के दौरान दिखा डिवाइस कोड दर्ज करें';
 
   @override
-  String get addHubDeviceCode => 'Device code';
+  String get addHubDeviceCode => 'डिवाइस कोड';
 
   @override
-  String get addHubFind => 'Find';
+  String get addHubFind => 'खोजें';
 
   @override
   String get addHubCodeHelp =>
-      '6 characters, no 0, 1, I, L or O. Shown on the hub\'s setup page.';
+      '6 अक्षर, इसमें 0, 1, I, L या O नहीं होते। हब के सेटअप पेज पर दिखता है।';
 
   @override
-  String get addHubLookingUpDeviceCode => 'Looking up the device code…';
+  String get addHubLookingUpDeviceCode => 'डिवाइस कोड खोज रहे हैं…';
 
   @override
-  String get tryAgain => 'Try again';
+  String get tryAgain => 'फिर कोशिश करें';
 
   @override
   String get addHubEnterDeviceCodeAbove =>
-      'Enter the device code above and tap Find.';
+      'ऊपर डिवाइस कोड दर्ज करें और खोजें पर टैप करें।';
 
   @override
-  String get addHubNoHubFound => 'No hub found';
+  String get addHubNoHubFound => 'हब नहीं मिला';
 
   @override
   String get addHubCheckDeviceCodeMake =>
-      'Check the device code, and make sure the hub is powered on and connected to Wi-Fi.';
+      'डिवाइस कोड जाँचें, और पक्का करें कि हब चालू है और Wi-Fi से जुड़ा है।';
 
   @override
-  String get addHubRegisteredRecently => 'Registered recently';
+  String get addHubRegisteredRecently => 'हाल ही में पंजीकृत';
 
   @override
-  String get addHubRegisteredJustNow => 'Registered just now';
+  String get addHubRegisteredJustNow => 'अभी-अभी पंजीकृत';
 
   @override
   String addHubRegisteredMinutesAgo(int inMinutes) {
-    return 'Registered ${inMinutes}m ago';
+    return '$inMinutes मि. पहले पंजीकृत';
   }
 
   @override
   String addHubRegisteredHoursAgo(int inHours) {
-    return 'Registered ${inHours}h ago';
+    return '$inHours घंटे पहले पंजीकृत';
   }
 
   @override
   String addHubRegisteredDaysAgo(int inDays) {
-    return 'Registered ${inDays}d ago';
+    return '$inDays दिन पहले पंजीकृत';
   }
 
   @override
-  String get addHubAquaDropsHub => 'Aqua Drops Hub';
+  String get addHubAquaDropsHub => 'Aqua Drops हब';
 
   @override
-  String get addHubReady => 'Ready';
+  String get addHubReady => 'तैयार';
 
   @override
-  String get defaultHubName => 'My Tank';
+  String get defaultHubName => 'मेरी टंकी';
 
   @override
-  String get addHubNotSigned => 'Not signed in.';
+  String get addHubNotSigned => 'साइन इन नहीं है।';
 
   @override
-  String get addHubDeviceNoLongerExists => 'Device no longer exists.';
+  String get addHubDeviceNoLongerExists => 'डिवाइस अब मौजूद नहीं है।';
 
   @override
   String get addHubHubWasJustClaimed =>
-      'This hub was just claimed by another user. Please search again.';
+      'यह हब अभी-अभी किसी दूसरे उपयोगकर्ता ने जोड़ लिया। कृपया फिर खोजें।';
 
   @override
-  String get addHubClaimHub => 'Claim this hub';
+  String get addHubClaimHub => 'यह हब जोड़ें';
 
   @override
-  String get addHubDeviceName => 'Device Name';
+  String get addHubDeviceName => 'डिवाइस का नाम';
 
   @override
-  String get addHubEGRooftopTank => 'e.g. Rooftop Tank';
+  String get addHubEGRooftopTank => 'जैसे: छत की टंकी';
 
   @override
-  String get addHubDeviceNameRequired => 'Device name is required';
+  String get addHubDeviceNameRequired => 'डिवाइस का नाम आवश्यक है';
 
   @override
-  String get addHubLocationOptional => 'Location (optional)';
+  String get addHubLocationOptional => 'स्थान (वैकल्पिक)';
 
   @override
-  String get addHubEGBuilding3rd => 'e.g. Building A, 3rd Floor';
+  String get addHubEGBuilding3rd => 'जैसे: बिल्डिंग A, तीसरी मंज़िल';
 
   @override
-  String get addHubClaimButton => 'Claim Hub';
+  String get addHubClaimButton => 'हब जोड़ें';
 
   @override
   String get addHubPhoneConnectThatHotspot =>
-      'On your phone, connect to that hotspot (password Aquadrops@123). The setup page opens by itself (or open http://192.168.4.1 in your browser).';
+      'अपने फ़ोन पर उस हॉटस्पॉट से जुड़ें (पासवर्ड Aquadrops@123)। सेटअप पेज अपने-आप खुल जाता है (या ब्राउज़र में http://192.168.4.1 खोलें)।';
 
   @override
   String get addHubPickHomeWiFi =>
-      'Pick your home Wi-Fi, enter its password and tap Save.';
+      'अपना घर का Wi-Fi चुनें, उसका पासवर्ड दर्ज करें और सेव करें पर टैप करें।';
 
   @override
   String get addHubNote6CharacterDevice =>
-      'Note the 6-character device code shown on the setup page.';
+      'सेटअप पेज पर दिखने वाला 6 अक्षर का डिवाइस कोड नोट कर लें।';
 
   @override
   String get addHubReconnectPhoneHomeWi =>
-      'Reconnect your phone to your home Wi-Fi or mobile data, wait about a minute, then enter the device code here and tap Find.';
+      'फ़ोन को फिर से घर के Wi-Fi या मोबाइल डेटा से जोड़ें, लगभग एक मिनट रुकें, फिर यहाँ डिवाइस कोड दर्ज करें और खोजें पर टैप करें।';
 
   @override
   String get addHubIfHotspotComesBack =>
-      'If the hotspot comes back, the password was wrong — connect to it again and re-enter it. Hold the hub\'s BOOT button for 10 seconds to start Wi-Fi setup over.';
+      'अगर हॉटस्पॉट वापस आ जाए, तो पासवर्ड गलत था — उससे फिर जुड़ें और पासवर्ड दोबारा दर्ज करें। Wi-Fi सेटअप फिर से शुरू करने के लिए हब का BOOT बटन 10 सेकंड दबाए रखें।';
 
   @override
-  String get addHubSetUpNewHub => 'Set up a new hub';
+  String get addHubSetUpNewHub => 'नया हब सेटअप करें';
 
   @override
-  String get addHubNewHubConnectWi => 'New hub? Connect it to Wi-Fi first';
+  String get addHubNewHubConnectWi => 'नया हब? पहले उसे Wi-Fi से जोड़ें';
 
   @override
-  String get homeOpenWell => 'Open Well';
+  String get homeOpenWell => 'खुला कुआँ';
 
   @override
-  String get homeUgTank => 'UG Tank';
+  String get homeUgTank => 'भूमिगत टंकी';
 
   @override
-  String get homeBorewell => 'Borewell';
+  String get homeBorewell => 'बोरवेल';
 
   @override
-  String get homeRiver => 'River';
+  String get homeRiver => 'नदी';
 
   @override
-  String get homeMunicipal => 'Municipal';
+  String get homeMunicipal => 'नगरपालिका';
 
   @override
-  String get homeOverheadTank => 'Overhead Tank';
+  String get homeOverheadTank => 'ऊपरी टंकी';
 
   @override
-  String get homeRainwater => 'Rainwater';
+  String get homeRainwater => 'बारिश का पानी';
 
   @override
-  String get homeCustom => 'Custom';
+  String get homeCustom => 'अन्य';
 
   @override
-  String get homeNoDeviceAssigned => 'No device assigned';
+  String get homeNoDeviceAssigned => 'कोई डिवाइस सौंपा नहीं गया';
 
   @override
-  String get homeContactAdministrator => 'Contact your administrator.';
+  String get homeContactAdministrator => 'अपने एडमिन से संपर्क करें।';
 
   @override
-  String get homeWaitingFirstReading => 'Waiting for first reading…';
+  String get homeWaitingFirstReading => 'पहली रीडिंग की प्रतीक्षा…';
 
   @override
-  String get homeHubWillConnectOnce => 'Hub will connect once powered on.';
+  String get homeHubWillConnectOnce => 'हब चालू होने पर जुड़ जाएगा।';
 
   @override
-  String get homeHub => 'Hub';
+  String get homeHub => 'हब';
 
   @override
   String homeNodeSignal(String nodeSignal) {
-    return 'Node signal: $nodeSignal';
+    return 'नोड सिग्नल: $nodeSignal';
   }
 
   @override
-  String get navHome => 'Home';
+  String get navHome => 'होम';
 
   @override
-  String get navSettings => 'Settings';
+  String get navSettings => 'सेटिंग्स';
 
   @override
-  String get homeWaterSystemHeader => 'WATER SYSTEM';
+  String get homeWaterSystemHeader => 'जल प्रणाली';
 
   @override
-  String get homeLastKnownLevelHub => 'Last known level · hub offline';
+  String get homeLastKnownLevelHub => 'आखिरी ज्ञात स्तर · हब ऑफ़लाइन';
 
   @override
-  String get homeSubmersiblePumpHeader => 'SUBMERSIBLE PUMP';
+  String get homeSubmersiblePumpHeader => 'सबमर्सिबल पंप';
 
   @override
-  String get homeMotorPumpHeader => 'MOTOR / PUMP';
+  String get homeMotorPumpHeader => 'मोटर / पंप';
 
   @override
-  String get homeRunning => 'Running';
+  String get homeRunning => 'चालू';
 
   @override
-  String get homeWaterSource => 'Water Source';
+  String get homeWaterSource => 'पानी का स्रोत';
 
   @override
-  String get homeLevelMonitoringOff => 'Level monitoring off';
+  String get homeLevelMonitoringOff => 'स्तर निगरानी बंद';
 
   @override
-  String get homeMyHub => 'My Hub';
+  String get homeMyHub => 'मेरा हब';
 
   @override
-  String get homeIdle => 'Idle';
+  String get homeIdle => 'निष्क्रिय';
 
   @override
-  String get homeStarting => 'Starting…';
+  String get homeStarting => 'शुरू हो रहा है…';
 
   @override
-  String get homeStopping => 'Stopping…';
+  String get homeStopping => 'बंद हो रहा है…';
 
   @override
-  String get homeCooldown => 'Cooldown';
+  String get homeCooldown => 'कूलडाउन';
 
   @override
-  String get homeFault => 'Fault';
+  String get homeFault => 'खराबी';
 
   @override
-  String get homeStandby => 'Standby';
+  String get homeStandby => 'स्टैंडबाय';
 
   @override
-  String get homeNoNode => 'No node';
+  String get homeNoNode => 'नोड नहीं';
 
   @override
-  String get homeFloatFault => 'Float fault';
+  String get homeFloatFault => 'फ्लोट खराबी';
 
   @override
-  String get homeOverheadTankHeader => 'OVERHEAD TANK';
+  String get homeOverheadTankHeader => 'ऊपरी टंकी';
 
   @override
-  String get homeUgTankHeader => 'UG TANK';
+  String get homeUgTankHeader => 'भूमिगत टंकी';
 
   @override
   String homeFloatsState(String state) {
     String _temp0 = intl.Intl.selectLogic(state, {
-      'ok': 'Floats OK',
-      'wrong': 'Floats wrong',
-      'other': 'Floats: no data',
+      'ok': 'फ्लोट ठीक',
+      'wrong': 'फ्लोट गलत',
+      'other': 'फ्लोट: डेटा नहीं',
     });
     return '$_temp0';
   }
 
   @override
-  String get ok => 'OK';
+  String get ok => 'ठीक है';
 
   @override
-  String get homeMotorStart => 'Motor Start';
+  String get homeMotorStart => 'मोटर चालू करें';
 
   @override
-  String get homeMotorStop => 'Motor Stop';
+  String get homeMotorStop => 'मोटर बंद करें';
 
   @override
-  String get homeReturnAuto => 'Return to Auto';
+  String get homeReturnAuto => 'ऑटो पर वापस जाएँ';
 
   @override
-  String get homeClearFault => 'Clear Fault';
+  String get homeClearFault => 'खराबी हटाएँ';
 
   @override
-  String get homeCoolingDown => 'cooling down';
+  String get homeCoolingDown => 'ठंडी हो रही है';
 
   @override
-  String get homeMotorFault => 'motor fault';
+  String get homeMotorFault => 'मोटर में खराबी';
 
   @override
-  String get homeMotorStopping => 'motor is stopping';
+  String get homeMotorStopping => 'मोटर बंद हो रही है';
 
   @override
   String homeCmdSending(String command) {
-    return '$command — Sending…';
+    return '$command — भेज रहे हैं…';
   }
 
   @override
-  String get homeCommandFailedSend => 'Command failed to send';
+  String get homeCommandFailedSend => 'कमांड भेजी नहीं जा सकी';
 
   @override
   String homeCmdPending(String command) {
-    return '$command — Pending…';
+    return '$command — लंबित…';
   }
 
   @override
   String homeCmdDone(String command) {
-    return '$command — Done';
+    return '$command — पूर्ण';
   }
 
   @override
   String homeCmdFailed(String command, String reason) {
-    return '$command — Failed$reason';
+    return '$command — विफल$reason';
   }
 
   @override
   String homeCmdExpired(String command) {
-    return '$command — Expired (hub offline?)';
+    return '$command — समय समाप्त (हब ऑफ़लाइन?)';
   }
 
   @override
-  String get homeMotorWaterTodayHeader => 'WATER TODAY';
+  String get homeMotorWaterTodayHeader => 'आज का पानी';
 
   @override
-  String get homeMotorLast24H => 'Last 24 h';
+  String get homeMotorLast24H => 'पिछले 24 घंटे';
 
   @override
-  String get homeMotorFilled => 'Filled';
+  String get homeMotorFilled => 'भरा';
 
   @override
-  String get homeMotorUsed => 'Used';
+  String get homeMotorUsed => 'उपयोग किया';
 
   @override
-  String get homeMotorLevelRange => 'Level range';
+  String get homeMotorLevelRange => 'स्तर सीमा';
 
   @override
   String homeMotorWaterEstimate(String cap) {
-    return 'Logic-based consumption estimate from the tank level sensors · tank size $cap L';
+    return 'टंकी के स्तर सेंसर से निकाला गया तर्क-आधारित खपत का अनुमान · टंकी का आकार $cap L';
   }
 
   @override
   String get homeMotorWaterEstimateNoSize =>
-      'Logic-based consumption estimate from the tank level sensors · set the tank size in Settings for litres';
+      'टंकी के स्तर सेंसर से निकाला गया तर्क-आधारित खपत का अनुमान · लीटर में देखने के लिए सेटिंग्स में टंकी का आकार भरें';
 
   @override
-  String get homeMotorMotorResting => 'Motor is resting';
+  String get homeMotorMotorResting => 'मोटर आराम कर रही है';
 
   @override
   String get homeMotorAfterEveryRunMotor =>
-      'After every run the motor takes a short rest. This protects it from overheating and from starting again and again.';
+      'हर बार चलने के बाद मोटर थोड़ी देर आराम करती है। इससे वह ज़्यादा गर्म नहीं होती और बार-बार चालू नहीं होती।';
 
   @override
-  String get homeMotorMotorStarting => 'Motor is starting';
+  String get homeMotorMotorStarting => 'मोटर चालू हो रही है';
 
   @override
   String get homeMotorWaitingMotorDrawCurrent =>
-      'Waiting for the motor to draw current. This takes a few seconds.';
+      'मोटर के करंट खींचने की प्रतीक्षा। इसमें कुछ सेकंड लगते हैं।';
 
   @override
-  String get homeMotorMotorStopping => 'Motor is stopping';
+  String get homeMotorMotorStopping => 'मोटर बंद हो रही है';
 
   @override
   String get homeMotorWillRestShortTime =>
-      'It will rest for a short time before it can start again.';
+      'दोबारा चालू होने से पहले वह थोड़ी देर आराम करेगी।';
 
   @override
-  String get homeMotorMotorFault => 'Motor fault';
+  String get homeMotorMotorFault => 'मोटर में खराबी';
 
   @override
   String get homeMotorHubStoppedMotorKeep =>
-      'The hub stopped the motor to keep it safe. Check the motor and wiring, then clear the fault.';
+      'मोटर को सुरक्षित रखने के लिए हब ने उसे रोक दिया। मोटर और वायरिंग जाँचें, फिर खराबी हटाएँ।';
 
   @override
-  String get homeMotorClearFault => 'Clear Fault';
+  String get homeMotorClearFault => 'खराबी हटाएँ';
 
   @override
-  String get homeMotorReadyStartAgainShortly => 'Ready to start again shortly';
+  String get homeMotorReadyStartAgainShortly =>
+      'थोड़ी देर में फिर चालू होने के लिए तैयार';
 
   @override
   String homeMotorReadyIn(String time) {
-    return 'Ready to start in $time';
+    return '$time में चालू होने के लिए तैयार';
   }
 
   @override
-  String get homeMotorScanningTankNodes => 'Scanning for tank nodes…';
+  String get homeMotorScanningTankNodes => 'टंकी नोड खोज रहे हैं…';
 
   @override
   String homeMotorScanFailed(String reason) {
-    return 'Scan failed$reason';
+    return 'खोज विफल$reason';
   }
 
   @override
-  String get homeMotorNodePaired => 'Node paired';
+  String get homeMotorNodePaired => 'नोड जुड़ गया';
 
   @override
   String homeMotorPairingFailed(String reason) {
-    return 'Pairing failed$reason';
+    return 'पेयरिंग विफल$reason';
   }
 
   @override
-  String get hubDidNotAnswer => 'The hub did not answer. Is it online?';
+  String get hubDidNotAnswer => 'हब ने जवाब नहीं दिया। क्या वह ऑनलाइन है?';
 
   @override
   String couldNotSend(String error) {
-    return 'Could not send: $error';
+    return 'भेजा नहीं जा सका: $error';
   }
 
   @override
-  String get nodeTankNodeHeader => 'TANK NODE';
+  String get nodeTankNodeHeader => 'टंकी नोड';
 
   @override
-  String get nodeTankNodePaired => 'Tank node paired';
+  String get nodeTankNodePaired => 'टंकी नोड जुड़ा है';
 
   @override
-  String get nodeNoTankNodePaired => 'No tank node paired yet';
+  String get nodeNoTankNodePaired => 'अभी तक कोई टंकी नोड नहीं जुड़ा';
 
   @override
-  String get nodeNodeStatusUnknown => 'Node status unknown';
+  String get nodeNodeStatusUnknown => 'नोड की स्थिति अज्ञात';
 
   @override
-  String get nodeScanNewNode => 'Scan for a new node';
+  String get nodeScanNewNode => 'नया नोड खोजें';
 
   @override
-  String get nodeScanNodes => 'Scan for nodes';
+  String get nodeScanNodes => 'नोड खोजें';
 
   @override
-  String get nodeHubMustOnlineScan => 'The hub must be online to scan.';
+  String get nodeHubMustOnlineScan =>
+      'खोजने के लिए हब का ऑनलाइन होना ज़रूरी है।';
 
   @override
   String get nodeScanningAbout30S =>
-      'Scanning (about 30 s). Power on the tank node now.';
+      'खोज जारी है (लगभग 30 सेकंड)। अब टंकी नोड चालू करें।';
 
   @override
-  String get nodeNodesFound => 'Nodes found';
+  String get nodeNodesFound => 'मिले हुए नोड';
 
   @override
-  String get nodeReplaceTankNode => 'Replace tank node?';
+  String get nodeReplaceTankNode => 'टंकी नोड बदलें?';
 
   @override
   String nodeReplaceConfirmBody(String oldId, String newId) {
-    return 'Replace node $oldId with $newId? The old node will stop reporting.';
+    return 'नोड $oldId की जगह $newId लगाएँ? पुराना नोड रीडिंग भेजना बंद कर देगा।';
   }
 
   @override
-  String get nodeCurrentlyPaired => 'currently paired';
+  String get nodeCurrentlyPaired => 'अभी जुड़ा हुआ';
 
   @override
-  String get nodeReplace => 'Replace';
+  String get nodeReplace => 'बदलें';
 
   @override
   String nodeIdLabel(String nodeId) {
-    return 'Node $nodeId';
+    return 'नोड $nodeId';
   }
 
   @override
-  String get nodeSignalUnknown => 'Signal unknown';
+  String get nodeSignalUnknown => 'सिग्नल अज्ञात';
 
   @override
   String nodeSignalDbm(String rssi) {
-    return 'Signal $rssi dBm';
+    return 'सिग्नल $rssi dBm';
   }
 
   @override
-  String get nodePair => 'Pair';
+  String get nodePair => 'जोड़ें';
 
   @override
-  String get nodeGood => 'Good';
+  String get nodeGood => 'अच्छा';
 
   @override
-  String get nodeWeak => 'Weak';
+  String get nodeWeak => 'कमज़ोर';
 
   @override
-  String get nodeNoSignal => 'No signal';
+  String get nodeNoSignal => 'सिग्नल नहीं';
 
   @override
   String nodeSnr(String snr) {
@@ -1157,291 +1160,292 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get nodeTankNodeSignalHeader => 'TANK NODE SIGNAL';
+  String get nodeTankNodeSignalHeader => 'टंकी नोड सिग्नल';
 
   @override
-  String get homeMotorMotorIdle => 'Motor idle';
+  String get homeMotorMotorIdle => 'मोटर बंद';
 
   @override
-  String get homeMotorStarting => 'Starting…';
+  String get homeMotorStarting => 'शुरू हो रहा है…';
 
   @override
-  String get homeMotorMotorRunning => 'Motor running';
+  String get homeMotorMotorRunning => 'मोटर चालू';
 
   @override
-  String get homeMotorStoppingShort => 'Stopping…';
+  String get homeMotorStoppingShort => 'बंद हो रहा है…';
 
   @override
-  String get homeMotorRestingState => 'Motor resting';
+  String get homeMotorRestingState => 'मोटर आराम में';
 
   @override
   String get homeMotorMotorControlOffSettings =>
-      'Motor control is off in Settings';
+      'सेटिंग्स में मोटर नियंत्रण बंद है';
 
   @override
-  String get hubIsOffline => 'Hub is offline';
+  String get hubIsOffline => 'हब ऑफ़लाइन है';
 
   @override
-  String get homeMotorAutoModeLevelBased => 'Auto mode — level-based control';
+  String get homeMotorAutoModeLevelBased => 'ऑटो मोड — स्तर के अनुसार नियंत्रण';
 
   @override
-  String get homeMotorStoppingPleaseWait => 'Stopping — please wait';
+  String get homeMotorStoppingPleaseWait =>
+      'बंद हो रही है — कृपया प्रतीक्षा करें';
 
   @override
-  String get homeMotorRestingReadyStartSoon => 'Resting — ready to start soon';
+  String get homeMotorRestingReadyStartSoon =>
+      'आराम में — जल्द चालू होने के लिए तैयार';
 
   @override
-  String get homeMotorFaultSeeMessageBelow => 'Fault — see the message below';
+  String get homeMotorFaultSeeMessageBelow => 'खराबी — नीचे का संदेश देखें';
 
   @override
-  String get homeMotorWaitingCurrentSensor => 'Waiting for the current sensor';
+  String get homeMotorWaitingCurrentSensor => 'करंट सेंसर की प्रतीक्षा';
 
   @override
   String get homeMotorHighCurrentMotorOverloaded =>
-      'High current — motor is overloaded';
+      'ज़्यादा करंट — मोटर पर ओवरलोड';
 
   @override
-  String get homeMotorMotorRunningNormally => 'Motor is running normally';
+  String get homeMotorMotorRunningNormally => 'मोटर सामान्य रूप से चल रही है';
 
   @override
   String homeMotorRunningFor(String duration) {
-    return 'Running normally · $duration';
+    return 'सामान्य रूप से चालू · $duration';
   }
 
   @override
-  String get homeMotorMotorOffNoCurrent => 'Motor is off — no current';
+  String get homeMotorMotorOffNoCurrent => 'मोटर बंद — करंट नहीं';
 
   @override
-  String get homeMotorLowCurrent => 'Low current';
+  String get homeMotorLowCurrent => 'कम करंट';
 
   @override
-  String get homeMotorCurrent3PhaseHeader => 'CURRENT · 3 PHASE';
+  String get homeMotorCurrent3PhaseHeader => 'करंट · 3 फेज़';
 
   @override
-  String get homeMotorMotorCurrentHeader => 'MOTOR CURRENT';
+  String get homeMotorMotorCurrentHeader => 'मोटर करंट';
 
   @override
   String homeMotorSafeLimitBelow(String ctOverloadThresholdAmps) {
-    return '  ·  Safe limit below $ctOverloadThresholdAmps A';
+    return '  ·  सुरक्षित सीमा $ctOverloadThresholdAmps A से कम';
   }
 
   @override
-  String get homeMotorOffButton => 'OFF';
+  String get homeMotorOffButton => 'बंद';
 
   @override
-  String get homeMotorOnButton => 'ON';
+  String get homeMotorOnButton => 'चालू';
 
   @override
-  String get homeMotorStopMotor => 'Stop the motor?';
+  String get homeMotorStopMotor => 'मोटर बंद करें?';
 
   @override
-  String get homeMotorStartMotor => 'Start the motor?';
+  String get homeMotorStartMotor => 'मोटर चालू करें?';
 
   @override
-  String get homeMotorMotorWillSwitchedOff =>
-      'The motor will be switched off now.';
+  String get homeMotorMotorWillSwitchedOff => 'मोटर अभी बंद कर दी जाएगी।';
 
   @override
   String get homeMotorMakeSureSourceHas =>
-      'Make sure the source has water. The motor will be switched on now.';
+      'पक्का करें कि स्रोत में पानी है। मोटर अभी चालू कर दी जाएगी।';
 
   @override
-  String get homeMotorMotorLast24HHeader => 'MOTOR · LAST 24 H';
+  String get homeMotorMotorLast24HHeader => 'मोटर · पिछले 24 घंटे';
 
   @override
-  String get homeMotorLoading => 'Loading…';
+  String get homeMotorLoading => 'लोड हो रहा है…';
 
   @override
   String homeMotorRunsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count runs',
-      one: '1 run',
+      other: '$count बार चली',
+      one: '1 बार चली',
     );
     return '$_temp0';
   }
 
   @override
-  String get homeMotorPeakCurrentHeader => 'PEAK CURRENT';
+  String get homeMotorPeakCurrentHeader => 'अधिकतम करंट';
 
   @override
   String homeMotorLimit(String ctOverloadThresholdAmps) {
-    return 'Limit $ctOverloadThresholdAmps A';
+    return 'सीमा $ctOverloadThresholdAmps A';
   }
 
   @override
-  String get homeMotorAuto => '⚡ Auto';
+  String get homeMotorAuto => '⚡ ऑटो';
 
   @override
-  String get homeMotorManual => '✋ Manual';
+  String get homeMotorManual => '✋ मैनुअल';
 
   @override
-  String get homeMotorDataMayOutdated => 'Data may be outdated';
+  String get homeMotorDataMayOutdated => 'डेटा पुराना हो सकता है';
 
   @override
   String get homeMotorDeviceOfflineShowingLast =>
-      'Device offline — showing last reading';
+      'डिवाइस ऑफ़लाइन — आखिरी रीडिंग दिखा रहे हैं';
 
   @override
   String get settingsAppearanceThemeLightDark =>
-      'appearance theme light dark mode system display colour color night';
+      'दिखावट थीम लाइट डार्क मोड सिस्टम डिस्प्ले रंग रात appearance theme light dark mode system display colour color night';
 
   @override
   String get settingsWaterSourceTypeBorewell =>
-      'water source type borewell well municipal supply tanker custom name';
+      'पानी का स्रोत प्रकार बोरवेल कुआँ नगरपालिका आपूर्ति टैंकर अन्य नाम water source type borewell well municipal supply tanker custom name';
 
   @override
   String get settingsOverheadTankOhtTop =>
-      'overhead tank oht top tank size volume capacity litres liters float floats level levels percent threshold motor start stop minimum maximum';
+      'ऊपरी टंकी क्षमता लीटर फ्लोट स्तर प्रतिशत मोटर चालू बंद न्यूनतम अधिकतम overhead tank oht top tank size volume capacity litres liters float floats level levels percent threshold motor start stop minimum maximum';
 
   @override
   String get settingsUndergroundTankUgSump =>
-      'underground tank ug sump size volume capacity litres liters float floats top middle bottom level monitoring';
+      'भूमिगत टंकी सम्प क्षमता लीटर फ्लोट ऊपर बीच नीचे स्तर निगरानी underground tank ug sump size volume capacity litres liters float floats top middle bottom level monitoring';
 
   @override
   String get settingsOperatingModeAutoAutomatic =>
-      'operating mode auto automatic manual status only local control';
+      'कार्य मोड ऑटो अपने-आप मैनुअल केवल स्थिति स्थानीय नियंत्रण operating mode auto automatic manual status only local control';
 
   @override
   String get settingsMotorSettingsProtectionControl =>
-      'motor settings protection control enabled lock cooldown rest max run time level not rising no rise inlet no water check wait grace start motor type phase single three pump';
+      'मोटर सेटिंग्स सुरक्षा नियंत्रण लॉक कूलडाउन आराम अधिकतम चलने का समय स्तर नहीं बढ़ रहा इनलेट पानी नहीं फेज़ motor settings protection control enabled lock cooldown rest max run time level not rising no rise inlet no water check wait grace start motor type phase single three pump';
 
   @override
   String get settingsTankNodeScanPair =>
-      'tank node scan pair paired sensor link check signal radio noise strength rssi snr quality replace offline';
+      'टंकी नोड खोजें जोड़ें सेंसर लिंक जाँच सिग्नल रेडियो नॉइज़ ताकत गुणवत्ता बदलें ऑफ़लाइन tank node scan pair paired sensor link check signal radio noise strength rssi snr quality replace offline';
 
   @override
   String get settingsHubFirmwareUpdateUpgrade =>
-      'hub firmware update upgrade ota version install';
+      'हब फर्मवेयर अपडेट अपग्रेड वर्शन इंस्टॉल hub firmware update upgrade ota version install';
 
   @override
   String get settingsAlertAlertsRulesNotification =>
-      'alert alerts rules notification notifications phone push test low level overload current amps offline tank node beep buzzer sound siren';
+      'अलर्ट नियम सूचना नोटिफिकेशन फ़ोन पुश परीक्षण कम स्तर ओवरलोड करंट एम्प ऑफ़लाइन टंकी नोड बीप बज़र आवाज़ सायरन alert alerts rules notification notifications phone push test low level overload current amps offline tank node beep buzzer sound siren';
 
   @override
-  String get settingsAppearance => 'Appearance';
+  String get settingsAppearance => 'दिखावट';
 
   @override
-  String get settingsWaterSource => 'Water Source';
+  String get settingsWaterSource => 'पानी का स्रोत';
 
   @override
-  String get settingsOverheadTank => 'Overhead Tank';
+  String get settingsOverheadTank => 'ऊपरी टंकी';
 
   @override
-  String get settingsUndergroundTank => 'Underground Tank';
+  String get settingsUndergroundTank => 'भूमिगत टंकी';
 
   @override
-  String get settingsOperatingMode => 'Operating Mode';
+  String get settingsOperatingMode => 'कार्य मोड';
 
   @override
-  String get settingsMotorSettings => 'Motor Settings';
+  String get settingsMotorSettings => 'मोटर सेटिंग्स';
 
   @override
-  String get settingsTankNode => 'Tank Node';
+  String get settingsTankNode => 'टंकी नोड';
 
   @override
-  String get settingsHubFirmware => 'Hub Firmware';
+  String get settingsHubFirmware => 'हब फर्मवेयर';
 
   @override
-  String get settingsAlertRules => 'Alert Rules';
+  String get settingsAlertRules => 'अलर्ट नियम';
 
   @override
-  String get settingsUnsavedChanges => 'Unsaved changes';
+  String get settingsUnsavedChanges => 'बिना सेव किए बदलाव';
 
   @override
   String get settingsSomeSettingsWereChanged =>
-      'Some settings were changed but not saved. What would you like to do?';
+      'कुछ सेटिंग्स बदली गईं लेकिन सेव नहीं हुईं। आप क्या करना चाहेंगे?';
 
   @override
-  String get settingsStay => 'Stay';
+  String get settingsStay => 'यहीं रुकें';
 
   @override
-  String get discard => 'Discard';
+  String get discard => 'छोड़ें';
 
   @override
-  String get settingsSaveAll => 'Save all';
+  String get settingsSaveAll => 'सब सेव करें';
 
   @override
   String get settingsOverheadTankCapacityMust =>
-      'Overhead tank capacity must be greater than 0';
+      'ऊपरी टंकी की क्षमता 0 से अधिक होनी चाहिए';
 
   @override
-  String get settingsEnterCustomSourceName => 'Enter a custom source name';
+  String get settingsEnterCustomSourceName => 'स्रोत का नाम दर्ज करें';
 
   @override
   String get settingsUgLevelsBottomMiddle =>
-      'UG levels: bottom < middle < 100 (e.g. 20 / 50 / 100)';
+      'भूमिगत टंकी के स्तर: नीचे < बीच < 100 (जैसे 20 / 50 / 100)';
 
   @override
   String settingsMotorOverloadMustBetween(
     String overloadMinAmps,
     String overloadMaxAmps,
   ) {
-    return 'Motor overload must be between $overloadMinAmps and $overloadMaxAmps A';
+    return 'मोटर ओवरलोड $overloadMinAmps से $overloadMaxAmps A के बीच होना चाहिए';
   }
 
   @override
   String get settingsMotorLevelMustBelow =>
-      'Motor ON level must be below the motor OFF level';
+      'मोटर चालू करने का स्तर मोटर बंद करने के स्तर से कम होना चाहिए';
 
   @override
   String settingsSaveFailed(String message) {
-    return 'Save failed: $message';
+    return 'सेव नहीं हो सका: $message';
   }
 
   @override
-  String get settingsSaving => 'Saving…';
+  String get settingsSaving => 'सेव हो रहा है…';
 
   @override
-  String get settingsAllChangesSaved => 'All changes saved';
+  String get settingsAllChangesSaved => 'सभी बदलाव सेव हो गए';
 
   @override
-  String get settingsYouHaveUnsavedChanges => 'You have unsaved changes';
+  String get settingsYouHaveUnsavedChanges => 'आपके कुछ बदलाव सेव नहीं हुए हैं';
 
   @override
-  String get settingsNoChanges => 'No changes';
+  String get settingsNoChanges => 'कोई बदलाव नहीं';
 
   @override
   String settingsLastSavedTodayAt(String last) {
-    return 'Last saved today at $last';
+    return 'आज $last बजे सेव किया';
   }
 
   @override
-  String get settingsRecommended => 'Recommended';
+  String get settingsRecommended => 'अनुशंसित';
 
   @override
-  String get settingsSavingButton => 'Saving';
+  String get settingsSavingButton => 'सेव हो रहा है';
 
   @override
-  String get settingsSaved => 'Saved';
+  String get settingsSaved => 'सेव हो गया';
 
   @override
-  String get settingsSave => 'Save';
+  String get settingsSave => 'सेव करें';
 
   @override
-  String get settingsTanksWaterSource => 'Tanks and water source';
+  String get settingsTanksWaterSource => 'टंकियाँ और पानी का स्रोत';
 
   @override
-  String get settingsMotorControl => 'Motor and control';
+  String get settingsMotorControl => 'मोटर और नियंत्रण';
 
   @override
-  String get settingsAlertsNotifications => 'Alerts and notifications';
+  String get settingsAlertsNotifications => 'अलर्ट और सूचनाएँ';
 
   @override
-  String get settingsTankNodeLink => 'Tank node and link';
+  String get settingsTankNodeLink => 'टंकी नोड और लिंक';
 
   @override
-  String get settingsHubApp => 'Hub and app';
+  String get settingsHubApp => 'हब और ऐप';
 
   @override
   String settingsSummaryGround(String ugTankCapacityLitres) {
-    return ' · Ground $ugTankCapacityLitres L';
+    return ' · भूमिगत $ugTankCapacityLitres L';
   }
 
   @override
   String settingsSummaryTanks(String source, String roofLitres, String ground) {
-    return '$source · Roof $roofLitres L$ground';
+    return '$source · छत पर $roofLitres L$ground';
   }
 
   @override
@@ -1449,15 +1453,15 @@ class AppLocalizationsHi extends AppLocalizations {
     String minLevelPercent,
     String maxLevelPercent,
   ) {
-    return 'Auto · starts at $minLevelPercent%, stops at $maxLevelPercent%';
+    return 'ऑटो · $minLevelPercent% पर चालू, $maxLevelPercent% पर बंद';
   }
 
   @override
   String get settingsManualYouUseOff =>
-      'Manual · you use the ON and OFF buttons';
+      'मैनुअल · आप चालू और बंद बटन इस्तेमाल करते हैं';
 
   @override
-  String get settingsStatusOnlyNoMotor => 'Status only · no motor control';
+  String get settingsStatusOnlyNoMotor => 'केवल स्थिति · मोटर नियंत्रण नहीं';
 
   @override
   String settingsLowLevelOverloadOffline(
@@ -1465,127 +1469,128 @@ class AppLocalizationsHi extends AppLocalizations {
     String alertMotorOverloadAmps,
     String alertOfflineMinutes,
   ) {
-    return 'Low level $alertLowLevelPct% · overload $alertMotorOverloadAmps A · offline $alertOfflineMinutes min';
+    return 'कम स्तर $alertLowLevelPct% · ओवरलोड $alertMotorOverloadAmps A · ऑफ़लाइन $alertOfflineMinutes मिनट';
   }
 
   @override
-  String get settingsPairedRunLinkCheck => 'Paired · run a link check here';
+  String get settingsPairedRunLinkCheck => 'जुड़ा हुआ · यहाँ लिंक जाँच चलाएँ';
 
   @override
-  String get settingsNotPairedYetScan => 'Not paired yet · scan and pair';
+  String get settingsNotPairedYetScan => 'अभी जुड़ा नहीं · खोजें और जोड़ें';
 
   @override
-  String get settingsLightDarkFollowPhone => 'Light, dark or follow phone';
+  String get settingsLightDarkFollowPhone => 'लाइट, डार्क या फ़ोन के अनुसार';
 
   @override
   String settingsOhtSummary(String capacityLitres) {
-    return '$capacityLitres L · float levels and motor logic';
+    return '$capacityLitres L · फ्लोट स्तर और मोटर लॉजिक';
   }
 
   @override
-  String get settingsMonitoring3Floats => 'Monitoring on · 3 floats';
+  String get settingsMonitoring3Floats => 'निगरानी चालू · 3 फ्लोट';
 
   @override
-  String get settingsMonitoringOff => 'Monitoring off';
+  String get settingsMonitoringOff => 'निगरानी बंद';
 
   @override
-  String get modeStatusOnly => 'Status only';
+  String get modeStatusOnly => 'केवल स्थिति';
 
   @override
   String get settingsControlProtectionMotorType =>
-      'Control, protection and motor type';
+      'नियंत्रण, सुरक्षा और मोटर का प्रकार';
 
   @override
   String get settingsScanPairCheckTank =>
-      'Scan, pair and check the tank node link';
+      'टंकी नोड खोजें, जोड़ें और लिंक जाँचें';
 
   @override
-  String get settingsWhatYouGetNotified => 'What you get notified about';
+  String get settingsWhatYouGetNotified => 'आपको किस बारे में सूचना मिलती है';
 
   @override
   String get settingsSaveDiscardChangesMotor =>
-      'Save or discard your changes in Motor and control first';
+      'पहले मोटर और नियंत्रण में किए बदलाव सेव करें या छोड़ें';
 
   @override
   String settingsCouldNotSave(String message) {
-    return 'Could not save: $message';
+    return 'सेव नहीं हो सका: $message';
   }
 
   @override
-  String get settingsQuickSettingsHeader => 'QUICK SETTINGS';
+  String get settingsQuickSettingsHeader => 'त्वरित सेटिंग्स';
 
   @override
   String get settingsMotorControlOffChange =>
-      'Motor control is off. Change it under Motor and control.';
+      'मोटर नियंत्रण बंद है। इसे मोटर और नियंत्रण में बदलें।';
 
   @override
-  String get settingsAutoMode => 'Auto mode';
+  String get settingsAutoMode => 'ऑटो मोड';
 
   @override
   String get settingsSystemRunsMotorBy =>
-      'The system runs the motor by tank level';
+      'सिस्टम टंकी के स्तर के अनुसार मोटर चलाता है';
 
   @override
-  String get settingsYouRunMotorWith =>
-      'You run the motor with the ON and OFF buttons';
+  String get settingsYouRunMotorWith => 'आप चालू और बंद बटन से मोटर चलाते हैं';
 
   @override
-  String get settingsSwitchAutoMode => 'Switch to Auto mode?';
+  String get settingsSwitchAutoMode => 'ऑटो मोड पर जाएँ?';
 
   @override
-  String get settingsSwitchManualMode => 'Switch to Manual mode?';
+  String get settingsSwitchManualMode => 'मैनुअल मोड पर जाएँ?';
 
   @override
   String get settingsSystemWillStartStop =>
-      'The system will start and stop the motor by itself, based on the tank level.';
+      'सिस्टम टंकी के स्तर के अनुसार मोटर को अपने-आप चालू और बंद करेगा।';
 
   @override
   String get settingsAutomaticControlStopsYou =>
-      'Automatic control stops. You will use the ON and OFF buttons.';
+      'स्वचालित नियंत्रण बंद हो जाएगा। आप चालू और बंद बटन इस्तेमाल करेंगे।';
 
   @override
-  String get settingsQuickMotorControl => 'Motor control';
+  String get settingsQuickMotorControl => 'मोटर नियंत्रण';
 
   @override
-  String get settingsTurnOffLockAll => 'Turn off to lock all motor commands';
+  String get settingsTurnOffLockAll =>
+      'सभी मोटर कमांड लॉक करने के लिए बंद करें';
 
   @override
-  String get settingsLockMotorControl => 'Lock motor control?';
+  String get settingsLockMotorControl => 'मोटर नियंत्रण लॉक करें?';
 
   @override
   String get settingsMotorCannotStartedStopped =>
-      'The motor cannot be started or stopped from the app until you turn this back on.';
+      'इसे फिर चालू करने तक ऐप से मोटर चालू या बंद नहीं की जा सकेगी।';
 
   @override
-  String get settingsBeepWhenTankNode => 'Beep when tank node is offline';
+  String get settingsBeepWhenTankNode => 'टंकी नोड ऑफ़लाइन होने पर बीप';
 
   @override
   String get settingsMotorFaultBeepsAlways =>
-      'Motor fault beeps always stay on';
+      'मोटर खराबी की बीप हमेशा चालू रहती हैं';
 
   @override
   String couldNotSave(String error) {
-    return 'Could not save: $error';
+    return 'सेव नहीं हो सका: $error';
   }
 
   @override
-  String get settingsBack => 'Back';
+  String get settingsBack => 'पीछे';
 
   @override
-  String get settingsSearchSettings => 'Search settings';
+  String get settingsSearchSettings => 'सेटिंग्स खोजें';
 
   @override
-  String get settingsNoSettingsMatchSearch => 'No settings match your search';
+  String get settingsNoSettingsMatchSearch =>
+      'आपकी खोज से मेल खाती कोई सेटिंग नहीं';
 
   @override
-  String get signOutCapital => 'Sign Out';
+  String get signOutCapital => 'साइन आउट';
 
   @override
-  String get settingsVersionUpdates => 'Version and updates';
+  String get settingsVersionUpdates => 'वर्शन और अपडेट';
 
   @override
   String settingsUpdating(String otaProgress) {
-    return 'Updating… $otaProgress%';
+    return 'अपडेट हो रहा है… $otaProgress%';
   }
 
   @override
@@ -1593,770 +1598,768 @@ class AppLocalizationsHi extends AppLocalizations {
     String firmwareVersion,
     String version,
   ) {
-    return 'v$firmwareVersion · Update available v$version';
+    return 'v$firmwareVersion · अपडेट उपलब्ध v$version';
   }
 
   @override
   String settingsFirmwareNoUpdatesYet(String firmwareVersion) {
-    return 'v$firmwareVersion · No updates yet';
+    return 'v$firmwareVersion · अभी कोई अपडेट नहीं';
   }
 
   @override
   String settingsFirmwareUpToDate(String firmwareVersion) {
-    return 'v$firmwareVersion · Up to date';
+    return 'v$firmwareVersion · अप-टू-डेट';
   }
 
   @override
-  String get settingsWaterSourceHeader => 'WATER SOURCE';
+  String get settingsWaterSourceHeader => 'पानी का स्रोत';
 
   @override
-  String get settingsWaterSourceType => 'Water Source Type';
+  String get settingsWaterSourceType => 'पानी के स्रोत का प्रकार';
 
   @override
   String get settingsUndergroundTankSSize =>
-      'The underground tank’s size and float levels are set in the Underground Tank menu. The overhead tank size is in the Overhead Tank menu.';
+      'भूमिगत टंकी का आकार और फ्लोट स्तर भूमिगत टंकी मेन्यू में तय होते हैं। ऊपरी टंकी का आकार ऊपरी टंकी मेन्यू में है।';
 
   @override
   String get settingsSaveThenUndergroundTank =>
-      'Save this, then an Underground Tank menu appears for its size and float levels.';
+      'इसे सेव करें, फिर उसके आकार और फ्लोट स्तर के लिए भूमिगत टंकी मेन्यू दिखेगा।';
 
   @override
   String get settingsUndergroundTankMonitoringOnly =>
-      'Underground tank monitoring is only for the UG Tank source. It switches off when you save another source.';
+      'भूमिगत टंकी की निगरानी केवल भूमिगत टंकी स्रोत के लिए है। दूसरा स्रोत सेव करने पर यह बंद हो जाती है।';
 
   @override
-  String get settingsCustomSourceName => 'Custom source name';
+  String get settingsCustomSourceName => 'स्रोत का अपना नाम';
 
   @override
-  String get settingsEGRiverPump => 'e.g. River pump, Roof tank…';
+  String get settingsEGRiverPump => 'जैसे: नदी का पंप, छत की टंकी…';
 
   @override
-  String get settingsOverheadTankSizeHeader => 'OVERHEAD TANK SIZE';
+  String get settingsOverheadTankSizeHeader => 'ऊपरी टंकी का आकार';
 
   @override
-  String get settingsOverheadTankCapacity => 'Overhead Tank Capacity';
+  String get settingsOverheadTankCapacity => 'ऊपरी टंकी की क्षमता';
 
   @override
-  String get settingsOhtFullHint => 'Overhead tank full (100%)';
+  String get settingsOhtFullHint => 'ऊपरी टंकी पूरी भरी (100%)';
 
   @override
-  String get settingsMotorOnThreshold => 'Motor ON threshold';
+  String get settingsMotorOnThreshold => 'मोटर चालू होने का स्तर';
 
   @override
-  String get settingsMotorOffThreshold => 'Motor OFF threshold';
+  String get settingsMotorOffThreshold => 'मोटर बंद होने का स्तर';
 
   @override
-  String get settingsUndergroundTankHeader => 'UNDERGROUND TANK';
+  String get settingsUndergroundTankHeader => 'भूमिगत टंकी';
 
   @override
-  String get settingsEnableUgTankMonitoring => 'Enable UG tank monitoring';
+  String get settingsEnableUgTankMonitoring =>
+      'भूमिगत टंकी की निगरानी चालू करें';
 
   @override
   String get settingsUgFloatsNote =>
-      'UG tank uses 3 float switches wired to the hub (bottom → top). Empty UG stops the motor.';
+      'भूमिगत टंकी हब से जुड़े 3 फ्लोट स्विच इस्तेमाल करती है (नीचे से ऊपर)। भूमिगत टंकी खाली होने पर मोटर रुक जाती है।';
 
   @override
-  String get settingsUndergroundTankCapacity => 'Underground Tank Capacity';
+  String get settingsUndergroundTankCapacity => 'भूमिगत टंकी की क्षमता';
 
   @override
-  String get settingsUgLevelSteps => 'UG level steps (3 floats)';
+  String get settingsUgLevelSteps => 'भूमिगत टंकी के स्तर-चरण (3 फ्लोट)';
 
   @override
-  String get settingsBottomFloat => 'Bottom float';
+  String get settingsBottomFloat => 'नीचे का फ्लोट';
 
   @override
-  String get settingsMiddleFloat => 'Middle float';
+  String get settingsMiddleFloat => 'बीच का फ्लोट';
 
   @override
-  String get settingsTopFloat => 'Top float';
+  String get settingsTopFloat => 'ऊपर का फ्लोट';
 
   @override
-  String get settingsUgLevelHeader => 'UG LEVEL';
+  String get settingsUgLevelHeader => 'भूमिगत टंकी स्तर';
 
   @override
-  String get settingsNoReading => 'No reading';
+  String get settingsNoReading => 'रीडिंग नहीं';
 
   @override
-  String get settingsUgVolumeHeader => 'UG VOLUME';
+  String get settingsUgVolumeHeader => 'भूमिगत टंकी आयतन';
 
   @override
   String settingsUgVolumeOf(String cap) {
-    return 'of $cap L';
+    return 'कुल $cap L में से';
   }
 
   @override
-  String get settingsLevelConfigurationHeader => 'LEVEL CONFIGURATION';
+  String get settingsLevelConfigurationHeader => 'स्तर कॉन्फ़िगरेशन';
 
   @override
-  String get settings3Level => '3-Level';
+  String get settings3Level => '3-स्तर';
 
   @override
-  String get settings4Level => '4-Level';
+  String get settings4Level => '4-स्तर';
 
   @override
   String settingsFloatNeverWet(String float) {
-    return 'Float $float has never been wet. If the tank has been full since pairing, check its wiring.';
+    return 'फ्लोट $float कभी गीला नहीं हुआ। अगर जोड़ने के बाद से टंकी भरी है, तो उसकी वायरिंग जाँचें।';
   }
 
   @override
-  String get settingsMotorThresholdsHeader => 'MOTOR THRESHOLDS';
+  String get settingsMotorThresholdsHeader => 'मोटर के स्तर की सीमाएँ';
 
   @override
   String get settingsMotorStartsWhenLevel =>
-      'Motor starts when level falls to:';
+      'स्तर इतना गिरने पर मोटर चालू होती है:';
 
   @override
-  String get settingsMotorStopsWhenLevel => 'Motor stops when level reaches:';
+  String get settingsMotorStopsWhenLevel =>
+      'स्तर इतना होने पर मोटर बंद होती है:';
 
   @override
-  String get settingsOperatingModeHeader => 'OPERATING MODE';
+  String get settingsOperatingModeHeader => 'कार्य मोड';
 
   @override
-  String get settingsAuto => '⚡  Auto';
+  String get settingsAuto => '⚡  ऑटो';
 
   @override
   String get settingsHubControlsMotorAutomatically =>
-      'Hub controls motor automatically based on level thresholds';
+      'हब स्तर की सीमाओं के अनुसार मोटर को अपने-आप नियंत्रित करता है';
 
   @override
-  String get settingsManual => '✋  Manual';
+  String get settingsManual => '✋  मैनुअल';
 
   @override
   String get settingsControlMotorManuallyFrom =>
-      'Control the motor manually from the app';
+      'ऐप से मोटर को हाथ से नियंत्रित करें';
 
   @override
-  String get settingsStatusOnly => '👁️  Status only';
+  String get settingsStatusOnly => '👁️  केवल स्थिति';
 
   @override
   String get settingsMonitorWaterLevelOnly =>
-      'Monitor water level only — no motor control';
+      'केवल पानी का स्तर देखें — मोटर नियंत्रण नहीं';
 
   @override
-  String get settingsMotorSettingsHeader => 'MOTOR SETTINGS';
+  String get settingsMotorSettingsHeader => 'मोटर सेटिंग्स';
 
   @override
-  String get settingsMotorControlEnabled => 'Motor control enabled';
+  String get settingsMotorControlEnabled => 'मोटर नियंत्रण चालू';
 
   @override
   String get settingsDisableLockOutAll =>
-      'Disable to lock out all motor commands';
+      'सभी मोटर कमांड लॉक करने के लिए बंद करें';
 
   @override
   String get settingsHubButtonNote =>
-      'Hub button: hold for 3 seconds to start / stop the motor (manual mode).';
+      'हब का बटन: मोटर चालू / बंद करने के लिए 3 सेकंड दबाए रखें (मैनुअल मोड)।';
 
   @override
-  String get settingsCooldownPeriod => 'Cooldown period';
+  String get settingsCooldownPeriod => 'कूलडाउन अवधि';
 
   @override
   String get settingsMotorRestsLongAfter =>
-      'The motor rests this long after every run, in Auto and Manual. After a power cut it also waits at least 3 minutes before starting.';
+      'ऑटो और मैनुअल में हर बार चलने के बाद मोटर इतनी देर आराम करती है। बिजली जाने के बाद वह चालू होने से पहले कम से कम 3 मिनट रुकती है।';
 
   @override
-  String get settingsMaxRunTime => 'Max run time';
+  String get settingsMaxRunTime => 'अधिकतम चलने का समय';
 
   @override
   String get settingsMotorStopsWithFault =>
-      'The motor stops with a fault if it runs longer than this.';
+      'इससे अधिक देर चलने पर मोटर खराबी के साथ रुक जाती है।';
 
   @override
-  String get settingsLevelNotRisingAutomatic => 'Level not rising: automatic';
+  String get settingsLevelNotRisingAutomatic => 'स्तर नहीं बढ़ रहा: स्वचालित';
 
   @override
-  String get settingsHubLearnsNormalFill =>
-      'The hub learns the normal fill speed';
+  String get settingsHubLearnsNormalFill => 'हब भरने की सामान्य गति सीखता है';
 
   @override
   String get settingsFaultIfOneLevel =>
-      'Fault if one level step takes longer than the time below';
+      'एक स्तर-चरण नीचे दिए समय से अधिक लेने पर खराबी';
 
   @override
-  String get settingsNoRiseTime => 'No-rise time';
+  String get settingsNoRiseTime => 'बिना बढ़त का समय';
 
   @override
-  String get settingsInletNoWaterCheck => 'Inlet no-water check';
+  String get settingsInletNoWaterCheck => 'इनलेट में पानी न होने की जाँच';
 
   @override
   String get settingsStopMotorIfNo =>
-      'Stop the motor if no water reaches the tank inlet';
+      'टंकी के इनलेट तक पानी न पहुँचे तो मोटर रोकें';
 
   @override
-  String get settingsWaitTime => 'Wait time';
+  String get settingsWaitTime => 'प्रतीक्षा समय';
 
   @override
   String get settingsHowLongWaterMay =>
-      'How long water may take to reach the inlet after the motor starts (longer pipe = longer wait).';
+      'मोटर चालू होने के बाद इनलेट तक पानी पहुँचने में कितना समय लग सकता है (पाइप लंबा = ज़्यादा समय)।';
 
   @override
-  String get settingsStartGrace => 'Start grace';
+  String get settingsStartGrace => 'शुरुआती छूट';
 
   @override
   String get settingsElectricianSettingDuringFirst =>
-      'Electrician setting. During the first seconds of a run the overload alarm only trips at 3× the overload value (motor start current). Leave at 5 s unless your electrician says otherwise.';
+      'इलेक्ट्रीशियन की सेटिंग। चालू होने के पहले कुछ सेकंड में ओवरलोड अलार्म केवल ओवरलोड मान के 3× पर बजता है (मोटर शुरू होने का करंट)। इलेक्ट्रीशियन के कहे बिना 5 s पर रखें।';
 
   @override
-  String get settingsMotorTypeHeader => 'MOTOR TYPE';
+  String get settingsMotorTypeHeader => 'मोटर का प्रकार';
 
   @override
-  String get settingsSinglePhase => 'Single phase';
+  String get settingsSinglePhase => 'सिंगल फेज़';
 
   @override
-  String get settingsThreePhase => 'Three phase';
+  String get settingsThreePhase => 'थ्री फेज़';
 
   @override
-  String get settings1CtSensor => '1 CT sensor';
+  String get settings1CtSensor => '1 CT सेंसर';
 
   @override
-  String get settings3CtSensors => '3 CT sensors';
+  String get settings3CtSensors => '3 CT सेंसर';
 
   @override
   String get settingsMotorCurrentReadFrom =>
-      'Motor current is read from CT 1 only.';
+      'मोटर करंट केवल CT 1 से पढ़ा जाता है।';
 
   @override
   String get settingsClampOneCtEach =>
-      'Clamp one CT on each phase (L1, L2, L3). The app shows all three currents and the motor stops on phase loss or imbalance.';
+      'हर फेज़ (L1, L2, L3) पर एक CT लगाएँ। ऐप तीनों करंट दिखाता है और फेज़ जाने या असंतुलन पर मोटर रुक जाती है।';
 
   @override
-  String get settingsAlertRulesHeader => 'ALERT RULES';
+  String get settingsAlertRulesHeader => 'अलर्ट नियम';
 
   @override
-  String get settingsLowLevelAlert => 'Low Level Alert (%)';
+  String get settingsLowLevelAlert => 'कम स्तर अलर्ट (%)';
 
   @override
   String get settingsSendAlertWhenLevel =>
-      'Send alert when level drops below this %';
+      'स्तर इस % से नीचे जाने पर अलर्ट भेजें';
 
   @override
-  String get settingsMotorOverload => 'Motor Overload (A)';
+  String get settingsMotorOverload => 'मोटर ओवरलोड (A)';
 
   @override
   String get settingsAlertWhenMotorCurrent =>
-      'Alert when motor current exceeds this (0.5–200 A)';
+      'मोटर का करंट इससे अधिक होने पर अलर्ट (0.5–200 A)';
 
   @override
-  String get settingsOfflineAlertMinutes => 'Offline Alert (minutes)';
+  String get settingsOfflineAlertMinutes => 'ऑफ़लाइन अलर्ट (मिनट)';
 
   @override
-  String get settingsSendAlertWhenHub =>
-      'Send alert when hub is silent for this many minutes';
+  String get settingsSendAlertWhenHub => 'हब इतने मिनट चुप रहने पर अलर्ट भेजें';
 
   @override
   String get settingsAlertStillShowsApp =>
-      'The alert still shows in the app. Motor fault beeps always stay on. Changes right away.';
+      'अलर्ट ऐप में फिर भी दिखता है। मोटर खराबी की बीप हमेशा चालू रहती हैं। बदलाव तुरंत लागू होता है।';
 
   @override
-  String get settingsLevelMarkersPreview => 'Level markers preview';
+  String get settingsLevelMarkersPreview => 'स्तर चिह्नों का पूर्वावलोकन';
 
   @override
   String settingsMotorOnAt(String minLevel) {
-    return 'Motor ON at $minLevel%';
+    return 'मोटर $minLevel% पर चालू';
   }
 
   @override
   String settingsMotorOffAt(String maxLevel) {
-    return 'Motor OFF at $maxLevel%';
+    return 'मोटर $maxLevel% पर बंद';
   }
 
   @override
   String settingsMotorRunsBetween(String minLevel, String maxLevel) {
-    return 'Motor runs between $minLevel%–$maxLevel%';
+    return 'मोटर $minLevel%–$maxLevel% के बीच चलती है';
   }
 
   @override
-  String get firmwareWaitingHub => 'Waiting for the hub…';
+  String get firmwareWaitingHub => 'हब की प्रतीक्षा…';
 
   @override
-  String get firmwareFirmwareVersionUnknown => 'Firmware version unknown';
+  String get firmwareFirmwareVersionUnknown => 'फर्मवेयर वर्शन अज्ञात';
 
   @override
   String firmwareVersionLabel(String current) {
-    return 'Firmware v$current';
+    return 'फर्मवेयर v$current';
   }
 
   @override
-  String get firmwareUpToDate => 'Up to date';
+  String get firmwareUpToDate => 'अप-टू-डेट';
 
   @override
   String get firmwareNoUpdateAvailableRight =>
-      'No update available right now. When a new hub firmware is released, it will show up here.';
+      'अभी कोई अपडेट उपलब्ध नहीं है। हब का नया फर्मवेयर आने पर वह यहाँ दिखेगा।';
 
   @override
   String get firmwareMotorRunningStopFirst =>
-      'Motor is running — stop it first';
+      'मोटर चालू है — पहले उसे बंद करें';
 
   @override
   String firmwareUpdateAvailable(String version) {
-    return 'Update available · v$version';
+    return 'अपडेट उपलब्ध · v$version';
   }
 
   @override
-  String get firmwareStarting => 'Starting…';
+  String get firmwareStarting => 'शुरू हो रहा है…';
 
   @override
   String firmwareUpdateToButton(String version) {
-    return 'Update to v$version';
+    return 'v$version पर अपडेट करें';
   }
 
   @override
-  String get firmwareDownloading => 'Downloading';
+  String get firmwareDownloading => 'डाउनलोड हो रहा है';
 
   @override
-  String get firmwareInstalling => 'Installing';
+  String get firmwareInstalling => 'इंस्टॉल हो रहा है';
 
   @override
-  String get firmwareRestarting => 'Restarting';
+  String get firmwareRestarting => 'रीस्टार्ट हो रहा है';
 
   @override
-  String get firmwareChecking => 'Checking';
+  String get firmwareChecking => 'जाँच हो रही है';
 
   @override
-  String get firmwareUpdatingHub => 'Updating the hub…';
+  String get firmwareUpdatingHub => 'हब अपडेट हो रहा है…';
 
   @override
   String firmwareUpdatingTo(String otaTargetVersion) {
-    return 'Updating to v$otaTargetVersion…';
+    return 'v$otaTargetVersion पर अपडेट हो रहा है…';
   }
 
   @override
-  String get firmwarePleaseWait => 'Please wait…';
+  String get firmwarePleaseWait => 'कृपया प्रतीक्षा करें…';
 
   @override
   String get firmwareKeepHubPoweredMotor =>
-      'Keep the hub powered. The motor is locked during the update.';
+      'हब को चालू रखें। अपडेट के दौरान मोटर लॉक रहती है।';
 
   @override
   String firmwareUpdatedTo(String otaTargetVersion) {
-    return 'Updated to v$otaTargetVersion';
+    return 'v$otaTargetVersion पर अपडेट हो गया';
   }
 
   @override
   String get firmwareUpdateFailedOldFirmware =>
-      'Update failed — the old firmware is still running';
+      'अपडेट विफल — पुराना फर्मवेयर अब भी चल रहा है';
 
   @override
   String get firmwareUpdateRolledBackPrevious =>
-      'Update rolled back — the previous firmware is running again';
+      'अपडेट वापस लिया गया — पिछला फर्मवेयर फिर चल रहा है';
 
   @override
-  String get firmwareHubCouldNotStart => 'The hub could not start the update';
+  String get firmwareHubCouldNotStart => 'हब अपडेट शुरू नहीं कर सका';
 
   @override
   String firmwareUpdateConfirmTitle(String version) {
-    return 'Update hub to v$version?';
+    return 'हब को v$version पर अपडेट करें?';
   }
 
   @override
   String get firmwareHubWillDownloadInstall =>
-      'The hub will download and install the update, then restart. It takes a few minutes. Keep the hub powered, and the motor cannot be used meanwhile.';
+      'हब अपडेट डाउनलोड करके इंस्टॉल करेगा, फिर रीस्टार्ट होगा। इसमें कुछ मिनट लगते हैं। हब को चालू रखें; तब तक मोटर इस्तेमाल नहीं हो सकेगी।';
 
   @override
-  String get firmwareYesUpdate => 'Yes, update';
+  String get firmwareYesUpdate => 'हाँ, अपडेट करें';
 
   @override
-  String get linkCheckHubCouldNotStart => 'The hub could not start the check.';
+  String get linkCheckHubCouldNotStart => 'हब जाँच शुरू नहीं कर सका।';
 
   @override
   String linkCheckStartFailedOldFirmware(String reason) {
-    return 'The hub could not start the check: $reason. Update the hub firmware (2.6.2 or newer) in Settings, Hub Firmware.';
+    return 'हब जाँच शुरू नहीं कर सका: $reason। सेटिंग्स, हब फर्मवेयर में हब का फर्मवेयर अपडेट करें (2.6.2 या नया)।';
   }
 
   @override
   String linkCheckStartFailedReason(String reason) {
-    return 'The hub could not start the check: $reason';
+    return 'हब जाँच शुरू नहीं कर सका: $reason';
   }
 
   @override
   String linkCheckHeadlineHeard(String heard) {
-    return '$heard heard';
+    return '$heard सुने';
   }
 
   @override
   String linkCheckHeadlineOf(String heard, String expected) {
-    return '$heard of $expected';
+    return '$expected में से $heard';
   }
 
   @override
-  String get linkCheckCaption => 'of messages arrived';
+  String get linkCheckCaption => 'संदेश पहुँचे';
 
   @override
   String linkCheckCaptionShortOver(String expected) {
-    return 'messages, $expected expected';
+    return 'संदेश, अपेक्षित $expected';
   }
 
   @override
   String linkCheckCaptionOver(String heard, String expected) {
-    return 'of messages arrived ($heard heard, $expected expected)';
+    return 'संदेश पहुँचे ($heard सुने, $expected अपेक्षित)';
   }
 
   @override
-  String get linkCheckCaptionShort => 'messages arrived';
+  String get linkCheckCaptionShort => 'संदेश पहुँचे';
 
   @override
   String linkCheckCaptionCounts(String heard, String expected) {
-    return 'of messages arrived ($heard of $expected)';
+    return 'संदेश पहुँचे ($expected में से $heard)';
   }
 
   @override
-  String get linkCheckExcellentLink => 'Excellent link';
+  String get linkCheckExcellentLink => 'उत्कृष्ट लिंक';
 
   @override
-  String get linkCheckGoodLink => 'Good link';
+  String get linkCheckGoodLink => 'अच्छा लिंक';
 
   @override
-  String get linkCheckMarginalLink => 'Marginal link';
+  String get linkCheckMarginalLink => 'सीमा पर लिंक';
 
   @override
-  String get linkCheckPoorLink => 'Poor link';
+  String get linkCheckPoorLink => 'कमज़ोर लिंक';
 
   @override
-  String get linkCheckNodeNotHeard => 'Node not heard';
+  String get linkCheckNodeNotHeard => 'नोड से कुछ नहीं सुना';
 
   @override
   String get linkCheckWasQuickCheckRun =>
-      ' This was a quick check. Run it again to be sure.';
+      ' यह एक त्वरित जाँच थी। पक्का करने के लिए फिर चलाएँ।';
 
   @override
   String get linkCheckAirNoisyHereKeep =>
-      ' The air is noisy here. Keep the hub and node away from routers, inverters and motors.';
+      ' यहाँ रेडियो तरंगों में शोर है। हब और नोड को राउटर, इन्वर्टर और मोटर से दूर रखें।';
 
   @override
   String get linkCheckLinkStrongNothingDo =>
-      'The link is strong. Nothing to do.';
+      'लिंक मज़बूत है। कुछ करने की ज़रूरत नहीं।';
 
   @override
   String linkCheckLinkHealthy(String extra, String quick) {
-    return 'The link is healthy.$extra$quick';
+    return 'लिंक अच्छी स्थिति में है।$extra$quick';
   }
 
   @override
   String linkCheckLinkWorksButLoses(String extra, String quick) {
-    return 'The link works but loses some messages. Raise the node antenna or move the hub nearer to a window.$extra$quick';
+    return 'लिंक चलता है पर कुछ संदेश खो जाते हैं। नोड का एंटीना ऊँचा करें या हब को खिड़की के पास ले जाएँ।$extra$quick';
   }
 
   @override
   String linkCheckManyMessagesAreBeing(String extra) {
-    return 'Many messages are being lost. Move the hub or the node closer, and keep the antennas upright and clear of metal.$extra';
+    return 'बहुत संदेश खो रहे हैं। हब या नोड को पास लाएँ और एंटीना सीधे व धातु से दूर रखें।$extra';
   }
 
   @override
   String get linkCheckHubHeardNothingFrom =>
-      'The hub heard nothing from the node. Check the node has power and is paired, then run the check again.';
+      'हब को नोड से कुछ नहीं सुनाई दिया। जाँचें कि नोड में बिजली है और वह जुड़ा है, फिर जाँच दोबारा चलाएँ।';
 
   @override
-  String get linkCheckLinkCheckHeader => 'LINK CHECK';
+  String get linkCheckLinkCheckHeader => 'लिंक जाँच';
 
   @override
   String get linkCheckTestRadioLinkBetween =>
-      'Test the radio link between the hub and the tank node. It takes under a minute and does not affect the motor.';
+      'हब और टंकी नोड के बीच रेडियो लिंक की जाँच करें। इसमें एक मिनट से कम लगता है और मोटर पर असर नहीं पड़ता।';
 
   @override
-  String get linkCheckRunAgain => 'Run again';
+  String get linkCheckRunAgain => 'फिर चलाएँ';
 
   @override
-  String get linkCheckRunLinkCheck => 'Run link check';
+  String get linkCheckRunLinkCheck => 'लिंक जाँच चलाएँ';
 
   @override
   String get linkCheckHubMustOnlineRun =>
-      'The hub must be online to run the check.';
+      'जाँच के लिए हब का ऑनलाइन होना ज़रूरी है।';
 
   @override
-  String get linkCheckLastCheckDidNot =>
-      'The last check did not finish. Run it again.';
+  String get linkCheckLastCheckDidNot => 'पिछली जाँच पूरी नहीं हुई। फिर चलाएँ।';
 
   @override
   String get linkCheckHubCouldNotRun =>
-      'The hub could not run the check right now. Try again in a minute.';
+      'हब अभी जाँच नहीं चला सका। एक मिनट बाद फिर कोशिश करें।';
 
   @override
   String linkCheckRunFailedReason(String reason) {
-    return 'The hub could not run the check: $reason';
+    return 'हब जाँच नहीं चला सका: $reason';
   }
 
   @override
   String linkCheckListeningNodeSLeft(int left) {
-    return 'Listening to the node, $left s left. Keep the node powered and in place.';
+    return 'नोड को सुन रहे हैं, $left सेकंड बाकी। नोड को चालू और अपनी जगह रखें।';
   }
 
   @override
-  String get linkCheckFinishingUp => 'Finishing up…';
+  String get linkCheckFinishingUp => 'पूरा हो रहा है…';
 
   @override
-  String get linkCheckSignalStrength => 'Signal strength';
+  String get linkCheckSignalStrength => 'सिग्नल की ताकत';
 
   @override
   String linkCheckRssiRange(String rssiMin, String rssiMax) {
-    return '($rssiMin to $rssiMax)';
+    return '($rssiMin से $rssiMax)';
   }
 
   @override
-  String get linkCheckSignalQuality => 'Signal quality';
+  String get linkCheckSignalQuality => 'सिग्नल की गुणवत्ता';
 
   @override
-  String get linkCheckBackgroundNoise => 'Background noise';
+  String get linkCheckBackgroundNoise => 'बैकग्राउंड शोर (नॉइज़)';
 
   @override
-  String get linkCheckGarbledMessages => 'Garbled messages';
+  String get linkCheckGarbledMessages => 'बिगड़े हुए संदेश';
 
   @override
-  String get linkCheckNodeSignalOverTime => 'Node signal over time';
+  String get linkCheckNodeSignalOverTime => 'समय के साथ नोड का सिग्नल';
 
   @override
-  String get linkCheckCouldNotLoadSignal =>
-      'Could not load the signal history.';
+  String get linkCheckCouldNotLoadSignal => 'सिग्नल का इतिहास लोड नहीं हो सका।';
 
   @override
   String get linkCheckNotEnoughReadingsYet =>
-      'Not enough readings yet. The line appears after the hub has been running firmware 2.6.2 for a while.';
+      'अभी पर्याप्त रीडिंग नहीं हैं। हब के कुछ समय फर्मवेयर 2.6.2 पर चलने के बाद रेखा दिखेगी।';
 
   @override
-  String get linkCheck24HAgo => '24 h ago';
+  String get linkCheck24HAgo => '24 घंटे पहले';
 
   @override
   String linkCheckHoursAgo(String hours) {
-    return '$hours h ago';
+    return '$hours घंटे पहले';
   }
 
   @override
   String linkCheckTodayAt(String time) {
-    return 'Today $time';
+    return 'आज $time';
   }
 
   @override
-  String get linkCheckGood => 'Good';
+  String get linkCheckGood => 'अच्छा';
 
   @override
-  String get linkCheckWeak => 'Weak';
+  String get linkCheckWeak => 'कमज़ोर';
 
   @override
-  String get motorHealthHealthy => 'Healthy';
+  String get motorHealthHealthy => 'स्वस्थ';
 
   @override
-  String get motorHealthKeepEye => 'Keep an eye on it';
+  String get motorHealthKeepEye => 'नज़र रखें';
 
   @override
-  String get motorHealthServiceSoon => 'Service soon';
+  String get motorHealthServiceSoon => 'जल्द सर्विस कराएँ';
 
   @override
-  String get motorHealthLearningMotor => 'Learning your motor';
+  String get motorHealthLearningMotor => 'आपकी मोटर को सीख रहे हैं';
 
   @override
-  String get motorHealthRelearnNormalCurrent => 'Relearn normal current?';
+  String get motorHealthRelearnNormalCurrent => 'सामान्य करंट फिर से सीखें?';
 
   @override
   String get motorHealthUseAfterMotorPump =>
-      'Use this after the motor or pump was repaired or replaced. The hub forgets what it learned and learns the normal current again over the next few runs. Motor health shows \"Learning\" until then.';
+      'मोटर या पंप की मरम्मत या बदलाव के बाद इसका उपयोग करें। हब सीखा हुआ भूल जाता है और अगले कुछ रन में सामान्य करंट फिर से सीखता है। तब तक मोटर की स्थिति \"सीख रहा है\" दिखाती है।';
 
   @override
-  String get motorHealthRelearn => 'Relearn';
+  String get motorHealthRelearn => 'फिर सीखें';
 
   @override
   String get motorHealthSentHubWillRelearn =>
-      'Sent. The hub will relearn over the next runs.';
+      'भेज दिया। हब अगले कुछ रन में फिर सीखेगा।';
 
   @override
-  String get motorHealthMotorHealthHeader => 'MOTOR HEALTH';
+  String get motorHealthMotorHealthHeader => 'मोटर की स्थिति';
 
   @override
   String motorHealthLearned3GoodRuns(String baselineRunsLearned) {
-    return 'Learned $baselineRunsLearned of 3 good runs. Health appears after a few normal runs.';
+    return '3 अच्छे रन में से $baselineRunsLearned सीखे। कुछ सामान्य रन के बाद स्थिति दिखेगी।';
   }
 
   @override
   String get motorHealthMotorCurrentLooksNormal =>
-      'Motor current looks normal.';
+      'मोटर का करंट सामान्य दिखता है।';
 
   @override
-  String get motorHealthRunningCurrentVsNormal => 'Running current vs normal';
+  String get motorHealthRunningCurrentVsNormal => 'चालू करंट बनाम सामान्य';
 
   @override
   String motorHealthNormalMotor(String baselineAmps) {
-    return 'Normal for this motor: $baselineAmps A';
+    return 'इस मोटर के लिए सामान्य: $baselineAmps A';
   }
 
   @override
-  String get motorHealthPhaseBalance => 'Phase balance';
+  String get motorHealthPhaseBalance => 'फेज़ संतुलन';
 
   @override
   String motorHealthOff(String imb) {
-    return '$imb% off';
+    return '$imb% का अंतर';
   }
 
   @override
   String get motorHealthUnder10GoodOver =>
-      'Under 10% is good. Over 20% needs a check.';
+      '10% से कम अच्छा है। 20% से अधिक हो तो जाँच कराएँ।';
 
   @override
-  String get motorHealthRelearnButton => 'Relearn normal current';
+  String get motorHealthRelearnButton => 'सामान्य करंट फिर सीखें';
 
   @override
-  String get notifCriticalLowWater => 'Critical low water';
+  String get notifCriticalLowWater => 'पानी गंभीर रूप से कम';
 
   @override
-  String get notifTankAlmostEmpty => 'Tank is almost empty';
+  String get notifTankAlmostEmpty => 'टंकी लगभग खाली है';
 
   @override
-  String get notifUndergroundTankEmpty => 'Underground tank empty';
+  String get notifUndergroundTankEmpty => 'भूमिगत टंकी खाली';
 
   @override
-  String get notifNothingLeftPump => 'Nothing left to pump';
+  String get notifNothingLeftPump => 'पंप करने के लिए कुछ नहीं बचा';
 
   @override
-  String get notifHubOffline => 'Hub offline';
+  String get notifHubOffline => 'हब ऑफ़लाइन';
 
   @override
-  String get notifHubStoppedReporting => 'Hub stopped reporting';
+  String get notifHubStoppedReporting => 'हब ने रिपोर्ट करना बंद कर दिया';
 
   @override
-  String get notifMotorOverload => 'Motor overload';
+  String get notifMotorOverload => 'मोटर ओवरलोड';
 
   @override
-  String get notifMotorDrawingTooMuch => 'Motor drawing too much current';
+  String get notifMotorDrawingTooMuch => 'मोटर बहुत ज़्यादा करंट खींच रही है';
 
   @override
-  String get notifMotorFault => 'Motor fault';
+  String get notifMotorFault => 'मोटर में खराबी';
 
   @override
-  String get notifMotorStoppedBecauseFault =>
-      'Motor stopped because of a fault';
+  String get notifMotorStoppedBecauseFault => 'खराबी के कारण मोटर रुकी';
 
   @override
-  String get notifRunningWithRelayOff => 'Running with relay off';
+  String get notifRunningWithRelayOff => 'रिले बंद होने पर भी चालू';
 
   @override
-  String get notifMotorStartedAtStarter => 'Motor started at the starter';
+  String get notifMotorStartedAtStarter => 'मोटर स्टार्टर पर चालू हुई';
 
   @override
-  String get notifDryRun => 'Dry run';
+  String get notifDryRun => 'ड्राई रन';
 
   @override
-  String get notifMotorRunningWithoutWater => 'Motor running without water';
+  String get notifMotorRunningWithoutWater => 'मोटर बिना पानी के चल रही है';
 
   @override
-  String get notifPhaseLost => 'Phase lost';
+  String get notifPhaseLost => 'फेज़ चला गया';
 
   @override
-  String get notifOnePhaseMissingMotor => 'One phase missing, motor stopped';
+  String get notifOnePhaseMissingMotor => 'एक फेज़ नहीं है, मोटर रुकी';
 
   @override
-  String get notifCurrentImbalance => 'Current imbalance';
+  String get notifCurrentImbalance => 'करंट असंतुलन';
 
   @override
-  String get notifPhasesAreNotSharing => 'Phases are not sharing the load';
+  String get notifPhasesAreNotSharing => 'फेज़ में भार बराबर नहीं बँट रहा';
 
   @override
-  String get notifRunningCurrentRising => 'Running current rising';
+  String get notifRunningCurrentRising => 'चालू करंट बढ़ रहा है';
 
   @override
-  String get notifPumpBearingsMayNeed => 'Pump or bearings may need service';
+  String get notifPumpBearingsMayNeed =>
+      'पंप या बेयरिंग की सर्विस की ज़रूरत हो सकती है';
 
   @override
-  String get notifStartingTooOften => 'Starting too often';
+  String get notifStartingTooOften => 'बहुत बार चालू हो रही है';
 
   @override
-  String get notifMotorCyclingOff => 'Motor is cycling on and off';
+  String get notifMotorCyclingOff => 'मोटर बार-बार चालू-बंद हो रही है';
 
   @override
   String get notifTestSentShouldArrive =>
-      'Test sent. It should arrive in a few seconds.';
+      'परीक्षण भेजा गया। कुछ सेकंड में पहुँच जाना चाहिए।';
 
   @override
-  String get notifPhoneNotificationsHeader => 'PHONE NOTIFICATIONS';
+  String get notifPhoneNotificationsHeader => 'फ़ोन सूचनाएँ';
 
   @override
   String get notifAlertsOnlyNormalActivity =>
-      'Alerts only. Normal activity like motor start or stop never sends a notification. These switches are for your account and save instantly.';
+      'केवल अलर्ट। मोटर चालू या बंद होने जैसी सामान्य गतिविधि की सूचना नहीं आती। ये स्विच आपके खाते के लिए हैं और तुरंत सेव हो जाते हैं।';
 
   @override
-  String get notifSendAlertsPhone => 'Send alerts to this phone';
+  String get notifSendAlertsPhone => 'इस फ़ोन पर अलर्ट भेजें';
 
   @override
-  String get notifSendTestNotification => 'Send test notification';
+  String get notifSendTestNotification => 'परीक्षण सूचना भेजें';
 
   @override
   String tankArtStatusSensor(String state) {
     String _temp0 = intl.Intl.selectLogic(state, {
-      'wet': 'Status Sensor (Wet)',
-      'other': 'Status Sensor (Dry)',
+      'wet': 'स्थिति सेंसर (गीला)',
+      'other': 'स्थिति सेंसर (सूखा)',
     });
     return '$_temp0';
   }
 
   @override
-  String get tankArtStatusSensorLabel => 'Status Sensor';
+  String get tankArtStatusSensorLabel => 'स्थिति सेंसर';
 
   @override
-  String get tankArtWet => '(Wet)';
+  String get tankArtWet => '(गीला)';
 
   @override
-  String get tankArtDry => '(Dry)';
+  String get tankArtDry => '(सूखा)';
 
   @override
-  String get levelWordEmpty => 'Empty';
+  String get levelWordEmpty => 'खाली';
 
   @override
-  String get levelWordLow => 'Low';
+  String get levelWordLow => 'कम';
 
   @override
-  String get levelWordHalf => 'Half';
+  String get levelWordHalf => 'आधी';
 
   @override
-  String get levelWordGood => 'Good';
+  String get levelWordGood => 'अच्छा';
 
   @override
-  String get levelWordHigh => 'High';
+  String get levelWordHigh => 'ज़्यादा';
 
   @override
-  String get levelWordFull => 'Full';
+  String get levelWordFull => 'पूरी';
 
   @override
-  String get levelStageEmpty => 'Empty';
+  String get levelStageEmpty => 'खाली';
 
   @override
-  String get levelStageLow => 'Low';
+  String get levelStageLow => 'कम';
 
   @override
-  String get levelStageHalf => 'Half';
+  String get levelStageHalf => 'आधी';
 
   @override
-  String get levelStageHigh => 'High';
+  String get levelStageHigh => 'ज़्यादा';
 
   @override
-  String get levelStageFull => 'Full';
+  String get levelStageFull => 'पूरी';
 
   @override
-  String get appearanceHeader => 'APPEARANCE';
+  String get appearanceHeader => 'दिखावट';
 
   @override
-  String get appearanceLight => 'Light';
+  String get appearanceLight => 'लाइट';
 
   @override
-  String get appearanceDark => 'Dark';
+  String get appearanceDark => 'डार्क';
 
   @override
-  String get appearanceSystem => 'System';
+  String get appearanceSystem => 'सिस्टम';
 
   @override
   String get appearanceFollowsPhoneSLight =>
-      'Follows your phone’s light / dark setting.';
+      'आपके फ़ोन की लाइट / डार्क सेटिंग के अनुसार चलता है।';
 
   @override
-  String get appearanceSavedDeviceOnly => 'Saved on this device only.';
+  String get appearanceSavedDeviceOnly => 'केवल इसी डिवाइस पर सेव किया गया।';
 
   @override
-  String get language => 'Language';
+  String get language => 'भाषा';
 
   @override
-  String get languageHeader => 'LANGUAGE';
+  String get languageHeader => 'भाषा';
 
   @override
   String get languageSavedOnAccount =>
-      'Saved on your account and used on every phone you sign in on.';
+      'आपके खाते पर सेव होती है और आप जिस भी फ़ोन पर साइन इन करें वहाँ इस्तेमाल होती है।';
 
   @override
-  String get languageSubtitle => 'App language';
+  String get languageSubtitle => 'ऐप की भाषा';
 
   @override
-  String get homeCmdGeneric => 'Command';
+  String get homeCmdGeneric => 'कमांड';
 }
