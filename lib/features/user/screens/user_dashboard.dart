@@ -11,9 +11,10 @@ import '../providers/user_device_provider.dart';
 import '../widgets/tank_art_view.dart';
 import '../../../models/device_status_model.dart';
 import '../../../models/device_config_model.dart';
-import '../../../models/level_stage.dart';
 import '../../../app_colors.dart';
 import '../../../theme/appearance_card.dart';
+import '../../../l10n/language_card.dart';
+import '../../../l10n/locale_controller.dart';
 import '../../../models/firmware_release_model.dart';
 import '../widgets/firmware_card.dart';
 import '../widgets/link_check_card.dart';
@@ -26,6 +27,8 @@ import '../providers/water_usage.dart';
 import '../../../models/history_entry_model.dart';
 import 'alerts_screen.dart';
 import '../providers/alerts_provider.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/model_labels.dart';
 
 // ─── Shared style ─────────────────────────────────────────────────────────────
 const _kShadow = [
@@ -43,15 +46,15 @@ class _SrcDef {
   final Color    color;
 }
 
-const _kSrcDefs = <_SrcDef>[
-  _SrcDef('open_well',     'Open Well',      Icons.water,                 Color(0xFF0EA5E9)),
-  _SrcDef('ug_tank',       'UG Tank',        Icons.storage,               Color(0xFF64748B)),
-  _SrcDef('borewell',      'Borewell',       Icons.settings_backup_restore, Color(0xFF7C3AED)),
-  _SrcDef('river',         'River',          Icons.waves,                 Color(0xFF0284C7)),
-  _SrcDef('municipal',     'Municipal',      Icons.location_city,         Color(0xFF059669)),
-  _SrcDef('overhead_tank', 'Overhead Tank',  Icons.water_damage,          Color(0xFF0369A1)),
-  _SrcDef('rainwater',     'Rainwater',      Icons.grain,                 Color(0xFF4338CA)),
-  _SrcDef('custom',        'Custom',         Icons.tune,                  Color(0xFF94A3B8)),
+List<_SrcDef> get _kSrcDefs => <_SrcDef>[
+  _SrcDef('open_well',     l10nNow.homeOpenWell,      Icons.water,                 Color(0xFF0EA5E9)),
+  _SrcDef('ug_tank',       l10nNow.homeUgTank,        Icons.storage,               Color(0xFF64748B)),
+  _SrcDef('borewell',      l10nNow.homeBorewell,       Icons.settings_backup_restore, Color(0xFF7C3AED)),
+  _SrcDef('river',         l10nNow.homeRiver,          Icons.waves,                 Color(0xFF0284C7)),
+  _SrcDef('municipal',     l10nNow.homeMunicipal,      Icons.location_city,         Color(0xFF059669)),
+  _SrcDef('overhead_tank', l10nNow.settingsOverheadTank,  Icons.water_damage,          Color(0xFF0369A1)),
+  _SrcDef('rainwater',     l10nNow.homeRainwater,      Icons.grain,                 Color(0xFF4338CA)),
+  _SrcDef('custom',        l10nNow.homeCustom,         Icons.tune,                  Color(0xFF94A3B8)),
 ];
 
 _SrcDef _srcDef(String id) =>
@@ -117,7 +120,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
   Widget build(BuildContext context) {
     // If launched with a specific device (from OwnerHomeScreen), skip lookup.
     if (widget.deviceId != null) {
-      return _dashboardScaffold(widget.deviceId!, widget.deviceName ?? 'My Tank');
+      return _dashboardScaffold(widget.deviceId!, widget.deviceName ?? context.l10n.defaultHubName);
     }
     final deviceAsync = ref.watch(userDeviceProvider);
     return Scaffold(
@@ -135,7 +138,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
   // ── No device ─────────────────────────────────────────────────────────────
   Widget _noDeviceScaffold() => Scaffold(
     backgroundColor: _kBg,
-    appBar: _buildAppBar('My Tank', null, false, 'open_well', ''),
+    appBar: _buildAppBar(context.l10n.defaultHubName, null, false, 'open_well', ''),
     body: Center(child: Column(mainAxisAlignment: MainAxisAlignment.center,
         children: [
       Container(padding: const EdgeInsets.all(28),
@@ -145,11 +148,11 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
           child: Icon(Icons.water_drop_outlined, size: 56,
               color: AppColors.primary)),
       const SizedBox(height: 20),
-      Text('No device assigned',
+      Text(context.l10n.homeNoDeviceAssigned,
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700,
               color: AppColors.textPrimary)),
       const SizedBox(height: 8),
-      Text('Contact your administrator.',
+      Text(context.l10n.homeContactAdministrator,
           style: TextStyle(color: AppColors.textSecondary)),
     ])),
   );
@@ -183,11 +186,11 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
                   child: Icon(Icons.wifi_off_rounded, size: 48,
                       color: AppColors.textDisabled)),
               const SizedBox(height: 16),
-              Text('Waiting for first reading…',
+              Text(context.l10n.homeWaitingFirstReading,
                   style: TextStyle(fontSize: 16, color: AppColors.textSecondary,
                       fontWeight: FontWeight.w500)),
               const SizedBox(height: 6),
-              Text('Hub will connect once powered on.',
+              Text(context.l10n.homeHubWillConnectOnce,
                   style: TextStyle(fontSize: 13, color: AppColors.textDisabled)),
             ])));
         }
@@ -253,7 +256,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
       actions: [
         IconButton(
           icon: const Icon(Icons.logout_outlined, size: 20),
-          tooltip: 'Sign out',
+          tooltip: context.l10n.signOut,
           onPressed: () async {
             if (!await confirmSignOut(context)) return;
             await ref.read(authRepositoryProvider).signOut();
@@ -362,11 +365,11 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
       ],
       _CompactStatusCard(
         icon: Icons.router_outlined,
-        label: 'Hub',
-        value: status.isOnline ? 'Online' : 'Offline',
+        label: context.l10n.homeHub,
+        value: status.isOnline ? context.l10n.online : context.l10n.offline,
         valueColor: status.isOnline ? AppColors.success : AppColors.textDisabled,
         subtitle: status.nodePaired == true
-            ? 'Node signal: ${_signalLabel(status.nodeSignal)}' : null,
+            ? context.l10n.homeNodeSignal(_signalLabel(status.nodeSignal)) : null,
         iconColor: status.isOnline ? AppColors.success : AppColors.textDisabled,
       ),
     ]);
@@ -411,19 +414,19 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
     shadowColor: Colors.black12,
     elevation: 8,
     destinations: [
-      const NavigationDestination(
+      NavigationDestination(
           icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-      const NavigationDestination(
-          icon: Icon(Icons.show_chart_rounded), label: 'History'),
+          selectedIcon: Icon(Icons.home_rounded), label: context.l10n.navHome),
+      NavigationDestination(
+          icon: Icon(Icons.show_chart_rounded), label: context.l10n.navHistory),
       NavigationDestination(
         icon: Badge(isLabelVisible: alertCount > 0, label: Text('$alertCount'),
             child: const Icon(Icons.notifications_outlined)),
-        label: 'Alerts',
+        label: context.l10n.navAlerts,
       ),
-      const NavigationDestination(
+      NavigationDestination(
           icon: Icon(Icons.settings_outlined),
-          selectedIcon: Icon(Icons.settings_rounded), label: 'Settings'),
+          selectedIcon: Icon(Icons.settings_rounded), label: context.l10n.navSettings),
     ],
   );
 
@@ -440,7 +443,7 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Error: $e'), backgroundColor: AppColors.critical,
+        content: Text(context.l10n.errorWithDetails('$e')), backgroundColor: AppColors.critical,
         behavior: SnackBarBehavior.floating));
     }
   }
@@ -502,7 +505,7 @@ class _WaterSystemPanel extends StatelessWidget {
         child: Row(children: [
           Icon(src.icon, size: 13, color: Colors.white70),
           const SizedBox(width: 5),
-          const Text('WATER SYSTEM',
+          Text(context.l10n.homeWaterSystemHeader,
               style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                   color: Colors.white70, letterSpacing: 1.0)),
           const Spacer(),
@@ -523,7 +526,7 @@ class _WaterSystemPanel extends StatelessWidget {
             Expanded(child: !isOnline
                 ? Padding(
                     padding: const EdgeInsets.only(top: 4, right: 10),
-                    child: Text('Last known level · hub offline',
+                    child: Text(context.l10n.homeLastKnownLevelHub,
                         style: TextStyle(fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: AppColors.textSecondary)))
@@ -566,14 +569,14 @@ class _WaterSystemPanel extends StatelessWidget {
                     ? config!.maxLevelPercent : null,
                 motorInfo: Column(crossAxisAlignment: CrossAxisAlignment.end,
                     mainAxisSize: MainAxisSize.min, children: [
-                  Text(src.id == 'borewell' ? 'SUBMERSIBLE PUMP' : 'MOTOR / PUMP',
+                  Text(src.id == 'borewell' ? context.l10n.homeSubmersiblePumpHeader : context.l10n.homeMotorPumpHeader,
                       textAlign: TextAlign.right,
                       style: TextStyle(
                           fontSize: 9, fontWeight: FontWeight.w600,
                           color: AppColors.textSecondary, letterSpacing: 0.5)),
                   const SizedBox(height: 2),
                   Text(
-                    isRunning ? 'Running' : _motorStaticLabel(status.motorState),
+                    isRunning ? context.l10n.homeRunning : _motorStaticLabel(status.motorState),
                     textAlign: TextAlign.right,
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
                         color: motorColor)),
@@ -585,11 +588,11 @@ class _WaterSystemPanel extends StatelessWidget {
                   Text(srcName, maxLines: 2, overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
                           color: src.color)),
-                  Text('Water Source', style: TextStyle(fontSize: 10,
+                  Text(context.l10n.settingsWaterSource, style: TextStyle(fontSize: 10,
                       color: AppColors.textSecondary)),
                   if (src.id == 'ug_tank') ...[
                     const SizedBox(height: 3),
-                    Text('Level monitoring off',
+                    Text(context.l10n.homeLevelMonitoringOff,
                         style: TextStyle(fontSize: 9,
                             color: AppColors.textDisabled)),
                   ],
@@ -609,7 +612,7 @@ class _WaterSystemPanel extends StatelessWidget {
             Icon(Icons.router_outlined, size: 15,
                 color: AppColors.textSecondary),
             const SizedBox(width: 6),
-            Flexible(child: Text(hubName.isEmpty ? 'My Hub' : hubName,
+            Flexible(child: Text(hubName.isEmpty ? context.l10n.homeMyHub : hubName,
                 maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary))),
@@ -621,20 +624,20 @@ class _WaterSystemPanel extends StatelessWidget {
 
   String _fmtTime(DateTime dt) {
     final diff = DateTime.now().difference(dt);
-    if (diff.inSeconds < 60) return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours   < 24) return '${diff.inHours}h ago';
-    return '${diff.inDays}d ago';
+    if (diff.inSeconds < 60) return l10nNow.justNow;
+    if (diff.inMinutes < 60) return l10nNow.minutesAgo(diff.inMinutes);
+    if (diff.inHours   < 24) return l10nNow.hoursAgo(diff.inHours);
+    return l10nNow.daysAgo(diff.inDays);
   }
 
   String _motorStaticLabel(String s) => switch (s) {
-    'idle'      => 'Idle',
-    'requested' => 'Starting…',
-    'running'   => 'Starting…',
-    'stopping'  => 'Stopping…',
-    'cooldown'  => 'Cooldown',
-    'fault'     => 'Fault',
-    _           => 'Standby',
+    'idle'      => l10nNow.homeIdle,
+    'requested' => l10nNow.homeMotorStarting,
+    'running'   => l10nNow.homeMotorStarting,
+    'stopping'  => l10nNow.homeMotorStoppingShort,
+    'cooldown'  => l10nNow.homeCooldown,
+    'fault'     => l10nNow.homeFault,
+    _           => l10nNow.homeStandby,
   };
 }
 
@@ -663,27 +666,27 @@ class _StatusMark extends StatelessWidget {
 
 ({String label, Color color}) _ohtNodeState(DeviceStatusModel s) {
   if (s.nodePaired == false) {
-    return (label: 'No node', color: AppColors.textDisabled);
+    return (label: l10nNow.homeNoNode, color: AppColors.textDisabled);
   }
-  if (s.isStale) return (label: 'Unknown', color: AppColors.textDisabled);
+  if (s.isStale) return (label: l10nNow.unknown, color: AppColors.textDisabled);
   if (s.levelValidity == AppConstants.levelValid) {
-    return (label: 'Online', color: AppColors.success);
+    return (label: l10nNow.online, color: AppColors.success);
   }
   if (s.levelValidity == 'fault') {
-    return (label: 'Float fault', color: AppColors.warning);
+    return (label: l10nNow.homeFloatFault, color: AppColors.warning);
   }
-  return (label: 'Offline', color: AppColors.critical);
+  return (label: l10nNow.offline, color: AppColors.critical);
 }
 
 ({String label, Color color}) _ugNodeState(DeviceStatusModel s) {
-  if (s.isStale) return (label: 'Unknown', color: AppColors.textDisabled);
+  if (s.isStale) return (label: l10nNow.unknown, color: AppColors.textDisabled);
   if (s.ugTankLevelValidity == AppConstants.levelValid) {
-    return (label: 'Online', color: AppColors.success);
+    return (label: l10nNow.online, color: AppColors.success);
   }
   if (s.ugTankLevelValidity == 'fault') {
-    return (label: 'Float fault', color: AppColors.warning);
+    return (label: l10nNow.homeFloatFault, color: AppColors.warning);
   }
-  return (label: 'Offline', color: AppColors.critical);
+  return (label: l10nNow.offline, color: AppColors.critical);
 }
 
 /// Info block for one tank: name, online mark, level, size, floats.
@@ -706,11 +709,11 @@ class _TankInfoBlock extends StatelessWidget {
     final valid = s.levelValidity == AppConstants.levelValid;
     final stage = valid ? c?.ohtStage(s.waterLevelPercent) : null;
     return _TankInfoBlock(
-      title: 'OVERHEAD TANK',
+      title: l10nNow.homeOverheadTankHeader,
       state: _ohtNodeState(s),
       valid: valid,
       percent: s.waterLevelPercent,
-      stageLabel: stage?.label,
+      stageLabel: stage?.text(l10nNow),
       color: !valid ? AppColors.textDisabled
           : stage != null ? AppColors.forStage(stage)
           : AppColors.forLevel(s.waterLevelPercent),
@@ -725,11 +728,11 @@ class _TankInfoBlock extends StatelessWidget {
     final valid = s.ugTankLevelValidity == AppConstants.levelValid;
     final stage = valid ? c?.ugStage(s.ugTankLevelPercent) : null;
     return _TankInfoBlock(
-      title: 'UG TANK',
+      title: l10nNow.homeUgTankHeader,
       state: _ugNodeState(s),
       valid: valid,
       percent: s.ugTankLevelPercent,
-      stageLabel: stage?.label,
+      stageLabel: stage?.text(l10nNow),
       color: stage != null
           ? AppColors.forStage(stage) : AppColors.textDisabled,
       capacityLitres: c?.ugTankCapacityLitres ?? 0,
@@ -791,7 +794,7 @@ class _TankInfoBlock extends StatelessWidget {
         Icon(ok ? Icons.check_circle : bad ? Icons.error : Icons.help_outline,
             size: 14, color: fc),
         const SizedBox(width: 4),
-        Text('Floats ${ok ? 'OK' : bad ? 'wrong' : 'no data'}',
+        Text(context.l10n.homeFloatsState(ok ? 'ok' : bad ? 'wrong' : 'none'),
             style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                 color: fc)),
       ]),
@@ -824,11 +827,11 @@ class _CommandStatusBanner extends ConsumerStatefulWidget {
 class _CommandStatusBannerState extends ConsumerState<_CommandStatusBanner> {
   bool _autoDismissed = false;
 
-  static const _cmdLabels = {
-    AppConstants.cmdMotorOn:      'Motor Start',
-    AppConstants.cmdMotorOff:     'Motor Stop',
-    AppConstants.cmdReturnToAuto: 'Return to Auto',
-    AppConstants.cmdMotorFaultClear: 'Clear Fault',
+  static Map<String, String> get _cmdLabels => {
+    AppConstants.cmdMotorOn:      l10nNow.homeMotorStart,
+    AppConstants.cmdMotorOff:     l10nNow.homeMotorStop,
+    AppConstants.cmdReturnToAuto: l10nNow.homeReturnAuto,
+    AppConstants.cmdMotorFaultClear: l10nNow.homeMotorClearFault,
   };
 
   /// Why a command failed: the hub's own message if it sent one, otherwise
@@ -838,9 +841,9 @@ class _CommandStatusBannerState extends ConsumerState<_CommandStatusBanner> {
     if (msg is String && msg.trim().isNotEmpty) return msg.trim();
     if (widget.commandType == AppConstants.cmdMotorOn) {
       return switch (widget.motorState) {
-        AppConstants.motorCooldown => 'cooling down',
-        AppConstants.motorFault    => 'motor fault',
-        AppConstants.motorStopping => 'motor is stopping',
+        AppConstants.motorCooldown => context.l10n.homeCoolingDown,
+        AppConstants.motorFault    => context.l10n.homeMotorFault,
+        AppConstants.motorStopping => context.l10n.homeMotorStopping,
         _                          => null,
       };
     }
@@ -855,13 +858,13 @@ class _CommandStatusBannerState extends ConsumerState<_CommandStatusBanner> {
     return async.when(
       loading: () => _banner(
         icon: Icons.hourglass_top_rounded,
-        label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Sending…',
+        label: context.l10n.homeCmdSending(_cmdLabels[widget.commandType] ?? context.l10n.homeCmdGeneric),
         color: AppColors.primary,
         showDismiss: false,
       ),
       error: (err, st) => _banner(
         icon: Icons.error_outline_rounded,
-        label: 'Command failed to send',
+        label: context.l10n.homeCommandFailedSend,
         color: AppColors.critical,
         showDismiss: true,
       ),
@@ -869,7 +872,7 @@ class _CommandStatusBannerState extends ConsumerState<_CommandStatusBanner> {
         if (data == null) {
           return _banner(
             icon: Icons.hourglass_top_rounded,
-            label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Sending…',
+            label: context.l10n.homeCmdSending(_cmdLabels[widget.commandType] ?? context.l10n.homeCmdGeneric),
             color: AppColors.primary,
             showDismiss: false,
           );
@@ -879,7 +882,7 @@ class _CommandStatusBannerState extends ConsumerState<_CommandStatusBanner> {
           case AppConstants.cmdPending:
             return _banner(
               icon: Icons.hourglass_bottom_rounded,
-              label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Pending…',
+              label: context.l10n.homeCmdPending(_cmdLabels[widget.commandType] ?? context.l10n.homeCmdGeneric),
               color: AppColors.primary,
               showDismiss: false,
             );
@@ -892,22 +895,23 @@ class _CommandStatusBannerState extends ConsumerState<_CommandStatusBanner> {
             }
             return _banner(
               icon: Icons.check_circle_outline_rounded,
-              label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Done',
+              label: context.l10n.homeCmdDone(_cmdLabels[widget.commandType] ?? context.l10n.homeCmdGeneric),
               color: AppColors.success,
               showDismiss: true,
             );
           case AppConstants.cmdFailed:
             return _banner(
               icon: Icons.cancel_outlined,
-              label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Failed'
-                  '${_failReason(data) != null ? ': ${_failReason(data)}' : ''}',
+              label: context.l10n.homeCmdFailed(
+                  _cmdLabels[widget.commandType] ?? context.l10n.homeCmdGeneric,
+                  _failReason(data) != null ? ': ${_failReason(data)}' : ''),
               color: AppColors.critical,
               showDismiss: true,
             );
           case AppConstants.cmdExpired:
             return _banner(
               icon: Icons.timer_off_outlined,
-              label: '${_cmdLabels[widget.commandType] ?? 'Command'} — Expired (hub offline?)',
+              label: context.l10n.homeCmdExpired(_cmdLabels[widget.commandType] ?? context.l10n.homeCmdGeneric),
               color: AppColors.warning,
               showDismiss: true,
             );
@@ -997,31 +1001,29 @@ class _WaterTodayCard extends ConsumerWidget {
             Icon(Icons.water_drop_outlined, size: 14,
                 color: AppColors.textSecondary),
             const SizedBox(width: 6),
-            Text('WATER TODAY', style: TextStyle(fontSize: 11,
+            Text(context.l10n.homeMotorWaterTodayHeader, style: TextStyle(fontSize: 11,
                 fontWeight: FontWeight.w700, letterSpacing: 1.0,
                 color: AppColors.textSecondary)),
             const Spacer(),
-            Text('Last 24 h', style: TextStyle(fontSize: 10,
+            Text(context.l10n.homeMotorLast24H, style: TextStyle(fontSize: 10,
                 color: AppColors.textDisabled)),
           ]),
           const SizedBox(height: 8),
           Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            stat('Filled', has ? '+${vol(u!.filledPct)}' : '\u2014',
+            stat(context.l10n.homeMotorFilled, has ? '+${vol(u!.filledPct)}' : '\u2014',
                 has ? unit : null, AppColors.success),
             vDiv(),
-            stat('Used', has ? vol(u!.usedPct) : '\u2014',
+            stat(context.l10n.homeMotorUsed, has ? vol(u!.usedPct) : '\u2014',
                 has ? unit : null, AppColors.secondary),
             vDiv(),
-            stat('Level range',
+            stat(context.l10n.homeMotorLevelRange,
                 has ? '${u!.minLevel}\u2013${u!.maxLevel}' : '\u2014',
                 has ? '%' : null, AppColors.textPrimary),
           ]),
           const SizedBox(height: 6),
           Text(cap > 0
-                  ? 'Logic-based consumption estimate from the tank level '
-                    'sensors \u00b7 tank size $cap L'
-                  : 'Logic-based consumption estimate from the tank level '
-                    'sensors \u00b7 set the tank size in Settings for litres',
+                  ? context.l10n.homeMotorWaterEstimate('$cap')
+                  : context.l10n.homeMotorWaterEstimateNoSize,
               style: TextStyle(fontSize: 10, height: 1.3,
                   color: AppColors.textDisabled)),
         ]),
@@ -1113,32 +1115,30 @@ class _MotorCard extends StatelessWidget {
       if (state == AppConstants.motorCooldown)
         _InfoBox(
           icon: Icons.ac_unit_rounded, color: AppColors.info,
-          title: 'Motor is resting',
-          note: 'After every run the motor takes a short rest. This protects '
-              'it from overheating and from starting again and again.',
+          title: context.l10n.homeMotorMotorResting,
+          note: context.l10n.homeMotorAfterEveryRunMotor,
           child: _CooldownText(
               since: status.motorStateSince, seconds: status.cooldownSeconds),
         ),
       if (starting)
         _InfoBox(
           icon: Icons.hourglass_top_rounded, color: AppColors.warning,
-          title: 'Motor is starting',
-          note: 'Waiting for the motor to draw current. This takes a few seconds.',
+          title: context.l10n.homeMotorMotorStarting,
+          note: context.l10n.homeMotorWaitingMotorDrawCurrent,
         ),
       if (state == AppConstants.motorStopping)
         _InfoBox(
           icon: Icons.stop_circle_outlined, color: AppColors.warning,
-          title: 'Motor is stopping',
-          note: 'It will rest for a short time before it can start again.',
+          title: context.l10n.homeMotorMotorStopping,
+          note: context.l10n.homeMotorWillRestShortTime,
         ),
       if (state == AppConstants.motorFault) ...[
         _InfoBox(
           icon: Icons.error_outline_rounded, color: AppColors.critical,
-          title: 'Motor fault',
+          title: context.l10n.homeMotorMotorFault,
           note: (status.faultReason ?? '').isNotEmpty
               ? status.faultReason!
-              : 'The hub stopped the motor to keep it safe. Check the motor '
-                'and wiring, then clear the fault.',
+              : context.l10n.homeMotorHubStoppedMotorKeep,
         ),
         const SizedBox(height: 10),
         FilledButton.icon(
@@ -1149,7 +1149,7 @@ class _MotorCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10))),
           onPressed: () => onCommand(deviceId, AppConstants.cmdMotorFaultClear),
           icon: const Icon(Icons.build_circle_outlined, size: 17),
-          label: const Text('Clear Fault',
+          label: Text(context.l10n.homeMotorClearFault,
               style: TextStyle(fontWeight: FontWeight.w700))),
       ],
     ]);
@@ -1261,12 +1261,13 @@ class _CooldownTextState extends State<_CooldownText> {
 
   @override
   Widget build(BuildContext context) {
-    String text = 'Ready to start again shortly';
+    String text = context.l10n.homeMotorReadyStartAgainShortly;
     if (widget.since != null && widget.seconds != null) {
       final left = widget.seconds! -
           DateTime.now().difference(widget.since!).inSeconds;
       if (left > 0) {
-        text = 'Ready to start in ${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')}';
+        text = context.l10n.homeMotorReadyIn(
+            '${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')}');
       }
     }
     return Text(text, style: TextStyle(
@@ -1300,6 +1301,7 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
 
   /// Sends a command and waits (max 20 s) for the hub's answer.
   Future<void> _run(String type, {String? nodeId}) async {
+    final l = context.l10n;
     setState(() { _busy = true; _pairingId = nodeId; });
     try {
       final ref = await _cmds.add({
@@ -1317,16 +1319,16 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
       final ok  = done.data()?['status'] == AppConstants.cmdSucceeded;
       final msg = (done.data()?['resultMessage'] as String?) ?? '';
       if (type == AppConstants.cmdScanStart) {
-        _toast(ok ? 'Scanning for tank nodes…'
-                  : 'Scan failed${msg.isEmpty ? '' : ': $msg'}', error: !ok);
+        _toast(ok ? l.homeMotorScanningTankNodes
+                  : l.homeMotorScanFailed(msg.isEmpty ? '' : ': $msg'), error: !ok);
       } else {
-        _toast(ok ? 'Node paired'
-                  : 'Pairing failed${msg.isEmpty ? '' : ': $msg'}', error: !ok);
+        _toast(ok ? l.homeMotorNodePaired
+                  : l.homeMotorPairingFailed(msg.isEmpty ? '' : ': $msg'), error: !ok);
       }
     } on TimeoutException {
-      _toast('The hub did not answer. Is it online?', error: true);
+      _toast(l.hubDidNotAnswer, error: true);
     } catch (e) {
-      _toast('Could not send: $e', error: true);
+      _toast(l.couldNotSend('$e'), error: true);
     } finally {
       if (mounted) setState(() { _busy = false; _pairingId = null; });
     }
@@ -1344,7 +1346,7 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
       Row(children: [
         Icon(Icons.sensors_outlined, size: 14, color: AppColors.textSecondary),
         SizedBox(width: 6),
-        Text('TANK NODE', style: TextStyle(fontSize: 11,
+        Text(context.l10n.nodeTankNodeHeader, style: TextStyle(fontSize: 11,
             fontWeight: FontWeight.w700, color: AppColors.textSecondary,
             letterSpacing: 1.0)),
       ]),
@@ -1357,9 +1359,9 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
             color: paired == true ? AppColors.success : AppColors.textSecondary),
         const SizedBox(width: 8),
         Expanded(child: Text(
-            paired == true ? 'Tank node paired'
-                : paired == false ? 'No tank node paired yet'
-                : 'Node status unknown',
+            paired == true ? context.l10n.nodeTankNodePaired
+                : paired == false ? context.l10n.nodeNoTankNodePaired
+                : context.l10n.nodeNodeStatusUnknown,
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary))),
       ]),
@@ -1378,12 +1380,12 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
         onPressed: (!online || _busy || scanning)
             ? null : () => _run(AppConstants.cmdScanStart),
         icon: const Icon(Icons.radar_outlined, size: 18),
-        label: Text(paired == true ? 'Scan for a new node' : 'Scan for nodes',
+        label: Text(paired == true ? context.l10n.nodeScanNewNode : context.l10n.nodeScanNodes,
             style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       if (!online) ...[
         const SizedBox(height: 6),
-        Text('The hub must be online to scan.',
+        Text(context.l10n.nodeHubMustOnlineScan,
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
       ],
       if (scanning) ...[
@@ -1391,7 +1393,7 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
         LinearProgressIndicator(minHeight: 4,
             color: AppColors.secondary, backgroundColor: AppColors.border),
         const SizedBox(height: 6),
-        Text('Scanning (about 30 s). Power on the tank node now.',
+        Text(context.l10n.nodeScanningAbout30S,
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
       ],
       ..._foundList(),
@@ -1405,7 +1407,7 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
     if (nodes.isEmpty) return const [];
     return [
       const SizedBox(height: 14),
-      Text('Nodes found',
+      Text(context.l10n.nodeNodesFound,
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
               color: AppColors.primary)),
       const SizedBox(height: 8),
@@ -1423,14 +1425,14 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Replace tank node?'),
-          content: Text('Replace node ${oldId ?? 'currently paired'} with '
-              '$newId? The old node will stop reporting.'),
+          title: Text(context.l10n.nodeReplaceTankNode),
+          content: Text(context.l10n.nodeReplaceConfirmBody(
+              oldId ?? context.l10n.nodeCurrentlyPaired, newId)),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel')),
+                child: Text(context.l10n.cancel)),
             FilledButton(onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Replace')),
+                child: Text(context.l10n.nodeReplace)),
           ],
         ),
       );
@@ -1455,10 +1457,10 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-          Text('Node $id', style: TextStyle(fontSize: 14,
+          Text(context.l10n.nodeIdLabel(id), style: TextStyle(fontSize: 14,
               fontWeight: FontWeight.w800, color: AppColors.textPrimary,
               fontFamily: 'monospace')),
-          Text(rssi == null ? 'Signal unknown' : 'Signal $rssi dBm',
+          Text(rssi == null ? context.l10n.nodeSignalUnknown : context.l10n.nodeSignalDbm('$rssi'),
               style: TextStyle(fontSize: 12,
                   color: AppColors.textSecondary)),
         ])),
@@ -1474,7 +1476,7 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
               ? const SizedBox(width: 16, height: 16,
                   child: CircularProgressIndicator(
                       color: Colors.white, strokeWidth: 2))
-              : const Text('Pair', style: TextStyle(fontWeight: FontWeight.w700)),
+              : Text(context.l10n.nodePair, style: TextStyle(fontWeight: FontWeight.w700)),
         ),
       ]),
     );
@@ -1486,10 +1488,10 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
 // ═══════════════════════════════════════════════════════════════════════════════
 // ── Node signal (rating comes from DeviceStatusModel.nodeSignal) ─────────────
 String _signalLabel(String sig) => switch (sig) {
-  AppConstants.signalGood => 'Good',
-  AppConstants.signalOk   => 'OK',
-  AppConstants.signalWeak => 'Weak',
-  _                       => 'No signal',
+  AppConstants.signalGood => l10nNow.nodeGood,
+  AppConstants.signalOk   => l10nNow.ok,
+  AppConstants.signalWeak => l10nNow.nodeWeak,
+  _                       => l10nNow.nodeNoSignal,
 };
 
 Color _signalColor(String sig) => switch (sig) {
@@ -1520,7 +1522,8 @@ class _SignalRow extends StatelessWidget {
     final nums  = <String>[
       if (!none && status.rssi != null) '${status.rssi} dBm',
       if (!none && status.nodeSnr != null)
-        'SNR ${status.nodeSnr!.toStringAsFixed(status.nodeSnr! % 1 == 0 ? 0 : 1)} dB',
+        context.l10n.nodeSnr(status.nodeSnr!
+            .toStringAsFixed(status.nodeSnr! % 1 == 0 ? 0 : 1)),
     ];
     return Row(children: [
       Icon(_signalIcon(sig), size: 20, color: color),
@@ -1544,7 +1547,7 @@ class _NodeSignalCard extends StatelessWidget {
   Widget build(BuildContext context) => _SaasCard(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('TANK NODE SIGNAL', style: TextStyle(fontSize: 10,
+      Text(context.l10n.nodeTankNodeSignalHeader, style: TextStyle(fontSize: 10,
           fontWeight: FontWeight.w700, letterSpacing: 0.8,
           color: AppColors.textSecondary)),
       const SizedBox(height: 6),
@@ -1587,7 +1590,7 @@ class _OnlineBadge extends StatelessWidget {
               color: isOnline ? AppColors.success : AppColors.critical,
               shape: BoxShape.circle)),
       const SizedBox(width: 5),
-      Text(isOnline ? 'Online' : 'Offline',
+      Text(isOnline ? context.l10n.online : context.l10n.offline,
           style: TextStyle(fontSize: 11,
               color: isOnline ? AppColors.success : AppColors.critical,
               fontWeight: FontWeight.w700)),
@@ -1650,28 +1653,28 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
 
     final stateColor = AppColors.forMotorState(state, confirmed);
     final stateLabel = switch (state) {
-      AppConstants.motorIdle      => 'Motor idle',
-      AppConstants.motorRequested => 'Starting\u2026',
-      AppConstants.motorRunning   => confirmed ? 'Motor running' : 'Starting\u2026',
-      AppConstants.motorStopping  => 'Stopping\u2026',
-      AppConstants.motorCooldown  => 'Motor resting',
-      AppConstants.motorFault     => 'Motor fault',
-      _                           => 'Unknown',
+      AppConstants.motorIdle      => context.l10n.homeMotorMotorIdle,
+      AppConstants.motorRequested => context.l10n.homeMotorStarting,
+      AppConstants.motorRunning   => confirmed ? context.l10n.homeMotorMotorRunning : context.l10n.homeMotorStarting,
+      AppConstants.motorStopping  => context.l10n.homeMotorStoppingShort,
+      AppConstants.motorCooldown  => context.l10n.homeMotorRestingState,
+      AppConstants.motorFault     => context.l10n.homeMotorMotorFault,
+      _                           => context.l10n.unknown,
     };
 
     // Why the buttons are locked (null = usable).
     final String? lockReason;
     if (config != null && !config.motorEnabled) {
-      lockReason = 'Motor control is off in Settings';
+      lockReason = context.l10n.homeMotorMotorControlOffSettings;
     } else if (status.isStale) {
-      lockReason = 'Hub is offline';
+      lockReason = context.l10n.hubIsOffline;
     } else if (isAuto) {
-      lockReason = 'Auto mode \u2014 level-based control';
+      lockReason = context.l10n.homeMotorAutoModeLevelBased;
     } else {
       lockReason = switch (state) {
-        AppConstants.motorStopping => 'Stopping \u2014 please wait',
-        AppConstants.motorCooldown => 'Resting \u2014 ready to start soon',
-        AppConstants.motorFault    => 'Fault \u2014 see the message below',
+        AppConstants.motorStopping => context.l10n.homeMotorStoppingPleaseWait,
+        AppConstants.motorCooldown => context.l10n.homeMotorRestingReadyStartSoon,
+        AppConstants.motorFault    => context.l10n.homeMotorFaultSeeMessageBelow,
         _                          => null,
       };
     }
@@ -1688,16 +1691,17 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
     final ampColor = amps == null
         ? AppColors.textDisabled : AppColors.forCurrent(amps);
     final String ampMsg;
-    if (amps == null)                      { ampMsg = 'Waiting for the current sensor'; }
-    else if (over)                         { ampMsg = 'High current \u2014 motor is overloaded'; }
+    if (amps == null)                      { ampMsg = context.l10n.homeMotorWaitingCurrentSensor; }
+    else if (over)                         { ampMsg = context.l10n.homeMotorHighCurrentMotorOverloaded; }
     else if (status.motorConfirmedRunning) {
       final since = status.motorRunningSince;
       ampMsg = since == null
-          ? 'Motor is running normally'
-          : 'Running normally \u00b7 ${_fmtRun(DateTime.now().difference(since))}';
+          ? context.l10n.homeMotorMotorRunningNormally
+          : context.l10n.homeMotorRunningFor(
+              _fmtRun(DateTime.now().difference(since)));
     }
-    else if (amps < 0.5)                   { ampMsg = 'Motor is off \u2014 no current'; }
-    else                                   { ampMsg = 'Low current'; }
+    else if (amps < 0.5)                   { ampMsg = context.l10n.homeMotorMotorOffNoCurrent; }
+    else                                   { ampMsg = context.l10n.homeMotorLowCurrent; }
 
     return _SaasCard(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
@@ -1721,7 +1725,7 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
           ])),
           const SizedBox(width: 12),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(three ? 'CURRENT \u00b7 3 PHASE' : 'MOTOR CURRENT',
+            Text(three ? context.l10n.homeMotorCurrent3PhaseHeader : context.l10n.homeMotorMotorCurrentHeader,
                 style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
                     letterSpacing: 0.9, color: AppColors.textSecondary)),
             const SizedBox(height: 2),
@@ -1741,8 +1745,7 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
         Text.rich(TextSpan(children: [
           TextSpan(text: ampMsg, style: TextStyle(fontSize: 12,
               fontWeight: FontWeight.w700, color: ampColor)),
-          TextSpan(text: '  \u00b7  Safe limit below '
-              '${AppConstants.ctOverloadThresholdAmps.toStringAsFixed(0)} A',
+          TextSpan(text: context.l10n.homeMotorSafeLimitBelow(AppConstants.ctOverloadThresholdAmps.toStringAsFixed(0)),
               style: TextStyle(fontSize: 12,
                   color: AppColors.textSecondary)),
         ])),
@@ -1783,11 +1786,11 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
             _pushButton(
-              label: 'OFF', color: const Color(0xFFD32F2F),
+              label: context.l10n.homeMotorOffButton, color: const Color(0xFFD32F2F),
               enabled: canStop, locked: locked, glow: running,
               onTap: () => _confirm(context, true)),
             _pushButton(
-              label: 'ON', color: const Color(0xFF2E9E4F),
+              label: context.l10n.homeMotorOnButton, color: const Color(0xFF2E9E4F),
               enabled: canStart, locked: locked, glow: false,
               onTap: () => _confirm(context, false)),
           ]),
@@ -1834,21 +1837,21 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(stop ? 'Stop the motor?' : 'Start the motor?',
+        title: Text(stop ? context.l10n.homeMotorStopMotor : context.l10n.homeMotorStartMotor,
             style: const TextStyle(fontWeight: FontWeight.w800)),
         content: Text(stop
-            ? 'The motor will be switched off now.'
-            : 'Make sure the source has water. The motor will be switched on now.'),
+            ? context.l10n.homeMotorMotorWillSwitchedOff
+            : context.l10n.homeMotorMakeSureSourceHas),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('No')),
+              child: Text(context.l10n.no)),
           FilledButton(
               style: FilledButton.styleFrom(
                   backgroundColor:
                       stop ? AppColors.critical : AppColors.success),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Yes')),
+              child: Text(context.l10n.yes)),
         ],
       ),
     );
@@ -1965,13 +1968,13 @@ class _TodayTilesState extends ConsumerState<_TodayTiles> {
 
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       tile(
-        label: 'MOTOR \u00b7 LAST 24 H',
+        label: context.l10n.homeMotorMotorLast24HHeader,
         body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           big(loading || noData ? '\u2014' : _fmt(total)),
           const SizedBox(height: 2),
-          Text(loading ? 'Loading\u2026'
-              : noData ? 'No readings yet'
-              : runs == 1 ? '1 run' : '$runs runs', style: small),
+          Text(loading ? context.l10n.homeMotorLoading
+              : noData ? context.l10n.noReadingsYet
+              : context.l10n.homeMotorRunsCount(runs), style: small),
           const SizedBox(height: 8),
           SizedBox(height: 8, child: CustomPaint(
               painter: _RunStripPainter(spans: spans,
@@ -1982,12 +1985,12 @@ class _TodayTilesState extends ConsumerState<_TodayTiles> {
       ),
       const SizedBox(width: 10),
       tile(
-        label: 'PEAK CURRENT',
+        label: context.l10n.homeMotorPeakCurrentHeader,
         body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           big(peak == null ? '\u2014' : peak.toStringAsFixed(1), unit: 'A',
               color: peak == null ? null : AppColors.forCurrent(peak)),
           const SizedBox(height: 2),
-          Text('Limit ${AppConstants.ctOverloadThresholdAmps.toStringAsFixed(0)} A',
+          Text(context.l10n.homeMotorLimit(AppConstants.ctOverloadThresholdAmps.toStringAsFixed(0)),
               style: small),
           const SizedBox(height: 8),
           _CurrentBar(amps: peak),
@@ -2172,7 +2175,7 @@ class _ModePill extends StatelessWidget {
       border: Border.all(
           color: (isAuto ? AppColors.success : AppColors.warning)
               .withValues(alpha: 0.4))),
-    child: Text(isAuto ? '⚡ Auto' : '✋ Manual',
+    child: Text(isAuto ? context.l10n.homeMotorAuto : context.l10n.homeMotorManual,
         style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
             color: isAuto ? AppColors.success : AppColors.warning)),
   );
@@ -2192,8 +2195,8 @@ class _StaleBanner extends StatelessWidget {
       const Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 15),
       const SizedBox(width: 8),
       Expanded(child: Text(
-        isOnline ? 'Data may be outdated'
-            : 'Device offline — showing last reading',
+        isOnline ? context.l10n.homeMotorDataMayOutdated
+            : context.l10n.homeMotorDeviceOfflineShowingLast,
         style: const TextStyle(fontSize: 12, color: Color(0xFFE65100)))),
     ]),
   );
@@ -2459,23 +2462,24 @@ class _DeviceSettingsEditorState
   final Map<String, DateTime> _lastSaved = {};
 
   // Words a person may type for each block (the block title is added too).
-  static const Map<String, String> _kw = {
-    'appearance': 'appearance theme light dark mode system display colour color night',
-    'source':     'water source type borewell well municipal supply tanker custom name',
-    'oht':        'overhead tank oht top tank size volume capacity litres liters float floats level levels percent threshold motor start stop minimum maximum',
-    'ug':         'underground tank ug sump size volume capacity litres liters float floats top middle bottom level monitoring',
-    'mode':       'operating mode auto automatic manual status only local control',
-    'motor':      'motor settings protection control enabled lock cooldown rest max run time level not rising no rise inlet no water check wait grace start motor type phase single three pump',
-    'node':       'tank node scan pair paired sensor link check signal radio noise strength rssi snr quality replace offline',
-    'firmware':   'hub firmware update upgrade ota version install',
-    'alerts':     'alert alerts rules notification notifications phone push test low level overload current amps offline tank node beep buzzer sound siren',
+  static Map<String, String> get _kw => {
+    'appearance': l10nNow.settingsAppearanceThemeLightDark,
+    'language':   'language english marathi hindi मराठी हिंदी भाषा translate',
+    'source':     l10nNow.settingsWaterSourceTypeBorewell,
+    'oht':        l10nNow.settingsOverheadTankOhtTop,
+    'ug':         l10nNow.settingsUndergroundTankUgSump,
+    'mode':       l10nNow.settingsOperatingModeAutoAutomatic,
+    'motor':      l10nNow.settingsMotorSettingsProtectionControl,
+    'node':       l10nNow.settingsTankNodeScanPair,
+    'firmware':   l10nNow.settingsHubFirmwareUpdateUpgrade,
+    'alerts':     l10nNow.settingsAlertAlertsRulesNotification,
   };
-  static const Map<String, String> _titles = {
-    'appearance': 'Appearance',     'source': 'Water Source',
-    'oht':        'Overhead Tank',  'ug':     'Underground Tank',
-    'mode':       'Operating Mode', 'motor':  'Motor Settings',
-    'node':       'Tank Node',      'firmware': 'Hub Firmware',
-    'alerts':     'Alert Rules',
+  static Map<String, String> get _titles => {
+    'appearance': l10nNow.settingsAppearance,     'source': l10nNow.settingsWaterSource,
+    'oht':        l10nNow.settingsOverheadTank,  'ug':     l10nNow.settingsUndergroundTank,
+    'mode':       l10nNow.settingsOperatingMode, 'motor':  l10nNow.settingsMotorSettings,
+    'node':       l10nNow.settingsTankNode,      'firmware': l10nNow.settingsHubFirmware,
+    'alerts':     l10nNow.settingsAlertRules,    'language': l10nNow.language,
   };
 
   /// Every word typed must appear in the block's title or keywords, so
@@ -2500,16 +2504,12 @@ class _DeviceSettingsEditorState
       if (widget.config.sourceType == AppConstants.sourceUgTank) 'ug',
       'mode',
       if (_mode != AppConstants.modeStatusOnly) 'motor',
-      'node', 'firmware', 'alerts',
+      'node', 'firmware', 'alerts', 'language',
     ];
     return ids.any((k) => _matches(k, _titles[k]!));
   }
 
-  String _fmtTime(DateTime t) {
-    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
-    final m = t.minute.toString().padLeft(2, '0');
-    return '$h:$m ${t.hour >= 12 ? 'PM' : 'AM'}';
-  }
+  String _fmtTime(DateTime t) => fmtClock(t);
 
   bool get hasUnsaved => _saveGroups.any(_dirty);
 
@@ -2543,16 +2543,15 @@ class _DeviceSettingsEditorState
     final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Unsaved changes'),
-        content: const Text('Some settings were changed but not saved. '
-            'What would you like to do?'),
+        title: Text(context.l10n.settingsUnsavedChanges),
+        content: Text(context.l10n.settingsSomeSettingsWereChanged),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, 'stay'),
-              child: const Text('Stay')),
+              child: Text(context.l10n.settingsStay)),
           TextButton(onPressed: () => Navigator.pop(ctx, 'discard'),
-              child: const Text('Discard')),
+              child: Text(context.l10n.discard)),
           FilledButton(onPressed: () => Navigator.pop(ctx, 'save'),
-              child: const Text('Save all')),
+              child: Text(context.l10n.settingsSaveAll)),
         ],
       ),
     );
@@ -2585,29 +2584,27 @@ class _DeviceSettingsEditorState
     final mode = id == 'mode', motor = id == 'motor', al = id == 'alerts';
 
     if (oht && _capacityLitres <= 0) {
-      _warn('Overhead tank capacity must be greater than 0'); return;
+      _warn(context.l10n.settingsOverheadTankCapacityMust); return;
     }
     if (src) {
       if (_sourceType == 'custom' && _customNameCtrl.text.trim().isEmpty) {
-        _warn('Enter a custom source name'); return;
+        _warn(context.l10n.settingsEnterCustomSourceName); return;
       }
     }
     if (ug && _ugTankEnabled && !_ugLevelsValid) {
-      _warn('UG levels: bottom < middle < 100 (e.g. 20 / 50 / 100)'); return;
+      _warn(context.l10n.settingsUgLevelsBottomMiddle); return;
     }
     if (al) {
       final amps = double.tryParse(_alertAmpsCtrl.text.trim());
       if (amps == null ||
           amps < DeviceConfigModel.overloadMinAmps ||
           amps > DeviceConfigModel.overloadMaxAmps) {
-        _warn('Motor overload must be between '
-            '${DeviceConfigModel.overloadMinAmps} and '
-            '${DeviceConfigModel.overloadMaxAmps.toStringAsFixed(0)} A');
+        _warn(context.l10n.settingsMotorOverloadMustBetween('${DeviceConfigModel.overloadMinAmps}', DeviceConfigModel.overloadMaxAmps.toStringAsFixed(0)));
         return;
       }
     }
     if (oht && _minLevel >= _maxLevel) {
-      _warn('Motor ON level must be below the motor OFF level'); return;
+      _warn(context.l10n.settingsMotorLevelMustBelow); return;
     }
 
     setState(() { _savingId = id; _savedId = null; });
@@ -2661,7 +2658,7 @@ class _DeviceSettingsEditorState
       if (mounted) {
         setState(() => _savingId = null);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Save failed: ${e is ArgumentError ? e.message : e}'),
+          content: Text(context.l10n.settingsSaveFailed(e is ArgumentError ? e.message : e)),
           backgroundColor: AppColors.critical, behavior: SnackBarBehavior.floating));
       }
     }
@@ -2677,16 +2674,16 @@ class _DeviceSettingsEditorState
       padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
-          saving ? 'Saving\u2026'
-              : saved ? 'All changes saved'
-              : dirty ? 'You have unsaved changes' : 'No changes',
+          saving ? context.l10n.settingsSaving
+              : saved ? context.l10n.settingsAllChangesSaved
+              : dirty ? context.l10n.settingsYouHaveUnsavedChanges : context.l10n.settingsNoChanges,
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
               color: dirty ? AppColors.warning
                   : saved ? AppColors.success : AppColors.textDisabled)),
         if (last != null)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text('Last saved today at ${_fmtTime(last)}',
+            child: Text(context.l10n.settingsLastSavedTodayAt(_fmtTime(last)),
                 style: TextStyle(fontSize: 11,
                     color: AppColors.textSecondary))),
         const SizedBox(height: 10),
@@ -2699,7 +2696,7 @@ class _DeviceSettingsEditorState
               TextButton.icon(
                 onPressed: saving ? null : () => _resetGroup(id),
                 icon: const Icon(Icons.restart_alt_rounded, size: 18),
-                label: const Text('Recommended')),
+                label: Text(context.l10n.settingsRecommended)),
             if (dirty && !saving)
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
@@ -2707,7 +2704,7 @@ class _DeviceSettingsEditorState
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12))),
                 onPressed: () => _discardGroup(id),
-                child: const Text('Discard')),
+                child: Text(context.l10n.discard)),
             SizedBox(height: 42, child: FilledButton.icon(
               style: FilledButton.styleFrom(
                 backgroundColor: saved ? AppColors.success : AppColors.primary,
@@ -2721,7 +2718,7 @@ class _DeviceSettingsEditorState
                           color: Colors.white, strokeWidth: 2.2))
                   : Icon(saved ? Icons.check_rounded : Icons.save_outlined,
                       size: 18),
-              label: Text(saving ? 'Saving' : saved ? 'Saved' : 'Save',
+              label: Text(saving ? context.l10n.settingsSavingButton : saved ? context.l10n.settingsSaved : context.l10n.settingsSave,
                   style: const TextStyle(
                       fontSize: 14, fontWeight: FontWeight.w700)),
             )),
@@ -2735,19 +2732,19 @@ class _DeviceSettingsEditorState
   String? _page;            // null = the list; else the open page id
   bool _quickBusy = false;
 
-  static const _pageDefs = <String, ({String title, IconData icon, Color color,
-      List<String> groups})>{
-    'tanks':  (title: 'Tanks and water source', icon: Icons.water_drop_outlined,
+  static Map<String, ({String title, IconData icon, Color color,
+      List<String> groups})> get _pageDefs => {
+    'tanks':  (title: l10nNow.settingsTanksWaterSource, icon: Icons.water_drop_outlined,
         color: Color(0xFF3B8FD9), groups: ['source', 'oht', 'ug']),
-    'motor':  (title: 'Motor and control', icon: Icons.electric_bolt_outlined,
+    'motor':  (title: l10nNow.settingsMotorControl, icon: Icons.electric_bolt_outlined,
         color: Color(0xFF2E9E6B), groups: ['mode', 'motor']),
-    'alerts': (title: 'Alerts and notifications',
+    'alerts': (title: l10nNow.settingsAlertsNotifications,
         icon: Icons.notifications_active_outlined,
         color: Color(0xFFD98A00), groups: ['alerts']),
-    'node':   (title: 'Tank node and link', icon: Icons.sensors_rounded,
+    'node':   (title: l10nNow.settingsTankNodeLink, icon: Icons.sensors_rounded,
         color: Color(0xFF7C5CD2), groups: ['node']),
-    'device': (title: 'Hub and app', icon: Icons.system_update_alt_rounded,
-        color: Color(0xFF6B7888), groups: ['firmware', 'appearance']),
+    'device': (title: l10nNow.settingsHubApp, icon: Icons.system_update_alt_rounded,
+        color: Color(0xFF6B7888), groups: ['firmware', 'appearance', 'language']),
   };
 
   bool _pageDirty(String page) => _pageDefs[page]!.groups
@@ -2758,26 +2755,22 @@ class _DeviceSettingsEditorState
     switch (page) {
       case 'tanks':
         final ug = c.sourceType == AppConstants.sourceUgTank
-            ? ' \u00b7 Ground ${_fmtVol(c.ugTankCapacityLitres)} L' : '';
-        return '${_srcDef(c.sourceType).label} \u00b7 '
-            'Roof ${_fmtVol(c.tankCapacityLitres)} L$ug';
+            ? context.l10n.settingsSummaryGround(_fmtVol(c.ugTankCapacityLitres)) : '';
+        return context.l10n.settingsSummaryTanks(_srcDef(c.sourceType).label, _fmtVol(c.tankCapacityLitres), ug);
       case 'motor':
         if (c.operatingMode == AppConstants.modeAuto) {
-          return 'Auto \u00b7 starts at ${c.minLevelPercent}%, '
-              'stops at ${c.maxLevelPercent}%';
+          return context.l10n.settingsAutoStartsAtStops('${c.minLevelPercent}', '${c.maxLevelPercent}');
         }
         return c.operatingMode == AppConstants.modeManual
-            ? 'Manual \u00b7 you use the ON and OFF buttons'
-            : 'Status only \u00b7 no motor control';
+            ? context.l10n.settingsManualYouUseOff
+            : context.l10n.settingsStatusOnlyNoMotor;
       case 'alerts':
-        return 'Low level ${c.alertLowLevelPct}% \u00b7 overload '
-            '${c.alertMotorOverloadAmps.toStringAsFixed(1)} A \u00b7 '
-            'offline ${c.alertOfflineMinutes} min';
+        return context.l10n.settingsLowLevelOverloadOffline('${c.alertLowLevelPct}', c.alertMotorOverloadAmps.toStringAsFixed(1), '${c.alertOfflineMinutes}');
       case 'node':
         final paired = ref.watch(deviceStatusProvider(widget.deviceId))
             .valueOrNull?.nodePaired == true;
-        return paired ? 'Paired \u00b7 run a link check here'
-            : 'Not paired yet \u00b7 scan and pair';
+        return paired ? context.l10n.settingsPairedRunLinkCheck
+            : context.l10n.settingsNotPairedYetScan;
       default:
         return _firmwareSubtitle();
     }
@@ -2788,16 +2781,21 @@ class _DeviceSettingsEditorState
   Widget _groupById(String id, {bool flat = false}) {
     switch (id) {
       case 'appearance':
-        return _group('appearance', Icons.contrast_rounded, 'Appearance',
-            'Light, dark or follow phone', [const AppearanceCard()],
+        return _group('appearance', Icons.contrast_rounded, context.l10n.settingsAppearance,
+            context.l10n.settingsLightDarkFollowPhone, [const AppearanceCard()],
             flat: flat);
+      case 'language':
+        return _group('language', Icons.translate_rounded,
+            AppLocalizations.of(context).language,
+            LocaleController.names[ref.watch(localeProvider).code]!,
+            [const LanguageCard()], flat: flat);
       case 'source':
-        return _group('source', Icons.water_drop_outlined, 'Water Source',
+        return _group('source', Icons.water_drop_outlined, context.l10n.settingsWaterSource,
             _srcDef(_sourceType).label, [_sourceSection()],
             saveId: 'source', flat: flat);
       case 'oht':
-        return _group('oht', Icons.water_outlined, 'Overhead Tank',
-            '${_fmtVol(_capacityLitres)} L \u00b7 float levels and motor logic', [
+        return _group('oht', Icons.water_outlined, context.l10n.settingsOverheadTank,
+            context.l10n.settingsOhtSummary(_fmtVol(_capacityLitres)), [
           _tankCapacitySection(),
           _levelConfigSection(),
           if (_mode == AppConstants.modeAuto) _thresholdSection(),
@@ -2806,26 +2804,26 @@ class _DeviceSettingsEditorState
         if (widget.config.sourceType != AppConstants.sourceUgTank) {
           return const SizedBox.shrink();
         }
-        return _group('ug', Icons.storage_rounded, 'Underground Tank',
-            _ugTankEnabled ? 'Monitoring on \u00b7 3 floats' : 'Monitoring off',
+        return _group('ug', Icons.storage_rounded, context.l10n.settingsUndergroundTank,
+            _ugTankEnabled ? context.l10n.settingsMonitoring3Floats : context.l10n.settingsMonitoringOff,
             [_ugTankSection()], saveId: 'ug', flat: flat);
       case 'mode':
-        return _group('mode', Icons.tune_rounded, 'Operating Mode',
+        return _group('mode', Icons.tune_rounded, context.l10n.settingsOperatingMode,
             _mode == AppConstants.modeAuto
-                ? 'Auto'
-                : _mode == AppConstants.modeManual ? 'Manual' : 'Status only',
+                ? context.l10n.modeAuto
+                : _mode == AppConstants.modeManual ? context.l10n.modeManual : context.l10n.modeStatusOnly,
             [_operatingModeSection()], saveId: 'mode', flat: flat);
       case 'motor':
         if (_mode == AppConstants.modeStatusOnly) {
           return const SizedBox.shrink();
         }
-        return _group('motor', Icons.electric_bolt_outlined, 'Motor Settings',
-            'Control, protection and motor type',
+        return _group('motor', Icons.electric_bolt_outlined, context.l10n.settingsMotorSettings,
+            context.l10n.settingsControlProtectionMotorType,
             [_motorSection(), _motorTypeSection()],
             saveId: 'motor', flat: flat);
       case 'node':
-        return _group('node', Icons.sensors_rounded, 'Tank Node',
-            'Scan, pair and check the tank node link', [
+        return _group('node', Icons.sensors_rounded, context.l10n.settingsTankNode,
+            context.l10n.settingsScanPairCheckTank, [
           _NodeCard(deviceId: widget.deviceId),
           if (ref.watch(deviceStatusProvider(widget.deviceId))
                   .valueOrNull?.nodePaired == true)
@@ -2833,7 +2831,7 @@ class _DeviceSettingsEditorState
         ], flat: flat);
       case 'firmware':
         return _group('firmware', Icons.system_update_alt_rounded,
-            'Hub Firmware', _firmwareSubtitle(),
+            context.l10n.settingsHubFirmware, _firmwareSubtitle(),
             [FirmwareCard(deviceId: widget.deviceId)],
             forceOpen: OtaState.isBusy(ref
                     .watch(deviceStatusProvider(widget.deviceId))
@@ -2841,14 +2839,14 @@ class _DeviceSettingsEditorState
             flat: flat);
       case 'alerts':
         return _group('alerts', Icons.notifications_active_outlined,
-            'Alert Rules', 'What you get notified about',
+            context.l10n.settingsAlertRules, context.l10n.settingsWhatYouGetNotified,
             [_alertRulesSection(), const NotificationsCard()],
             saveId: 'alerts', flat: flat);
     }
     return const SizedBox.shrink();
   }
 
-  static const _allGroupIds = ['appearance', 'source', 'oht', 'ug', 'mode',
+  static const _allGroupIds = ['appearance', 'language', 'source', 'oht', 'ug', 'mode',
       'motor', 'node', 'firmware', 'alerts'];
 
   // ── Quick switches (save at once) ──────────────────────────────────────────
@@ -2861,9 +2859,9 @@ class _DeviceSettingsEditorState
         content: Text(body),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('No')),
+              child: Text(context.l10n.no)),
           FilledButton(onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Yes')),
+              child: Text(context.l10n.yes)),
         ],
       ),
     );
@@ -2874,7 +2872,7 @@ class _DeviceSettingsEditorState
   Future<void> _quickSave({String? mode, bool? motorEnabled}) async {
     if ((mode != null && _dirty('mode')) ||
         (motorEnabled != null && _dirty('motor'))) {
-      _warn('Save or discard your changes in Motor and control first');
+      _warn(context.l10n.settingsSaveDiscardChangesMotor);
       return;
     }
     final c = widget.config;
@@ -2890,7 +2888,7 @@ class _DeviceSettingsEditorState
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('Could not save: ${e is ArgumentError ? e.message : e}'),
+            content: Text(context.l10n.settingsCouldNotSave(e is ArgumentError ? e.message : e)),
             backgroundColor: AppColors.critical,
             behavior: SnackBarBehavior.floating));
       }
@@ -2910,32 +2908,29 @@ class _DeviceSettingsEditorState
     return _SaasCard(
       padding: const EdgeInsets.fromLTRB(16, 12, 10, 6),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _secHeader(Icons.bolt_rounded, 'QUICK SETTINGS'),
+        _secHeader(Icons.bolt_rounded, context.l10n.settingsQuickSettingsHeader),
         const SizedBox(height: 4),
         if (statusOnly)
           ListTile(
             contentPadding: EdgeInsets.zero, dense: true,
-            title: Text('Status only', style: t()),
-            subtitle: Text('Motor control is off. Change it under '
-                'Motor and control.', style: sub()),
+            title: Text(context.l10n.modeStatusOnly, style: t()),
+            subtitle: Text(context.l10n.settingsMotorControlOffChange, style: sub()),
           )
         else ...[
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text('Auto mode', style: t()),
+            title: Text(context.l10n.settingsAutoMode, style: t()),
             subtitle: Text(auto
-                ? 'The system runs the motor by tank level'
-                : 'You run the motor with the ON and OFF buttons',
+                ? context.l10n.settingsSystemRunsMotorBy
+                : context.l10n.settingsYouRunMotorWith,
                 style: sub()),
             value: auto,
             activeThumbColor: AppColors.success,
             onChanged: _quickBusy ? null : (v) async {
               final ok = await _askYesNo(
-                  v ? 'Switch to Auto mode?' : 'Switch to Manual mode?',
-                  v ? 'The system will start and stop the motor by itself, '
-                      'based on the tank level.'
-                    : 'Automatic control stops. You will use the ON and '
-                      'OFF buttons.');
+                  v ? context.l10n.settingsSwitchAutoMode : context.l10n.settingsSwitchManualMode,
+                  v ? context.l10n.settingsSystemWillStartStop
+                    : context.l10n.settingsAutomaticControlStopsYou);
               if (!mounted) return;
               if (ok) {
                 await _quickSave(mode: v
@@ -2945,15 +2940,14 @@ class _DeviceSettingsEditorState
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text('Motor control', style: t()),
-            subtitle: Text('Turn off to lock all motor commands', style: sub()),
+            title: Text(context.l10n.settingsQuickMotorControl, style: t()),
+            subtitle: Text(context.l10n.settingsTurnOffLockAll, style: sub()),
             value: c.motorEnabled,
             activeThumbColor: AppColors.success,
             onChanged: _quickBusy ? null : (v) async {
               if (!v) {
-                final ok = await _askYesNo('Lock motor control?',
-                    'The motor cannot be started or stopped from the app '
-                    'until you turn this back on.');
+                final ok = await _askYesNo(context.l10n.settingsLockMotorControl,
+                    context.l10n.settingsMotorCannotStartedStopped);
                 if (!ok || !mounted) return;
               }
               await _quickSave(motorEnabled: v);
@@ -2962,8 +2956,8 @@ class _DeviceSettingsEditorState
         ],
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text('Beep when tank node is offline', style: t()),
-          subtitle: Text('Motor fault beeps always stay on', style: sub()),
+          title: Text(context.l10n.settingsBeepWhenTankNode, style: t()),
+          subtitle: Text(context.l10n.settingsMotorFaultBeepsAlways, style: sub()),
           value: c.buzzerNodeOffline,
           activeThumbColor: AppColors.success,
           onChanged: (v) async {
@@ -2972,7 +2966,7 @@ class _DeviceSettingsEditorState
             } catch (e) {
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text('Could not save: $e'),
+                  content: Text(context.l10n.couldNotSave('$e')),
                   behavior: SnackBarBehavior.floating));
             }
           },
@@ -3039,7 +3033,7 @@ class _DeviceSettingsEditorState
         children: [
           Row(children: [
             IconButton(
-              tooltip: 'Back',
+              tooltip: context.l10n.settingsBack,
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.arrow_back_rounded),
               onPressed: () => setState(() => _page = null)),
@@ -3063,7 +3057,7 @@ class _DeviceSettingsEditorState
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Settings', style: TextStyle(fontSize: 20,
+        Text(context.l10n.navSettings, style: TextStyle(fontSize: 20,
             fontWeight: FontWeight.w800, color: AppColors.textPrimary,
             letterSpacing: -0.4)),
         const SizedBox(height: 12),
@@ -3071,7 +3065,7 @@ class _DeviceSettingsEditorState
           controller: _searchCtrl,
           onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
           decoration: InputDecoration(
-            hintText: 'Search settings',
+            hintText: context.l10n.settingsSearchSettings,
             prefixIcon: const Icon(Icons.search_rounded, size: 20),
             suffixIcon: _q.isEmpty ? null : IconButton(
               icon: const Icon(Icons.close_rounded, size: 18),
@@ -3092,7 +3086,7 @@ class _DeviceSettingsEditorState
           if (!_anyMatch)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Center(child: Text('No settings match your search',
+              child: Center(child: Text(context.l10n.settingsNoSettingsMatchSearch,
                   style: TextStyle(color: AppColors.textSecondary)))),
           // Search shows the matching blocks, open, ready to edit.
           for (final g in _allGroupIds) _groupById(g),
@@ -3107,7 +3101,7 @@ class _DeviceSettingsEditorState
         _SaasCard(child: ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.logout_outlined, color: AppColors.critical),
-          title: const Text('Sign Out',
+          title: Text(context.l10n.signOutCapital,
               style: TextStyle(fontWeight: FontWeight.w600,
                   color: AppColors.critical)),
           onTap: widget.onSignOut,
@@ -3120,14 +3114,14 @@ class _DeviceSettingsEditorState
   String _firmwareSubtitle() {
     final st  = ref.watch(deviceStatusProvider(widget.deviceId)).valueOrNull;
     final rel = ref.watch(latestFirmwareProvider).valueOrNull;
-    if (st == null || st.firmwareVersion.isEmpty) return 'Version and updates';
-    if (OtaState.isBusy(st.otaState)) return 'Updating\u2026 ${st.otaProgress}%';
+    if (st == null || st.firmwareVersion.isEmpty) return context.l10n.settingsVersionUpdates;
+    if (OtaState.isBusy(st.otaState)) return context.l10n.settingsUpdating('${st.otaProgress}');
     if (rel != null && rel.isNewerThan(st.firmwareVersion)) {
-      return 'v${st.firmwareVersion} \u00b7 Update available v${rel.version}';
+      return context.l10n.settingsFirmwareUpdateAvailable(st.firmwareVersion, rel.version);
     }
     return rel == null
-        ? 'v${st.firmwareVersion} \u00b7 No updates yet'
-        : 'v${st.firmwareVersion} \u00b7 Up to date';
+        ? context.l10n.settingsFirmwareNoUpdatesYet(st.firmwareVersion)
+        : context.l10n.settingsFirmwareUpToDate(st.firmwareVersion);
   }
 
   // ── Collapsible settings group ─────────────────────────────────────────────
@@ -3210,7 +3204,7 @@ class _DeviceSettingsEditorState
   // ── Source configuration ───────────────────────────────────────────────────
   Widget _sourceSection() => _SaasCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _secHeader(Icons.water_drop_outlined, 'WATER SOURCE'),
+    _secHeader(Icons.water_drop_outlined, context.l10n.settingsWaterSourceHeader),
     const SizedBox(height: 12),
     Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 14),
@@ -3218,7 +3212,7 @@ class _DeviceSettingsEditorState
       // ignore: deprecated_member_use
       value: _sourceType,
       decoration: InputDecoration(
-        labelText: 'Water Source Type',
+        labelText: context.l10n.settingsWaterSourceType,
         prefixIcon: Icon(_srcDef(_sourceType).icon,
             color: _srcDef(_sourceType).color, size: 20),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -3246,15 +3240,11 @@ class _DeviceSettingsEditorState
     if (_sourceType == AppConstants.sourceUgTank) ...[
       const SizedBox(height: 10),
       _note(widget.config.sourceType == AppConstants.sourceUgTank
-          ? 'The underground tank\u2019s size and float levels are set in the '
-            'Underground Tank menu. The overhead tank size is in the Overhead '
-            'Tank menu.'
-          : 'Save this, then an Underground Tank menu appears for its size '
-            'and float levels.'),
+          ? context.l10n.settingsUndergroundTankSSize
+          : context.l10n.settingsSaveThenUndergroundTank),
     ] else if (widget.config.sourceType == AppConstants.sourceUgTank) ...[
       const SizedBox(height: 10),
-      _note('Underground tank monitoring is only for the UG Tank source. '
-          'It switches off when you save another source.'),
+      _note(context.l10n.settingsUndergroundTankMonitoringOnly),
     ],
     if (_sourceType == 'custom') ...[
       const SizedBox(height: 14),
@@ -3262,8 +3252,8 @@ class _DeviceSettingsEditorState
         controller: _customNameCtrl,
         maxLength: 30,
         decoration: InputDecoration(
-          labelText: 'Custom source name',
-          hintText: 'e.g. River pump, Roof tank…',
+          labelText: context.l10n.settingsCustomSourceName,
+          hintText: context.l10n.settingsEGRiverPump,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
           focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
@@ -3278,7 +3268,7 @@ class _DeviceSettingsEditorState
   // ── Tank capacity ──────────────────────────────────────────────────────────
   Widget _tankCapacitySection() => _SaasCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _secHeader(Icons.water_damage_outlined, 'OVERHEAD TANK SIZE'),
+    _secHeader(Icons.water_damage_outlined, context.l10n.settingsOverheadTankSizeHeader),
     const SizedBox(height: 12),
     Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 14),
@@ -3288,7 +3278,7 @@ class _DeviceSettingsEditorState
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         decoration: InputDecoration(
-          labelText: 'Overhead Tank Capacity',
+          labelText: context.l10n.settingsOverheadTankCapacity,
           suffixText: 'L',
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
           focusedBorder: OutlineInputBorder(
@@ -3310,7 +3300,7 @@ class _DeviceSettingsEditorState
             borderRadius: BorderRadius.circular(8)),
         child: Column(children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('Overhead tank full (100%)',
+            Text(context.l10n.settingsOhtFullHint,
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             Text('${_fmtVol(_capacityLitres)} L',
                 style: const TextStyle(fontSize: 12,
@@ -3318,7 +3308,7 @@ class _DeviceSettingsEditorState
           ]),
           const SizedBox(height: 4),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('Motor ON threshold',
+            Text(context.l10n.settingsMotorOnThreshold,
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             Text('${_fmtVol((_capacityLitres * _minLevel / 100).round())} L (${"$_minLevel"}%)',
                 style: const TextStyle(fontSize: 12,
@@ -3326,7 +3316,7 @@ class _DeviceSettingsEditorState
           ]),
           const SizedBox(height: 4),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('Motor OFF threshold',
+            Text(context.l10n.settingsMotorOffThreshold,
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             Text('${_fmtVol((_capacityLitres * _maxLevel / 100).round())} L (${"$_maxLevel"}%)',
                 style: const TextStyle(fontSize: 12,
@@ -3339,7 +3329,7 @@ class _DeviceSettingsEditorState
   // ── Underground tank ──────────────────────────────────────────────────────
   Widget _ugTankSection() => _SaasCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _secHeader(Icons.storage_outlined, 'UNDERGROUND TANK'),
+    _secHeader(Icons.storage_outlined, context.l10n.settingsUndergroundTankHeader),
     const SizedBox(height: 12),
     Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 14),
@@ -3348,7 +3338,7 @@ class _DeviceSettingsEditorState
     Row(children: [
       Icon(Icons.storage_outlined, size: 16, color: AppColors.textSecondary),
       const SizedBox(width: 8),
-      Expanded(child: Text('Enable UG tank monitoring',
+      Expanded(child: Text(context.l10n.settingsEnableUgTankMonitoring,
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
               color: AppColors.textPrimary))),
       Switch.adaptive(
@@ -3372,8 +3362,7 @@ class _DeviceSettingsEditorState
           Icon(Icons.info_outline, size: 14, color: AppColors.textSecondary),
           SizedBox(width: 6),
           Expanded(child: Text(
-            'UG tank uses 3 float switches wired to the hub (bottom → top). '
-            'Empty UG stops the motor.',
+            context.l10n.settingsUgFloatsNote,
             style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
           )),
         ]),
@@ -3384,7 +3373,7 @@ class _DeviceSettingsEditorState
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         decoration: InputDecoration(
-          labelText: 'Underground Tank Capacity',
+          labelText: context.l10n.settingsUndergroundTankCapacity,
           suffixText: 'L',
           hintText: '2000',
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -3396,18 +3385,18 @@ class _DeviceSettingsEditorState
         ),
       ),
       const SizedBox(height: 14),
-      Text('UG level steps (3 floats)',
+      Text(context.l10n.settingsUgLevelSteps,
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
               color: AppColors.textSecondary)),
       const SizedBox(height: 8),
       Row(children: [
-        Expanded(child: _ugPctField(_ugBotCtrl, 'Bottom float')),
+        Expanded(child: _ugPctField(_ugBotCtrl, context.l10n.settingsBottomFloat)),
         const SizedBox(width: 10),
-        Expanded(child: _ugPctField(_ugMidCtrl, 'Middle float')),
+        Expanded(child: _ugPctField(_ugMidCtrl, context.l10n.settingsMiddleFloat)),
         const SizedBox(width: 10),
         Expanded(child: InputDecorator(
           decoration: InputDecoration(
-            labelText: 'Top float',
+            labelText: context.l10n.settingsTopFloat,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
             contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12, vertical: 12),
@@ -3434,16 +3423,16 @@ class _DeviceSettingsEditorState
       child: Row(children: [
         Expanded(child: Column(
             crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('UG LEVEL', style: TextStyle(fontSize: 10,
+          Text(context.l10n.settingsUgLevelHeader, style: TextStyle(fontSize: 10,
               fontWeight: FontWeight.w700, letterSpacing: 0.6,
               color: AppColors.textSecondary)),
           const SizedBox(height: 2),
-          Text(ok ? '$lvl %' : 'No reading', style: TextStyle(fontSize: 20,
+          Text(ok ? '$lvl %' : context.l10n.settingsNoReading, style: TextStyle(fontSize: 20,
               fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
         ])),
         Expanded(child: Column(
             crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('UG VOLUME', style: TextStyle(fontSize: 10,
+          Text(context.l10n.settingsUgVolumeHeader, style: TextStyle(fontSize: 10,
               fontWeight: FontWeight.w700, letterSpacing: 0.6,
               color: AppColors.textSecondary)),
           const SizedBox(height: 2),
@@ -3452,7 +3441,7 @@ class _DeviceSettingsEditorState
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary)),
           if (cap > 0)
-            Text('of ${_fmtVol(cap)} L', style: TextStyle(fontSize: 11,
+            Text(context.l10n.settingsUgVolumeOf(_fmtVol(cap)), style: TextStyle(fontSize: 11,
                 color: AppColors.textSecondary)),
         ])),
       ]),
@@ -3479,7 +3468,7 @@ class _DeviceSettingsEditorState
   // ── Level configuration ────────────────────────────────────────────────────
   Widget _levelConfigSection() => _SaasCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _secHeader(Icons.show_chart, 'LEVEL CONFIGURATION'),
+    _secHeader(Icons.show_chart, context.l10n.settingsLevelConfigurationHeader),
     const SizedBox(height: 12),
     Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 14),
@@ -3487,9 +3476,9 @@ class _DeviceSettingsEditorState
 
     // 3-level / 4-level toggle
     Row(children: [
-      Expanded(child: _levelCountChip('3-Level', 3, _levelCount == 3)),
+      Expanded(child: _levelCountChip(context.l10n.settings3Level, 3, _levelCount == 3)),
       const SizedBox(width: 10),
-      Expanded(child: _levelCountChip('4-Level', 4, _levelCount == 4)),
+      Expanded(child: _levelCountChip(context.l10n.settings4Level, 4, _levelCount == 4)),
     ]),
     const SizedBox(height: 16),
 
@@ -3528,8 +3517,7 @@ class _DeviceSettingsEditorState
               color: AppColors.warning),
           const SizedBox(width: 8),
           Expanded(child: Text(
-              'Float $n has never been wet. If the tank has been full since '
-              'pairing, check its wiring.',
+              context.l10n.settingsFloatNeverWet('$n'),
               style: TextStyle(fontSize: 12, height: 1.4,
                   color: AppColors.textPrimary))),
         ]),
@@ -3624,7 +3612,7 @@ class _DeviceSettingsEditorState
   // ── Motor threshold selection ──────────────────────────────────────────────
   Widget _thresholdSection() => _SaasCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _secHeader(Icons.power_settings_new_outlined, 'MOTOR THRESHOLDS'),
+    _secHeader(Icons.power_settings_new_outlined, context.l10n.settingsMotorThresholdsHeader),
     const SizedBox(height: 12),
     Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 14),
@@ -3635,7 +3623,7 @@ class _DeviceSettingsEditorState
           decoration: const BoxDecoration(
               color: AppColors.critical, shape: BoxShape.circle)),
       const SizedBox(width: 8),
-      Text('Motor starts when level falls to:',
+      Text(context.l10n.settingsMotorStartsWhenLevel,
           style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
     ]),
     const SizedBox(height: 8),
@@ -3680,7 +3668,7 @@ class _DeviceSettingsEditorState
           decoration: const BoxDecoration(
               color: AppColors.success, shape: BoxShape.circle)),
       const SizedBox(width: 8),
-      Text('Motor stops when level reaches:',
+      Text(context.l10n.settingsMotorStopsWhenLevel,
           style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
     ]),
     const SizedBox(height: 8),
@@ -3726,17 +3714,17 @@ class _DeviceSettingsEditorState
   // ── Operating mode ─────────────────────────────────────────────────────────
   Widget _operatingModeSection() => _SaasCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _secHeader(Icons.tune_outlined, 'OPERATING MODE'),
+    _secHeader(Icons.tune_outlined, context.l10n.settingsOperatingModeHeader),
     const SizedBox(height: 10),
     Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 12),
     ...[
-      (AppConstants.modeAuto,       '⚡  Auto',
-          'Hub controls motor automatically based on level thresholds'),
-      (AppConstants.modeManual,     '✋  Manual',
-          'Control the motor manually from the app'),
-      (AppConstants.modeStatusOnly, '👁️  Status only',
-          'Monitor water level only — no motor control'),
+      (AppConstants.modeAuto,       context.l10n.settingsAuto,
+          context.l10n.settingsHubControlsMotorAutomatically),
+      (AppConstants.modeManual,     context.l10n.settingsManual,
+          context.l10n.settingsControlMotorManuallyFrom),
+      (AppConstants.modeStatusOnly, context.l10n.settingsStatusOnly,
+          context.l10n.settingsMonitorWaterLevelOnly),
     ].map((m) {
       final (val, label, desc) = m;
       final sel = _mode == val;
@@ -3779,16 +3767,16 @@ class _DeviceSettingsEditorState
   // ── Motor settings ─────────────────────────────────────────────────────────
   Widget _motorSection() => _SaasCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _secHeader(Icons.electric_bolt_outlined, 'MOTOR SETTINGS'),
+    _secHeader(Icons.electric_bolt_outlined, context.l10n.settingsMotorSettingsHeader),
     const SizedBox(height: 10),
     Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 4),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text('Motor control enabled',
+      title: Text(context.l10n.settingsMotorControlEnabled,
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
               color: AppColors.textPrimary)),
-      subtitle: Text('Disable to lock out all motor commands',
+      subtitle: Text(context.l10n.settingsDisableLockOutAll,
           style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
       value: _motorEnabled,
       activeThumbColor: AppColors.success,
@@ -3800,7 +3788,7 @@ class _DeviceSettingsEditorState
         Icon(Icons.touch_app_outlined, size: 14, color: AppColors.textSecondary),
         const SizedBox(width: 6),
         Expanded(child: Text(
-            'Hub button: hold for 3 seconds to start / stop the motor (manual mode).',
+            context.l10n.settingsHubButtonNote,
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary))),
       ]),
     ),
@@ -3808,19 +3796,18 @@ class _DeviceSettingsEditorState
     const SizedBox(height: 10),
     _sliderRow(
       icon: Icons.timer_outlined, iconColor: AppColors.info,
-      label: 'Cooldown period',
+      label: context.l10n.settingsCooldownPeriod,
       value: _cooldown.toDouble(),
       min: 2, max: 30, divisions: 14,
       activeColor: AppColors.info, unit: 'min',
       onChanged: (v) => setState(() => _cooldown = v.toInt()),
     ),
-    _note('The motor rests this long after every run, in Auto and Manual. '
-        'After a power cut it also waits at least 3 minutes before starting.'),
+    _note(context.l10n.settingsMotorRestsLongAfter),
     Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 10),
     _sliderRow(
       icon: Icons.timelapse_rounded, iconColor: AppColors.warning,
-      label: 'Max run time',
+      label: context.l10n.settingsMaxRunTime,
       value: _maxRun.toDouble(),
       min: DeviceConfigModel.maxRunMinMinutes.toDouble(),
       max: DeviceConfigModel.maxRunMaxMinutes.toDouble(),
@@ -3829,16 +3816,16 @@ class _DeviceSettingsEditorState
       activeColor: AppColors.warning, unit: 'min',
       onChanged: (v) => setState(() => _maxRun = (v / 10).round() * 10),
     ),
-    _note('The motor stops with a fault if it runs longer than this.'),
+    _note(context.l10n.settingsMotorStopsWithFault),
     const SizedBox(height: 6),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text('Level not rising: automatic',
+      title: Text(context.l10n.settingsLevelNotRisingAutomatic,
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
               color: AppColors.textPrimary)),
       subtitle: Text(_noRiseAuto
-              ? 'The hub learns the normal fill speed'
-              : 'Fault if one level step takes longer than the time below',
+              ? context.l10n.settingsHubLearnsNormalFill
+              : context.l10n.settingsFaultIfOneLevel,
           style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
       value: _noRiseAuto,
       activeThumbColor: AppColors.success,
@@ -3847,7 +3834,7 @@ class _DeviceSettingsEditorState
     if (!_noRiseAuto)
       _sliderRow(
         icon: Icons.trending_flat_rounded, iconColor: AppColors.info,
-        label: 'No-rise time',
+        label: context.l10n.settingsNoRiseTime,
         value: _noRiseMin.toDouble(),
         min: DeviceConfigModel.noRiseMinMinutes.toDouble(),
         max: DeviceConfigModel.noRiseMaxMinutes.toDouble(),
@@ -3861,10 +3848,10 @@ class _DeviceSettingsEditorState
     const SizedBox(height: 10),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text('Inlet no-water check',
+      title: Text(context.l10n.settingsInletNoWaterCheck,
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
               color: AppColors.textPrimary)),
-      subtitle: Text('Stop the motor if no water reaches the tank inlet',
+      subtitle: Text(context.l10n.settingsStopMotorIfNo,
           style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
       value: _inletWait > 0,
       activeThumbColor: AppColors.success,
@@ -3874,7 +3861,7 @@ class _DeviceSettingsEditorState
     if (_inletWait > 0) ...[
       _sliderRow(
         icon: Icons.hourglass_bottom_rounded, iconColor: AppColors.info,
-        label: 'Wait time',
+        label: context.l10n.settingsWaitTime,
         value: _inletWait.toDouble(),
         min: DeviceConfigModel.inletWaitMinSeconds.toDouble(),
         max: DeviceConfigModel.inletWaitMaxSeconds.toDouble(),
@@ -3883,24 +3870,21 @@ class _DeviceSettingsEditorState
         activeColor: AppColors.info, unit: 's',
         onChanged: (v) => setState(() => _inletWait = (v / 10).round() * 10),
       ),
-      _note('How long water may take to reach the inlet after the motor starts '
-          '(longer pipe = longer wait).'),
+      _note(context.l10n.settingsHowLongWaterMay),
     ],
     const SizedBox(height: 6),
     Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 10),
     _sliderRow(
       icon: Icons.flash_on_rounded, iconColor: AppColors.critical,
-      label: 'Start grace',
+      label: context.l10n.settingsStartGrace,
       value: _startGrace.toDouble(),
       min: 0, max: DeviceConfigModel.startGraceMaxSeconds.toDouble(),
       divisions: DeviceConfigModel.startGraceMaxSeconds,
       activeColor: AppColors.critical, unit: 's',
       onChanged: (v) => setState(() => _startGrace = v.round()),
     ),
-    _note('Electrician setting. During the first seconds of a run the overload '
-        'alarm only trips at 3\u00d7 the overload value (motor start current). '
-        'Leave at 5 s unless your electrician says otherwise.'),
+    _note(context.l10n.settingsElectricianSettingDuringFirst),
   ]));
 
   Widget _note(String t) => Padding(
@@ -3912,7 +3896,7 @@ class _DeviceSettingsEditorState
   // ── Motor type ────────────────────────────────────────────────────────────
   Widget _motorTypeSection() => _SaasCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _secHeader(Icons.settings_input_component_outlined, 'MOTOR TYPE'),
+    _secHeader(Icons.settings_input_component_outlined, context.l10n.settingsMotorTypeHeader),
     const SizedBox(height: 10),
     Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 12),
@@ -3929,12 +3913,12 @@ class _DeviceSettingsEditorState
               border: Border.all(color: _motorPhases == p
                   ? AppColors.primary : AppColors.border)),
             child: Column(children: [
-              Text(p == 1 ? 'Single phase' : 'Three phase',
+              Text(p == 1 ? context.l10n.settingsSinglePhase : context.l10n.settingsThreePhase,
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800,
                       color: _motorPhases == p
                           ? Colors.white : AppColors.primary)),
               const SizedBox(height: 2),
-              Text(p == 1 ? '1 CT sensor' : '3 CT sensors',
+              Text(p == 1 ? context.l10n.settings1CtSensor : context.l10n.settings3CtSensors,
                   style: TextStyle(fontSize: 12,
                       color: _motorPhases == p
                           ? Colors.white70 : AppColors.textSecondary)),
@@ -3946,9 +3930,8 @@ class _DeviceSettingsEditorState
     ]),
     const SizedBox(height: 10),
     Text(_motorPhases == 1
-        ? 'Motor current is read from CT 1 only.'
-        : 'Clamp one CT on each phase (L1, L2, L3). The app shows all three '
-          'currents and the motor stops on phase loss or imbalance.',
+        ? context.l10n.settingsMotorCurrentReadFrom
+        : context.l10n.settingsClampOneCtEach,
         style: TextStyle(fontSize: 12, height: 1.4,
             color: AppColors.textSecondary)),
     const SizedBox(height: 4),
@@ -3957,18 +3940,18 @@ class _DeviceSettingsEditorState
   // ── Alert rules ───────────────────────────────────────────────────────────
   Widget _alertRulesSection() => _SaasCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _secHeader(Icons.notifications_outlined, 'ALERT RULES'),
+    _secHeader(Icons.notifications_outlined, context.l10n.settingsAlertRulesHeader),
     const SizedBox(height: 12),
     Divider(height: 1, color: AppColors.border),
     const SizedBox(height: 14),
     TextFormField(
       controller: _alertLowCtrl,
       keyboardType: TextInputType.number,
-      decoration: const InputDecoration(
-        labelText: 'Low Level Alert (%)',
+      decoration: InputDecoration(
+        labelText: context.l10n.settingsLowLevelAlert,
         hintText: 'e.g. 15',
         prefixIcon: Icon(Icons.water_drop_outlined),
-        helperText: 'Send alert when level drops below this %',
+        helperText: context.l10n.settingsSendAlertWhenLevel,
         border: OutlineInputBorder(),
       ),
       onChanged: (v) => _alertLowLevel = int.tryParse(v) ?? _alertLowLevel,
@@ -3977,11 +3960,11 @@ class _DeviceSettingsEditorState
     TextFormField(
       controller: _alertAmpsCtrl,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: const InputDecoration(
-        labelText: 'Motor Overload (A)',
+      decoration: InputDecoration(
+        labelText: context.l10n.settingsMotorOverload,
         hintText: 'e.g. 10.0',
         prefixIcon: Icon(Icons.bolt_outlined),
-        helperText: 'Alert when motor current exceeds this (0.5\u2013200 A)',
+        helperText: context.l10n.settingsAlertWhenMotorCurrent,
         border: OutlineInputBorder(),
       ),
       onChanged: (v) =>
@@ -3991,11 +3974,11 @@ class _DeviceSettingsEditorState
     TextFormField(
       controller: _alertOfflineCtrl,
       keyboardType: TextInputType.number,
-      decoration: const InputDecoration(
-        labelText: 'Offline Alert (minutes)',
+      decoration: InputDecoration(
+        labelText: context.l10n.settingsOfflineAlertMinutes,
         hintText: 'e.g. 15',
         prefixIcon: Icon(Icons.wifi_off_outlined),
-        helperText: 'Send alert when hub is silent for this many minutes',
+        helperText: context.l10n.settingsSendAlertWhenHub,
         border: OutlineInputBorder(),
       ),
       onChanged: (v) =>
@@ -4005,11 +3988,10 @@ class _DeviceSettingsEditorState
     // Saves at once (not with the Save button): it is a hub setting of its own.
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text('Beep when tank node is offline',
+      title: Text(context.l10n.settingsBeepWhenTankNode,
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
               color: AppColors.textPrimary)),
-      subtitle: Text('The alert still shows in the app. Motor fault beeps '
-          'always stay on. Changes right away.',
+      subtitle: Text(context.l10n.settingsAlertStillShowsApp,
           style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
       value: widget.config.buzzerNodeOffline,
       onChanged: (v) async {
@@ -4018,7 +4000,7 @@ class _DeviceSettingsEditorState
         } catch (e) {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text('Could not save: $e'),
+              content: Text(context.l10n.couldNotSave('$e')),
               behavior: SnackBarBehavior.floating));
         }
       },
@@ -4076,7 +4058,7 @@ class _MiniTankPreview extends StatelessWidget {
         Row(children: [
           Icon(Icons.water_outlined, size: 12, color: AppColors.textSecondary),
           SizedBox(width: 5),
-          Text('Level markers preview',
+          Text(context.l10n.settingsLevelMarkersPreview,
               style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary)),
         ]),
@@ -4153,14 +4135,14 @@ class _LevelRangePreview extends StatelessWidget {
         Row(children: [
           const Icon(Icons.play_arrow_rounded, size: 13, color: AppColors.critical),
           const SizedBox(width: 4),
-          Text('Motor ON at $minLevel%',
+          Text(context.l10n.settingsMotorOnAt('$minLevel'),
               style: const TextStyle(fontSize: 11, color: AppColors.critical,
                   fontWeight: FontWeight.w600)),
         ]),
         Row(children: [
           const Icon(Icons.stop_rounded, size: 13, color: AppColors.success),
           const SizedBox(width: 4),
-          Text('Motor OFF at $maxLevel%',
+          Text(context.l10n.settingsMotorOffAt('$maxLevel'),
               style: const TextStyle(fontSize: 11, color: AppColors.success,
                   fontWeight: FontWeight.w600)),
         ]),
@@ -4182,7 +4164,7 @@ class _LevelRangePreview extends StatelessWidget {
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Text('0%', style: TextStyle(fontSize: 9,
             color: AppColors.textDisabled)),
-        Text('Motor runs between $minLevel%–$maxLevel%',
+        Text(context.l10n.settingsMotorRunsBetween('$minLevel', '$maxLevel'),
             style: TextStyle(fontSize: 10,
                 color: AppColors.textSecondary)),
         Text('100%', style: TextStyle(fontSize: 9,

@@ -4,6 +4,7 @@ import '../../../app_colors.dart';
 import '../../../models/device_model.dart';
 import '../providers/user_device_provider.dart';
 import '../screens/search_hub_sheet.dart';
+import '../../../l10n/l10n.dart';
 
 /// Horizontal strip of hub "tabs" shown under the dashboard app bar.
 /// One tab per hub (custom name + live online dot) and a trailing "+ Add Hub".
@@ -128,7 +129,7 @@ class _AddHubTab extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.add, size: 15, color: AppColors.secondary),
           SizedBox(width: 4),
-          Text('Add Hub',
+          Text(context.l10n.addHubButton,
               style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,

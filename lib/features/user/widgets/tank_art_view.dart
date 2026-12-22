@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../l10n/l10n.dart';
 import '../../../app_colors.dart';
 import '../../../models/level_stage.dart';
 import 'flow_art.dart';
@@ -467,7 +468,7 @@ class _OverlayPainter extends CustomPainter {
     final edge = wet ? _ledOn : const Color(0xFF6B7888);
     final tp = TextPainter(
       text: TextSpan(
-          text: 'Status Sensor (${wet ? 'Wet' : 'Dry'})',
+          text: l10nNow.tankArtStatusSensor(wet ? 'wet' : 'dry'),
           style: const TextStyle(
               fontSize: 32, fontWeight: FontWeight.w800, color: Colors.white)),
       textDirection: TextDirection.ltr,

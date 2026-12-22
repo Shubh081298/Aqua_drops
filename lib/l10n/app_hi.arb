@@ -1,0 +1,21 @@
+{
+  "@@locale": "hi",
+  "signIn": "साइन इन करें",
+  "signInTitle": "अपने खाते में साइन इन करें",
+  "emailAddress": "ईमेल पता",
+  "password": "पासवर्ड",
+  "forgotPassword": "पासवर्ड भूल गए?",
+  "emailRequired": "ईमेल आवश्यक है",
+  "emailInvalid": "वैध ईमेल दर्ज करें",
+  "passwordRequired": "पासवर्ड आवश्यक है",
+  "passwordMinLength": "न्यूनतम 6 अक्षर",
+  "resetPassword": "पासवर्ड रीसेट करें",
+  "resetHint": "अपना पंजीकृत ईमेल दर्ज करें और हम रीसेट लिंक भेजेंगे।",
+  "cancel": "रद्द करें",
+  "sendLink": "लिंक भेजें",
+  "roleAuto": "आपकी भूमिका स्वतः पहचानी जाती है",
+  "admin": "एडमिन",
+  "owner": "मालिक",
+  "resetSent": "रीसेट ईमेल भेजा गया — अपना इनबॉक्स देखें।",
+  "resetFailed": "रीसेट ईमेल भेजने में विफल।"
+}

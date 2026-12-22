@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/notification_service.dart';
+import '../../../l10n/locale_controller.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository(
@@ -54,7 +55,7 @@ class AuthRepository {
         'phone':     phone.trim(),
         'role':      'owner',
         'status':    'pending',
-        'language':  'en',
+        'language':  LocaleController.instance.code,   // picked on the login screen
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });

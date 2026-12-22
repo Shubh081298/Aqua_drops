@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'features/auth/screens/account_status_screen.dart';
 import 'features/auth/screens/login_screen.dart';
@@ -10,6 +11,8 @@ import 'features/auth/screens/splash_screen.dart';
 import 'features/super_admin/screens/super_admin_dashboard.dart';
 import 'features/user/screens/owner_home_screen.dart';
 import 'firebase_options.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/locale_controller.dart';
 import 'app_colors.dart';
 import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
@@ -22,6 +25,8 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await NotificationService.init(messengerKey: _messengerKey);
   await ThemeController.instance.load();
+  await LocaleController.instance.load();
+  LocaleController.instance.startAccountSync();
   runApp(const _AuthResetRoot());
 }
 
@@ -81,11 +86,13 @@ class _AquaDropsAppState extends State<AquaDropsApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ThemeController.instance.addListener(_onThemeChanged);
+    LocaleController.instance.addListener(_onThemeChanged);
   }
 
   @override
   void dispose() {
     ThemeController.instance.removeListener(_onThemeChanged);
+    LocaleController.instance.removeListener(_onThemeChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -126,6 +133,14 @@ class _AquaDropsAppState extends State<AquaDropsApp>
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _messengerKey,
       themeMode: ThemeController.instance.mode,
+      locale: LocaleController.instance.locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       initialRoute: widget.initialRoute,

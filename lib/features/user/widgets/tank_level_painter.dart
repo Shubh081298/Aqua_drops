@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../app_colors.dart';
+import '../../../l10n/l10n.dart';
 
 /// Cylindrical overhead-tank painter — reference style.
 /// Draws a round tank with horizontal ribs, oval top cap, handle, and water fill.
@@ -339,10 +340,10 @@ class TankLevelPainter extends CustomPainter {
     final tp = TextPainter(
       textAlign: TextAlign.center,
       text: TextSpan(children: [
-        const TextSpan(text: 'Status Sensor\n',
-            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700,
+        TextSpan(text: '${l10nNow.tankArtStatusSensorLabel}\n',
+            style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700,
                 color: Colors.white, height: 1.25)),
-        TextSpan(text: wet ? '(Wet)' : '(Dry)',
+        TextSpan(text: wet ? l10nNow.tankArtWet : l10nNow.tankArtDry,
             style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800,
                 color: Colors.white, height: 1.25)),
       ]),

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/user_device_provider.dart';
 import '../../../models/device_model.dart';
 import '../../../models/device_status_model.dart';
-import '../../../models/level_stage.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import '../../auth/repositories/auth_repository.dart';
@@ -12,6 +11,8 @@ import '../../../widgets/page_header.dart';
 import 'search_hub_sheet.dart';
 import 'user_dashboard.dart';
 import '../widgets/hub_tab_bar.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/model_labels.dart';
 
 Color get _kBg => AppColors.background;
 const _kShadow = [
@@ -93,7 +94,7 @@ class _DeviceSelectionPage extends StatelessWidget {
       floatingActionButton: devices.isEmpty ? null : FloatingActionButton.extended(
         backgroundColor: AppColors.primary,
         icon: const Icon(Icons.wifi_find_outlined, color: Colors.white),
-        label: const Text('Add Hub',
+        label: Text(context.l10n.addHubButton,
             style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
         onPressed: () => SearchHubSheet.show(context),
       ),
@@ -127,7 +128,7 @@ class _DeviceSelectionPage extends StatelessWidget {
         children: [
           Text('Aqua Drops', style: TextStyle(fontSize: 14,
               fontWeight: FontWeight.w700, letterSpacing: -0.2, height: 1.1)),
-          Text('Owner', style: TextStyle(fontSize: 10,
+          Text(context.l10n.hubListOwner, style: TextStyle(fontSize: 10,
               color: AppColors.textSecondary, fontWeight: FontWeight.w500, height: 1.1)),
         ],
       ),
@@ -135,7 +136,7 @@ class _DeviceSelectionPage extends StatelessWidget {
     actions: [
       IconButton(
         icon: const Icon(Icons.logout_outlined, size: 20),
-        tooltip: 'Sign out',
+        tooltip: context.l10n.signOut,
         onPressed: () async {
           if (!await confirmSignOut(context)) return;
           await ref.read(authRepositoryProvider).signOut();
@@ -157,13 +158,12 @@ class _DeviceSelectionPage extends StatelessWidget {
           child: Icon(Icons.devices_outlined, size: 56,
               color: AppColors.primary)),
       const SizedBox(height: 20),
-      Text('No devices yet',
+      Text(l10nNow.hubListNoDevicesYet,
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700,
               color: AppColors.textPrimary)),
       const SizedBox(height: 8),
       Text(
-        'If your hub is already powered on and connected to Wi-Fi, '
-        'tap Search to find and claim it.',
+        l10nNow.hubListIfHubAlreadyPowered,
         textAlign: TextAlign.center,
         style: TextStyle(color: AppColors.textSecondary, height: 1.5),
       ),
@@ -176,7 +176,7 @@ class _DeviceSelectionPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(14)),
         ),
         icon: const Icon(Icons.wifi_find_outlined, size: 20),
-        label: const Text('Search for Hub',
+        label: Text(l10nNow.hubListSearchHub,
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
         onPressed: () async {
           final claimed = await SearchHubSheet.show(ctx);
@@ -194,9 +194,9 @@ class _DeviceSelectionPage extends StatelessWidget {
       return ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const PageHeader(
-              title: 'My Devices',
-              subtitle: 'Your tanks and hubs at a glance'),
+          PageHeader(
+              title: context.l10n.hubListMyDevices,
+              subtitle: context.l10n.hubListTanksHubsAtGlance),
           const SizedBox(height: 16),
           // Summary banner
           _SummaryBanner(devices: devices),
@@ -250,11 +250,11 @@ class _SummaryBanner extends StatelessWidget {
     child: Row(children: [
       Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${devices.length} device${devices.length == 1 ? '' : 's'} assigned',
+        Text(context.l10n.hubListDevicesAssigned(devices.length),
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800,
                 color: Colors.white, letterSpacing: -0.4)),
         const SizedBox(height: 2),
-        const Text('Tap a device to monitor and control it',
+        Text(context.l10n.hubListTapDeviceMonitorControl,
             style: TextStyle(fontSize: 12, color: Colors.white70)),
       ])),
       Container(
@@ -361,7 +361,7 @@ class _DeviceCard extends ConsumerWidget {
                             border: Border.all(
                                 color: color.withValues(alpha: 0.35)),
                           ),
-                          child: Text(stage.label,
+                          child: Text(stage.text(context.l10n),
                               style: TextStyle(fontSize: 10,
                                   fontWeight: FontWeight.w800, color: color)),
                         ),
@@ -384,7 +384,7 @@ class _DeviceCard extends ConsumerWidget {
 
           // Tap hint
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            Text('Open dashboard',
+            Text(context.l10n.hubListOpenDashboard,
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
                     color: AppColors.primary)),
             const SizedBox(width: 3),
@@ -422,7 +422,7 @@ class _LiveStatusRow extends StatelessWidget {
           label: motorLabel, color: motorColor),
       const SizedBox(width: 8),
       _MiniChip(icon: Icons.tune,
-          label: isAuto ? 'Auto' : 'Manual',
+          label: isAuto ? context.l10n.modeAuto : context.l10n.modeManual,
           color: isAuto ? AppColors.success : AppColors.warning),
       if (status.activeAlertCount > 0) ...[
         const SizedBox(width: 8),
@@ -434,13 +434,13 @@ class _LiveStatusRow extends StatelessWidget {
   }
 
   String _motorLabel(String s, bool c) => switch (s) {
-    AppConstants.motorIdle      => 'Idle',
-    AppConstants.motorRequested => 'Starting',
-    AppConstants.motorRunning   => c ? 'Running' : 'Starting',
-    AppConstants.motorStopping  => 'Stopping',
-    AppConstants.motorCooldown  => 'Cooldown',
-    AppConstants.motorFault     => 'Fault ⚠',
-    _                           => 'Unknown',
+    AppConstants.motorIdle      => l10nNow.hubListIdle,
+    AppConstants.motorRequested => l10nNow.hubListStarting,
+    AppConstants.motorRunning   => c ? l10nNow.hubListRunning : l10nNow.hubListStarting,
+    AppConstants.motorStopping  => l10nNow.hubListStopping,
+    AppConstants.motorCooldown  => l10nNow.hubListCooldown,
+    AppConstants.motorFault     => l10nNow.hubListFault,
+    _                           => l10nNow.unknown,
   };
 }
 
@@ -484,7 +484,7 @@ class _OnlinePill extends StatelessWidget {
               color: isOnline ? AppColors.success : AppColors.textDisabled,
               shape: BoxShape.circle)),
       const SizedBox(width: 5),
-      Text(isOnline ? 'Online' : 'Offline',
+      Text(isOnline ? context.l10n.online : context.l10n.offline,
           style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
               color: isOnline ? AppColors.success
                   : AppColors.textDisabled)),
@@ -498,7 +498,7 @@ class _WaitingChip extends StatelessWidget {
   Widget build(BuildContext context) => Row(children: [
     Icon(Icons.wifi_off_rounded, size: 13, color: AppColors.textDisabled),
     SizedBox(width: 5),
-    Text('Waiting for first reading',
+    Text(context.l10n.hubListWaitingFirstReading,
         style: TextStyle(fontSize: 11, color: AppColors.textDisabled)),
   ]);
 }

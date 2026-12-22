@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import '../providers/auth_providers.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../l10n/auth_error_text.dart';
 
 // ── Design tokens (mirror login_screen) ──────────────────────────────────────
 Color get _kNavy       => AppColors.primary;    // #102D4A
@@ -124,6 +126,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
 
   // ── Shared form content ────────────────────────────────────────────────────
   Widget _formContent({required bool dense}) {
+    final l = AppLocalizations.of(context);
     return Form(
       key: _formKey,
       child: Column(
@@ -131,7 +134,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
         children: [
           // Heading
           Text(
-            'Create your account',
+            l.registerCreateAccount,
             style: TextStyle(
               fontSize: dense ? 24 : 28,
               fontWeight: FontWeight.w700,
@@ -141,7 +144,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Start monitoring your water levels today.',
+            l.registerStartMonitoringWaterLevels,
             style: TextStyle(
               fontSize: 14,
               color: AppColors.textSecondary,
@@ -153,25 +156,25 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
 
           // Error banner
           if (_errorMsg != null) ...[
-            _ErrorBanner(message: _errorMsg!),
+            _ErrorBanner(message: localizeAuthError(l, _errorMsg!)),
             const SizedBox(height: 16),
           ],
 
           // Full name
-          _buildLabel('Full Name'),
+          _buildLabel(l.registerFullName),
           const SizedBox(height: 6),
           _buildField(
             controller: _nameCtr,
-            hint: 'Shubham Kumar',
+            hint: l.registerFullNameHint,
             icon: Icons.person_outline,
             validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Full name is required' : null,
+                (v == null || v.trim().isEmpty) ? l.registerFullNameRequired : null,
           ),
 
           const SizedBox(height: 16),
 
           // Email
-          _buildLabel('Email Address'),
+          _buildLabel(l.registerEmailAddress),
           const SizedBox(height: 6),
           _buildField(
             controller: _emailCtr,
@@ -179,9 +182,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
             icon: Icons.email_outlined,
             keyboardType: TextInputType.emailAddress,
             validator: (v) {
-              if (v == null || v.isEmpty) return 'Email is required';
+              if (v == null || v.isEmpty) return l.registerEmailRequired;
               final re = RegExp(r'^[\w.+-]+@[\w-]+\.[a-zA-Z]{2,}$');
-              if (!re.hasMatch(v)) return 'Enter a valid email address';
+              if (!re.hasMatch(v)) return l.registerEnterValidEmailAddress;
               return null;
             },
           ),
@@ -189,7 +192,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
           const SizedBox(height: 16),
 
           // Phone
-          _buildLabel('Phone Number'),
+          _buildLabel(l.registerPhoneNumber),
           const SizedBox(height: 6),
           _buildField(
             controller: _phoneCtr,
@@ -197,17 +200,17 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
             icon: Icons.phone_outlined,
             keyboardType: TextInputType.phone,
             validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Phone number is required' : null,
+                (v == null || v.trim().isEmpty) ? l.registerPhoneNumberRequired : null,
           ),
 
           const SizedBox(height: 16),
 
           // Password
-          _buildLabel('Password'),
+          _buildLabel(l.registerPassword),
           const SizedBox(height: 6),
           _buildField(
             controller: _passCtr,
-            hint: 'Min. 8 characters',
+            hint: l.registerMin8Characters,
             icon: Icons.lock_outline,
             obscure: _obscurePass,
             suffix: IconButton(
@@ -219,8 +222,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
               onPressed: () => setState(() => _obscurePass = !_obscurePass),
             ),
             validator: (v) {
-              if (v == null || v.isEmpty) return 'Password is required';
-              if (v.length < 8) return 'Password must be at least 8 characters';
+              if (v == null || v.isEmpty) return l.registerPasswordRequired;
+              if (v.length < 8) return l.registerPasswordMustAtLeast;
               return null;
             },
           ),
@@ -228,11 +231,11 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
           const SizedBox(height: 16),
 
           // Confirm password
-          _buildLabel('Confirm Password'),
+          _buildLabel(l.registerConfirmPassword),
           const SizedBox(height: 6),
           _buildField(
             controller: _confirmCtr,
-            hint: 'Re-enter your password',
+            hint: l.registerReEnterPassword,
             icon: Icons.lock_outline,
             obscure: _obscureConfirm,
             suffix: IconButton(
@@ -244,8 +247,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
               onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
             ),
             validator: (v) {
-              if (v == null || v.isEmpty) return 'Please confirm your password';
-              if (v != _passCtr.text) return 'Passwords do not match';
+              if (v == null || v.isEmpty) return l.registerPleaseConfirmPassword;
+              if (v != _passCtr.text) return l.registerPasswordsDoNotMatch;
               return null;
             },
           ),
@@ -275,8 +278,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                         valueColor: AlwaysStoppedAnimation(Colors.white),
                       ),
                     )
-                  : const Text(
-                      'Create Account',
+                  : Text(
+                      l.registerCreateAccountButton,
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -289,17 +292,18 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
           const SizedBox(height: 20),
 
           // Back to sign in
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                'Already have an account? ',
+                l.registerAlreadyHaveAccount,
                 style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               GestureDetector(
                 onTap: () => Navigator.pushReplacementNamed(context, '/login'),
                 child: Text(
-                  'Sign In',
+                  l.registerSignInLink,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -329,7 +333,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'New accounts require administrator approval before access is granted.',
+                    l.registerNewAccountsRequireAdministrator,
                     style: TextStyle(
                       fontSize: 12,
                       color: _kNavy.withOpacity(0.7),
@@ -487,7 +491,7 @@ class _CompactBrandHeader extends StatelessWidget {
                 letterSpacing: -0.4,
               )),
           const SizedBox(height: 4),
-          Text('Create your account',
+          Text(AppLocalizations.of(context).registerCreateAccount,
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.85),
                 fontSize: 14,

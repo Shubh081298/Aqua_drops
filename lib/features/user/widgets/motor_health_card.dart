@@ -3,6 +3,7 @@ import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import '../../../models/device_status_model.dart';
 import '../providers/user_device_provider.dart';
+import '../../../l10n/l10n.dart';
 
 /// Motor health from the hub's current (CT) readings. Advice only: the hub
 /// protects the motor on its own. Shows the verdict in plain words, how the
@@ -25,16 +26,16 @@ class _MotorHealthCardState extends State<MotorHealthCard> {
   ({String label, Color color, IconData icon}) _verdict() {
     switch (s.motorHealth) {
       case AppConstants.healthGood:
-        return (label: 'Healthy', color: AppColors.success,
+        return (label: context.l10n.motorHealthHealthy, color: AppColors.success,
             icon: Icons.check_circle_rounded);
       case AppConstants.healthWatch:
-        return (label: 'Keep an eye on it', color: AppColors.warning,
+        return (label: context.l10n.motorHealthKeepEye, color: AppColors.warning,
             icon: Icons.visibility_rounded);
       case AppConstants.healthService:
-        return (label: 'Service soon', color: AppColors.critical,
+        return (label: context.l10n.motorHealthServiceSoon, color: AppColors.critical,
             icon: Icons.build_circle_rounded);
       default:
-        return (label: 'Learning your motor', color: AppColors.textDisabled,
+        return (label: context.l10n.motorHealthLearningMotor, color: AppColors.textDisabled,
             icon: Icons.hourglass_top_rounded);
     }
   }
@@ -43,26 +44,24 @@ class _MotorHealthCardState extends State<MotorHealthCard> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Relearn normal current?'),
-        content: const Text('Use this after the motor or pump was repaired or '
-            'replaced. The hub forgets what it learned and learns the normal '
-            'current again over the next few runs. Motor health shows '
-            '"Learning" until then.'),
+        title: Text(context.l10n.motorHealthRelearnNormalCurrent),
+        content: Text(context.l10n.motorHealthUseAfterMotorPump),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
+              child: Text(context.l10n.cancel)),
           FilledButton(onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Relearn')),
+              child: Text(context.l10n.motorHealthRelearn)),
         ],
       ),
     );
     if (ok != true || !mounted) return;
     setState(() => _busy = true);
-    String msg = 'Sent. The hub will relearn over the next runs.';
+    final l = context.l10n;
+    String msg = l.motorHealthSentHubWillRelearn;
     try {
       await resetMotorBaseline(widget.deviceId);
     } catch (e) {
-      msg = 'Could not send: $e';
+      msg = l.couldNotSend('$e');
     }
     if (!mounted) return;
     setState(() => _busy = false);
@@ -90,7 +89,7 @@ class _MotorHealthCardState extends State<MotorHealthCard> {
           Icon(Icons.monitor_heart_outlined, size: 14,
               color: AppColors.textSecondary),
           const SizedBox(width: 6),
-          Text('MOTOR HEALTH', style: TextStyle(fontSize: 11,
+          Text(context.l10n.motorHealthMotorHealthHeader, style: TextStyle(fontSize: 11,
               fontWeight: FontWeight.w700, letterSpacing: 1.0,
               color: AppColors.textSecondary)),
         ]),
@@ -109,11 +108,10 @@ class _MotorHealthCardState extends State<MotorHealthCard> {
             const SizedBox(height: 2),
             Text(
               learning
-                  ? 'Learned ${s.baselineRunsLearned} of 3 good runs. '
-                    'Health appears after a few normal runs.'
+                  ? context.l10n.motorHealthLearned3GoodRuns('${s.baselineRunsLearned}')
                   : (s.motorHealthReason.isNotEmpty
                       ? s.motorHealthReason
-                      : 'Motor current looks normal.'),
+                      : context.l10n.motorHealthMotorCurrentLooksNormal),
               style: TextStyle(fontSize: 12.5, height: 1.35,
                   color: AppColors.textSecondary)),
           ])),
@@ -122,10 +120,9 @@ class _MotorHealthCardState extends State<MotorHealthCard> {
         if (!learning && s.baselineAmps != null) ...[
           const SizedBox(height: 16),
           _GaugeRow(
-            label: 'Running current vs normal',
+            label: context.l10n.motorHealthRunningCurrentVsNormal,
             valueText: vs == null ? '\u2014' : '${vs.round()}%',
-            caption: 'Normal for this motor: '
-                '${s.baselineAmps!.toStringAsFixed(1)} A',
+            caption: context.l10n.motorHealthNormalMotor(s.baselineAmps!.toStringAsFixed(1)),
             fraction: vs == null ? null : (vs / 200).clamp(0.0, 1.0),
             marker: 0.5,           // 100% of normal sits in the middle
             color: vs == null ? AppColors.textDisabled
@@ -137,9 +134,9 @@ class _MotorHealthCardState extends State<MotorHealthCard> {
         if (threePh && !learning) ...[
           const SizedBox(height: 14),
           _GaugeRow(
-            label: 'Phase balance',
-            valueText: imb == null ? '\u2014' : '${imb.toStringAsFixed(1)}% off',
-            caption: 'Under 10% is good. Over 20% needs a check.',
+            label: context.l10n.motorHealthPhaseBalance,
+            valueText: imb == null ? '\u2014' : context.l10n.motorHealthOff(imb.toStringAsFixed(1)),
+            caption: context.l10n.motorHealthUnder10GoodOver,
             fraction: imb == null ? null : (imb / 30).clamp(0.0, 1.0),
             color: imb == null ? AppColors.textDisabled
                 : imb <= 10 ? AppColors.success
@@ -156,7 +153,7 @@ class _MotorHealthCardState extends State<MotorHealthCard> {
                 ? const SizedBox(width: 14, height: 14,
                     child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.refresh_rounded, size: 18),
-            label: const Text('Relearn normal current'),
+            label: Text(context.l10n.motorHealthRelearnButton),
           ),
         ),
       ]),

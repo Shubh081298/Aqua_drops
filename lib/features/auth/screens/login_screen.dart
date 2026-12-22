@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_providers.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
-import '../../../l10n/app_strings.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../l10n/auth_error_text.dart';
+import '../../../l10n/locale_controller.dart';
 
 // ── Design tokens (login/register shared) ─────────────────────────────────────
 Color get _kNavy       => AppColors.primary;       // #102D4A
@@ -32,8 +34,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   late final AnimationController _fadeCtrl;
   late final Animation<double>   _fadeAnim;
-
-  static const _langs = ['EN', 'मराठी', 'हिन्दी'];
 
   @override
   void initState() {
@@ -67,8 +67,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     } else if (ref.read(loginProvider).error == null) {
       // Signed in, but the account has no profile document yet.
       setState(() => _localError =
-          'Signed in, but no profile was found for this account. '
-          'Please contact your administrator.');
+          AppLocalizations.of(context).loginSignedButNoProfile);
     }
   }
 
@@ -80,30 +79,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   }
 
   /// Turns raw errors into short, readable messages.
-  String _friendlyError(String raw) {
+  String _friendlyError(AppLocalizations l, String raw) {
     final r = raw.toLowerCase();
     if (r.contains('network') || r.contains('unavailable') || r.contains('socket')) {
-      return 'No internet connection. Check your network and try again.';
+      return l.loginNoInternetConnectionCheck;
     }
     if (r.contains('permission-denied')) {
-      return "We couldn't load your account details. Please contact your administrator.";
+      return l.loginWeCouldnTLoad;
     }
     if (raw.startsWith('[') || r.contains('exception')) {
-      return 'Something went wrong. Please try again.';
+      return l.loginSomethingWentWrongPlease;
     }
-    return raw;
+    return localizeAuthError(l, raw);
   }
 
   void _forgotPassword() {
-    final lang = ref.read(languageProvider);
+    final l = AppLocalizations.of(context);
     final ctrl = TextEditingController();
     showDialog(context: context, builder: (ctx) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text(AppStrings.t(lang, 'resetPassword'),
+      title: Text(l.resetPassword,
           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16,
               color: _kNavy)),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(AppStrings.t(lang, 'resetHint'),
+        Text(l.resetHint,
             style: TextStyle(fontSize: 13,
                 color: AppColors.textSecondary)),
         const SizedBox(height: 14),
@@ -128,7 +127,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx),
-            child: Text(AppStrings.t(lang, 'cancel'),
+            child: Text(l.cancel,
                 style: TextStyle(color: AppColors.textSecondary))),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: _kNavy,
@@ -140,15 +139,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 .sendPasswordReset(ctrl.text);
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(AppStrings.t(lang,
-                  sent ? 'resetSent' : 'resetFailed')),
+              content: Text(sent ? l.resetSent : l.resetFailed),
               backgroundColor: sent ? AppColors.success : AppColors.critical,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10)),
             ));
           },
-          child: Text(AppStrings.t(lang, 'sendLink')),
+          child: Text(l.sendLink),
         ),
       ],
     ));
@@ -157,7 +155,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(loginProvider);
-    final lang  = ref.watch(languageProvider);
+    final l     = AppLocalizations.of(context);
     final w     = MediaQuery.of(context).size.width;
     final isWide = w >= 860;
 
@@ -166,14 +164,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       body: FadeTransition(
         opacity: _fadeAnim,
         child: isWide
-            ? _wideLayout(state, lang)
-            : _narrowLayout(state, lang),
+            ? _wideLayout(state, l)
+            : _narrowLayout(state, l),
       ),
     );
   }
 
   // ── Desktop two-panel layout ───────────────────────────────────────────────
-  Widget _wideLayout(dynamic state, String lang) => Row(
+  Widget _wideLayout(dynamic state, AppLocalizations l) => Row(
     children: [
       // Left branding panel
       Expanded(flex: 5, child: _BrandingPanel()),
@@ -185,7 +183,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 40),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 400),
-              child: _formContent(state, lang),
+              child: _formContent(state, l),
             ),
           ),
         ),
@@ -194,38 +192,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   );
 
   // ── Mobile single-column layout ───────────────────────────────────────────
-  Widget _narrowLayout(dynamic state, String lang) => SafeArea(
+  Widget _narrowLayout(dynamic state, AppLocalizations l) => SafeArea(
     child: SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: Column(children: [
         // Compact branding header
         _CompactBrandHeader(),
         const SizedBox(height: 24),
-        _formContent(state, lang),
+        _formContent(state, l),
       ]),
     ),
   );
 
   // ── Shared form content ───────────────────────────────────────────────────
-  Widget _formContent(dynamic state, String lang) {
+  Widget _formContent(dynamic state, AppLocalizations l) {
     final loading = state.isLoading as bool;
     final error   = _localError ??
-        (state.error != null ? _friendlyError(state.error as String) : null);
+        (state.error != null ? _friendlyError(l, state.error as String) : null);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Heading
-        Text('Welcome back',
+        Text(l.loginWelcomeBack,
             style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800,
                 color: _kNavy, letterSpacing: -0.5)),
         const SizedBox(height: 6),
-        Text('Sign in to your Aqua Drops account',
+        Text(l.loginSignAquaDropsAccount,
             style: TextStyle(fontSize: 15, color: _kMuted, height: 1.4)),
         const SizedBox(height: 20),
 
         // Language selector
-        _LanguageSelector(langs: _langs),
+        const _LanguageSelector(),
         const SizedBox(height: 22),
 
         // Form (role - admin or owner - is detected automatically after sign-in)
@@ -234,7 +232,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           children: [
             _buildField(
               controller: _emailCtrl,
-              label: AppStrings.t(lang, 'emailAddress'),
+              label: l.emailAddress,
               hint: 'you@example.com',
               icon: Icons.email_outlined,
               keyboard: TextInputType.emailAddress,
@@ -242,8 +240,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               autofill: const [AutofillHints.email],
               enabled: !loading,
               validator: (v) {
-                if (v == null || v.isEmpty) return AppStrings.t(lang, 'emailRequired');
-                if (!v.contains('@'))       return AppStrings.t(lang, 'emailInvalid');
+                if (v == null || v.isEmpty) return l.emailRequired;
+                if (!v.contains('@'))       return l.emailInvalid;
                 return null;
               },
             ),
@@ -251,8 +249,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
             _buildField(
               controller: _passwordCtrl,
-              label: AppStrings.t(lang, 'password'),
-              hint: 'Enter your password',
+              label: l.password,
+              hint: l.loginEnterPassword,
               icon: Icons.lock_outline,
               obscure: _obscure,
               action: TextInputAction.done,
@@ -260,15 +258,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               autofill: const [AutofillHints.password],
               enabled: !loading,
               suffixIcon: IconButton(
-                tooltip: _obscure ? 'Show password' : 'Hide password',
+                tooltip: _obscure ? l.loginShowPassword : l.loginHidePassword,
                 icon: Icon(_obscure
                     ? Icons.visibility_off_outlined
                     : Icons.visibility_outlined, size: 20, color: _kMuted),
                 onPressed: () => setState(() => _obscure = !_obscure),
               ),
               validator: (v) {
-                if (v == null || v.isEmpty) return AppStrings.t(lang, 'passwordRequired');
-                if (v.length < 6)           return AppStrings.t(lang, 'passwordMinLength');
+                if (v == null || v.isEmpty) return l.passwordRequired;
+                if (v.length < 6)           return l.passwordMinLength;
                 return null;
               },
             ),
@@ -281,7 +279,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     foregroundColor: _kBlue),
-                child: Text(AppStrings.t(lang, 'forgotPassword'),
+                child: Text(l.forgotPassword,
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
               ),
             ),
@@ -312,7 +310,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     ? const SizedBox(width: 22, height: 22,
                         child: CircularProgressIndicator(
                             color: Colors.white, strokeWidth: 2.5))
-                    : Text(AppStrings.t(lang, 'signIn'),
+                    : Text(l.signIn,
                         style: const TextStyle(fontSize: 15,
                             fontWeight: FontWeight.w700, letterSpacing: 0.1)),
               ),
@@ -320,12 +318,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
             // Register link
             const SizedBox(height: 20),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text("Don't have an account? ",
+            Wrap(alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Text(l.loginDonTHaveAccount,
                   style: TextStyle(fontSize: 14, color: _kMuted)),
               GestureDetector(
                 onTap: loading ? null : () => Navigator.pushNamed(context, '/register'),
-                child: Text('Create account',
+                child: Text(l.loginCreateAccount,
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
                         color: _kBlue)),
               ),
@@ -334,7 +333,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         )),
 
         const SizedBox(height: 32),
-        Center(child: Text('© 2026 Aqua Drops',
+        Center(child: Text(l.loginCopyright,
             style: TextStyle(fontSize: 11, color: _kHint))),
       ],
     );
@@ -475,19 +474,19 @@ class _CompactBrandHeader extends StatelessWidget {
 
 // ── Language selector ──────────────────────────────────────────────────────────
 class _LanguageSelector extends ConsumerWidget {
-  const _LanguageSelector({required this.langs});
-  final List<String> langs;
+  const _LanguageSelector();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final lang = ref.watch(languageProvider);
-    return Row(mainAxisAlignment: MainAxisAlignment.start,
-        children: langs.map((l) {
-      final sel = lang == l;
+    final lang = ref.watch(localeProvider).code;
+    return Wrap(runSpacing: 8,
+        children: LocaleController.supported.map((code) {
+      final sel = lang == code;
+      final l = LocaleController.names[code]!;
       return Padding(
         padding: const EdgeInsets.only(right: 8),
         child: GestureDetector(
-          onTap: () => ref.read(languageProvider.notifier).state = l,
+          onTap: () => ref.read(localeProvider).set(code),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),

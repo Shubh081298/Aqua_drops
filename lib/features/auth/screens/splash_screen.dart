@@ -6,6 +6,7 @@ import '../providers/auth_providers.dart';
 import '../repositories/auth_repository.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
+import '../../../l10n/app_localizations.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -95,7 +96,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   child: Text.rich(
                     TextSpan(children: [
                       TextSpan(
-                        text: 'Powered by ',
+                        text: AppLocalizations.of(context).splashPoweredBy,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,

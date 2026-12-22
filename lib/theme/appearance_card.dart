@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../app_colors.dart';
+import '../l10n/app_localizations.dart';
 import 'theme_controller.dart';
 
 /// Settings card: Light / Dark / System. Works on any settings page.
@@ -9,6 +10,7 @@ class AppearanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ctrl = ThemeController.instance;
+    final l = AppLocalizations.of(context);
     return ListenableBuilder(
       listenable: ctrl,
       builder: (context, _) => Container(
@@ -22,7 +24,7 @@ class AppearanceCard extends StatelessWidget {
           Row(children: [
             Icon(Icons.contrast_rounded, size: 16, color: AppColors.primary),
             const SizedBox(width: 8),
-            Text('APPEARANCE',
+            Text(l.appearanceHeader,
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary, letterSpacing: 1.0)),
           ]),
@@ -37,16 +39,16 @@ class AppearanceCard extends StatelessWidget {
               border: Border.all(color: AppColors.border),
             ),
             child: Row(children: [
-              _seg(ctrl, AppThemeSetting.light,  'Light',  Icons.light_mode_rounded),
-              _seg(ctrl, AppThemeSetting.dark,   'Dark',   Icons.dark_mode_rounded),
-              _seg(ctrl, AppThemeSetting.system, 'System', Icons.brightness_auto_rounded),
+              _seg(ctrl, AppThemeSetting.light,  l.appearanceLight,  Icons.light_mode_rounded),
+              _seg(ctrl, AppThemeSetting.dark,   l.appearanceDark,   Icons.dark_mode_rounded),
+              _seg(ctrl, AppThemeSetting.system, l.appearanceSystem, Icons.brightness_auto_rounded),
             ]),
           ),
           const SizedBox(height: 10),
           Text(
             ctrl.setting == AppThemeSetting.system
-                ? 'Follows your phone\u2019s light / dark setting.'
-                : 'Saved on this device only.',
+                ? l.appearanceFollowsPhoneSLight
+                : l.appearanceSavedDeviceOnly,
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
         ]),
       ),
@@ -70,9 +72,10 @@ class AppearanceCard extends StatelessWidget {
             Icon(icon, size: 16,
                 color: sel ? Colors.white : AppColors.textSecondary),
             const SizedBox(width: 6),
-            Text(label,
+            Flexible(child: Text(label,
+                maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
-                    color: sel ? Colors.white : AppColors.textSecondary)),
+                    color: sel ? Colors.white : AppColors.textSecondary))),
           ]),
         ),
       ),

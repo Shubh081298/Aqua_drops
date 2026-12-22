@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
+import '../../../l10n/app_localizations.dart';
 import '../providers/auth_providers.dart';
 import '../repositories/auth_repository.dart';
 
@@ -57,29 +58,26 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final (IconData icon, Color color, String title, String message) =
         switch (status) {
       AppConstants.statusInactive => (
           Icons.block_rounded,
           AppColors.critical,
-          'Account suspended',
-          'Your account has been disabled by the administrator. '
-              'Please contact Aqua Drops support to reactivate it.',
+          l.accountStatusAccountSuspended,
+          l.accountStatusAccountHasBeenDisabled,
         ),
       AppConstants.statusRejected => (
           Icons.person_off_outlined,
           AppColors.critical,
-          'Registration declined',
-          'Your registration was not approved. '
-              'Please contact Aqua Drops support for help.',
+          l.accountStatusRegistrationDeclined,
+          l.accountStatusRegistrationWasNotApproved,
         ),
       _ => (
           Icons.hourglass_top_rounded,
           AppColors.warning,
-          'Waiting for approval',
-          'Thanks for registering! Your account is being reviewed. '
-              'You will get access automatically as soon as it is approved '
-              '- you can keep this screen open.',
+          l.accountStatusWaitingApproval,
+          l.accountStatusPendingBody,
         ),
     };
     final pending = status != AppConstants.statusInactive &&
@@ -126,8 +124,8 @@ class _Body extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onSignOut,
               icon: const Icon(Icons.logout_outlined, size: 18),
-              label: const Text('Sign out',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
+              label: Text(l.signOut,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.primary,
                 side: BorderSide(color: AppColors.border),

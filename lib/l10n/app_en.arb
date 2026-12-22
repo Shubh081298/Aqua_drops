@@ -1220,6 +1220,10 @@
       }
     }
   },
+  "ok": "OK",
+  "@ok": {
+    "description": "Short status word: everything is fine"
+  },
   "homeMotorStart": "Motor Start",
   "@homeMotorStart": {
     "description": "Home screen: text"
@@ -1621,6 +1625,14 @@
         "type": "String"
       }
     }
+  },
+  "homeMotorOffButton": "OFF",
+  "@homeMotorOffButton": {
+    "description": "Home > motor card: label"
+  },
+  "homeMotorOnButton": "ON",
+  "@homeMotorOnButton": {
+    "description": "Home > motor card: label"
   },
   "homeMotorStopMotor": "Stop the motor?",
   "@homeMotorStopMotor": {
@@ -3102,6 +3114,10 @@
   "@levelStageFull": {
     "description": "Tank level stage name: text"
   },
+  "appearanceHeader": "APPEARANCE",
+  "@appearanceHeader": {
+    "description": "Settings > Appearance: text"
+  },
   "appearanceLight": "Light",
   "@appearanceLight": {
     "description": "Settings > Appearance: text"
@@ -3121,5 +3137,25 @@
   "appearanceSavedDeviceOnly": "Saved on this device only.",
   "@appearanceSavedDeviceOnly": {
     "description": "Settings > Appearance: text"
+  },
+  "language": "Language",
+  "@language": {
+    "description": "Settings block title for the language picker."
+  },
+  "languageHeader": "LANGUAGE",
+  "@languageHeader": {
+    "description": "All-caps header of the language card (matches APPEARANCE)."
+  },
+  "languageSavedOnAccount": "Saved on your account and used on every phone you sign in on.",
+  "@languageSavedOnAccount": {
+    "description": "Hint under the language picker."
+  },
+  "languageSubtitle": "App language",
+  "@languageSubtitle": {
+    "description": "Settings block subtitle for the language picker."
+  },
+  "homeCmdGeneric": "Command",
+  "@homeCmdGeneric": {
+    "description": "Home: command banner name when the command type is unknown."
   }
 }
