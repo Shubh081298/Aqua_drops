@@ -37,9 +37,10 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
         data: (alerts) {
           // Unresolved alerts get cards with buttons; resolved ones fold
           // into one-line rows under "Earlier".
-          final needs   = alerts.where((a) => !a.isResolved).toList();
-          final earlier = alerts.where((a) => a.isResolved).toList();
-          final activeCount = alerts.where((a) => a.isActive).length;
+          final visible = alerts.where((a) => !a.cleared).toList();
+          final needs   = visible.where((a) => !a.isResolved).toList();
+          final earlier = visible.where((a) => a.isResolved).toList();
+          final activeCount = visible.where((a) => a.isActive).length;
           final showNeeds   = _filter != 'resolved';
           final showEarlier = _filter != 'active';
           final nothing = (!showNeeds || needs.isEmpty) &&
@@ -102,8 +103,11 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                           const _AllClearCard(),
                         ],
                         if (showEarlier && earlier.isNotEmpty) ...[
-                          _SectionLabel('EARLIER \u00b7 ${earlier.length}'),
-                          _EarlierList(alerts: shownEarlier),
+                          _SectionLabel('EARLIER \u00b7 ${earlier.length}',
+                              actionLabel: 'Clear all',
+                              onAction: () => _clearAll(earlier.length)),
+                          _EarlierList(alerts: shownEarlier,
+                              onClear: _clearOne),
                           if (earlier.length > _earlierLimit)
                             Align(
                               alignment: Alignment.centerLeft,
@@ -123,6 +127,49 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
         },
       ),
     );
+  }
+
+  void _error(Object e) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('Error: $e'), backgroundColor: AppColors.critical,
+      behavior: SnackBarBehavior.floating));
+  }
+
+  /// "Clear" only hides resolved alerts from this list; the history is kept.
+  Future<void> _clearOne(AlertModel a) async {
+    try {
+      await clearAlert(a.deviceId, a.id);
+    } catch (e) {
+      _error(e);
+    }
+  }
+
+  Future<void> _clearAll(int count) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Clear resolved alerts?'),
+        content: Text('$count resolved ${count == 1 ? 'alert' : 'alerts'} '
+            'will be removed from this list. Your alert history is kept.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Clear')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final n = await clearResolvedAlerts(widget.deviceId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Cleared $n ${n == 1 ? 'alert' : 'alerts'}'),
+        behavior: SnackBarBehavior.floating));
+    } catch (e) {
+      _error(e);
+    }
   }
 
   Future<void> _acknowledge(AlertModel a) async {
@@ -187,14 +234,28 @@ class _FilterBar extends StatelessWidget {
 
 // ── Section label ─────────────────────────────────────────────────────────────
 class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
+  const _SectionLabel(this.text, {this.actionLabel, this.onAction});
   final String text;
+  final String? actionLabel;
+  final VoidCallback? onAction;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
-    child: Text(text, style: TextStyle(fontSize: 11,
-        fontWeight: FontWeight.w700, letterSpacing: 0.9,
-        color: AppColors.textSecondary)),
+    child: Row(children: [
+      Expanded(child: Text(text, style: TextStyle(fontSize: 11,
+          fontWeight: FontWeight.w700, letterSpacing: 0.9,
+          color: AppColors.textSecondary))),
+      if (actionLabel != null)
+        GestureDetector(
+          onTap: onAction,
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Text(actionLabel!, style: TextStyle(fontSize: 12,
+                fontWeight: FontWeight.w600, color: AppColors.primary)),
+          ),
+        ),
+    ]),
   );
 }
 
@@ -334,8 +395,9 @@ class _AlertCard extends StatelessWidget {
 
 // ── Earlier: resolved alerts as one-line rows, tap to open ───────────────────
 class _EarlierList extends StatelessWidget {
-  const _EarlierList({required this.alerts});
+  const _EarlierList({required this.alerts, required this.onClear});
   final List<AlertModel> alerts;
+  final void Function(AlertModel) onClear;
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
@@ -345,15 +407,17 @@ class _EarlierList extends StatelessWidget {
     child: Column(children: [
       for (var i = 0; i < alerts.length; i++) ...[
         if (i > 0) Divider(height: 1, color: AppColors.border),
-        _EarlierRow(key: ValueKey(alerts[i].id), alert: alerts[i]),
+        _EarlierRow(key: ValueKey(alerts[i].id), alert: alerts[i],
+            onClear: onClear),
       ],
     ]),
   );
 }
 
 class _EarlierRow extends StatefulWidget {
-  const _EarlierRow({super.key, required this.alert});
+  const _EarlierRow({super.key, required this.alert, required this.onClear});
   final AlertModel alert;
+  final void Function(AlertModel) onClear;
   @override
   State<_EarlierRow> createState() => _EarlierRowState();
 }
@@ -424,6 +488,18 @@ class _EarlierRowState extends State<_EarlierRow> {
                     style: const TextStyle(fontSize: 11,
                         color: AppColors.success)),
               ],
+              const SizedBox(height: 6),
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.textSecondary,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  minimumSize: const Size(0, 32)),
+                onPressed: () => widget.onClear(a),
+                icon: const Icon(Icons.close_rounded, size: 14),
+                label: const Text('Clear', style: TextStyle(fontSize: 12,
+                    fontWeight: FontWeight.w600)),
+              ),
             ]),
           ),
         ]),
