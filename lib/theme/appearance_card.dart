@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../app_colors.dart';
 import '../l10n/app_localizations.dart';
 import 'theme_controller.dart';
+import '../l10n/locale_controller.dart';
 
 /// Settings card: Light / Dark / System. Works on any settings page.
 class AppearanceCard extends StatelessWidget {
@@ -26,7 +27,7 @@ class AppearanceCard extends StatelessWidget {
             const SizedBox(width: 8),
             Text(l.appearanceHeader,
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary, letterSpacing: 1.0)),
+                    color: AppColors.textSecondary, letterSpacing: ls(1.0))),
           ]),
           const SizedBox(height: 12),
           Divider(height: 1, color: AppColors.border),

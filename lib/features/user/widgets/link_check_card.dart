@@ -9,6 +9,7 @@ import '../../../models/history_entry_model.dart';
 import '../../../models/link_test_model.dart';
 import '../providers/history_provider.dart';
 import '../providers/user_device_provider.dart';
+import '../../../l10n/locale_controller.dart';
 
 /// "Link check": the hub listens to its tank node for 60 s and reports how
 /// many messages arrived, how strong and clean they were and how noisy the
@@ -193,7 +194,7 @@ class _LinkCheckCardState extends ConsumerState<LinkCheckCard> {
               color: AppColors.textSecondary),
           const SizedBox(width: 6),
           Text('LINK CHECK', style: TextStyle(fontSize: 11,
-              fontWeight: FontWeight.w700, letterSpacing: 1.0,
+              fontWeight: FontWeight.w700, letterSpacing: ls(1.0),
               color: AppColors.textSecondary)),
         ]),
         const SizedBox(height: 10),

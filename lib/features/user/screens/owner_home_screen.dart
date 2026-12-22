@@ -13,6 +13,7 @@ import 'user_dashboard.dart';
 import '../widgets/hub_tab_bar.dart';
 import '../../../l10n/l10n.dart';
 import '../../../l10n/model_labels.dart';
+import '../../../l10n/locale_controller.dart';
 
 Color get _kBg => AppColors.background;
 const _kShadow = [
@@ -127,7 +128,7 @@ class _DeviceSelectionPage extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text('Aqua Drops', style: TextStyle(fontSize: 14,
-              fontWeight: FontWeight.w700, letterSpacing: -0.2, height: 1.1)),
+              fontWeight: FontWeight.w700, letterSpacing: ls(-0.2), height: 1.1)),
           Text(context.l10n.hubListOwner, style: TextStyle(fontSize: 10,
               color: AppColors.textSecondary, fontWeight: FontWeight.w500, height: 1.1)),
         ],
@@ -251,8 +252,8 @@ class _SummaryBanner extends StatelessWidget {
       Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(context.l10n.hubListDevicesAssigned(devices.length),
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800,
-                color: Colors.white, letterSpacing: -0.4)),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800,
+                color: Colors.white, letterSpacing: ls(-0.4))),
         const SizedBox(height: 2),
         Text(context.l10n.hubListTapDeviceMonitorControl,
             style: TextStyle(fontSize: 12, color: Colors.white70)),
@@ -299,7 +300,7 @@ class _DeviceCard extends ConsumerWidget {
               Text(device.deviceName,
                   style: TextStyle(fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary, letterSpacing: -0.3),
+                      color: AppColors.textPrimary, letterSpacing: ls(-0.3)),
                   overflow: TextOverflow.ellipsis),
               if (device.location != null && device.location!.isNotEmpty)
                 Row(children: [
@@ -349,7 +350,7 @@ class _DeviceCard extends ConsumerWidget {
                       Text(valid ? '$pct%' : '—',
                           style: TextStyle(fontSize: 22,
                               fontWeight: FontWeight.w900, color: color,
-                              letterSpacing: -1)),
+                              letterSpacing: ls(-1))),
                       if (stage != null) ...[
                         const SizedBox(width: 8),
                         Container(

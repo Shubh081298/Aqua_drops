@@ -6,6 +6,7 @@ import '../../../app_constants.dart';
 import '../providers/auth_providers.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/auth_error_text.dart';
+import '../../../l10n/locale_controller.dart';
 
 // ── Design tokens (mirror login_screen) ──────────────────────────────────────
 Color get _kNavy       => AppColors.primary;    // #102D4A
@@ -139,7 +140,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
               fontSize: dense ? 24 : 28,
               fontWeight: FontWeight.w700,
               color: _kNavy,
-              letterSpacing: -0.5,
+              letterSpacing: ls(-0.5),
             ),
           ),
           const SizedBox(height: 6),
@@ -283,7 +284,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        letterSpacing: 0.3,
+                        letterSpacing: ls(0.3),
                       ),
                     ),
             ),
@@ -439,9 +440,9 @@ class _BrandingPanel extends StatelessWidget {
                   Icons.water_drop_outlined, color: Colors.white, size: 48)),
         ),
         const SizedBox(height: 28),
-        const Text(AppConstants.appName,
+        Text(AppConstants.appName,
             style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800,
-                color: Colors.white, letterSpacing: -0.5)),
+                color: Colors.white, letterSpacing: ls(-0.5))),
         const SizedBox(height: 10),
         const Text(AppConstants.appTagline,
             textAlign: TextAlign.center,
@@ -483,12 +484,12 @@ class _CompactBrandHeader extends StatelessWidget {
                     Icons.water_drop_outlined, color: _kNavy, size: 36)),
           ),
           const SizedBox(height: 14),
-          const Text(AppConstants.appName,
+          Text(AppConstants.appName,
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 24,
                 fontWeight: FontWeight.w800,
-                letterSpacing: -0.4,
+                letterSpacing: ls(-0.4),
               )),
           const SizedBox(height: 4),
           Text(AppLocalizations.of(context).registerCreateAccount,

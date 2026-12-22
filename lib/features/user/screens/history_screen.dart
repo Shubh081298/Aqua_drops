@@ -9,6 +9,7 @@ import '../../../models/history_entry_model.dart';
 import '../../../models/motor_log_model.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
+import '../../../l10n/locale_controller.dart';
 
 Color get _kBg => AppColors.background;
 const _kShadow  = [
@@ -35,7 +36,7 @@ class HistoryScreen extends ConsumerWidget {
           Row(children: [
             Text('History', style: TextStyle(fontSize: 20,
                 fontWeight: FontWeight.w800, color: AppColors.textPrimary,
-                letterSpacing: -0.4)),
+                letterSpacing: ls(-0.4))),
             const Spacer(),
             _RangePicker(
               selected: range,
@@ -225,7 +226,7 @@ class _WaterPerDayCard extends ConsumerWidget {
               color: AppColors.textSecondary),
           const SizedBox(width: 6),
           Text('WATER USED PER DAY', style: TextStyle(fontSize: 11,
-              fontWeight: FontWeight.w700, letterSpacing: 1.0,
+              fontWeight: FontWeight.w700, letterSpacing: ls(1.0),
               color: AppColors.textSecondary)),
           const Spacer(),
           Text('Last 7 days', style: TextStyle(fontSize: 10,
@@ -324,7 +325,7 @@ class _LevelChartCard extends StatelessWidget {
           const SizedBox(width: 6),
           Text('WATER LEVEL TREND',
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary, letterSpacing: 1.0)),
+                  color: AppColors.textSecondary, letterSpacing: ls(1.0))),
         ]),
         const SizedBox(height: 14),
         SizedBox(
@@ -455,7 +456,7 @@ class _MotorActivityCard extends StatelessWidget {
           const SizedBox(width: 6),
           Text('MOTOR ACTIVITY BY HOUR',
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary, letterSpacing: 1.0)),
+                  color: AppColors.textSecondary, letterSpacing: ls(1.0))),
         ]),
         const SizedBox(height: 4),
         Text('% of readings with motor running',
@@ -521,7 +522,7 @@ class _ReadingsTable extends StatelessWidget {
             const SizedBox(width: 6),
             Text('RECENT READINGS',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary, letterSpacing: 1.0)),
+                    color: AppColors.textSecondary, letterSpacing: ls(1.0))),
             const Spacer(),
             Text('${entries.length} records',
                 style: TextStyle(fontSize: 11,
@@ -654,7 +655,7 @@ class _StatChip extends StatelessWidget {
           fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
       const SizedBox(height: 2),
       Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900,
-          color: color, letterSpacing: -0.5)),
+          color: color, letterSpacing: ls(-0.5))),
     ]),
   );
 }
@@ -704,7 +705,7 @@ class _MotorRunsCard extends ConsumerWidget {
           const SizedBox(width: 6),
           Text('MOTOR RUNS', style: TextStyle(fontSize: 11,
               fontWeight: FontWeight.w700, color: AppColors.textSecondary,
-              letterSpacing: 1.0)),
+              letterSpacing: ls(1.0))),
         ]),
         const SizedBox(height: 10),
         logsAsync.when(

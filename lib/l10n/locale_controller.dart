@@ -101,3 +101,9 @@ String normalizeLanguage(String? v) {
 /// Riverpod handle on the app language (same object as LocaleController.instance).
 final localeProvider =
     ChangeNotifierProvider<LocaleController>((ref) => LocaleController.instance);
+
+/// Letter spacing that is safe for every language. Extra or negative spacing
+/// pulls Devanagari letters apart (the joined strokes break), so any language
+/// other than English gets 0.
+double ls(double english) =>
+    LocaleController.instance.code == 'en' ? english : 0;

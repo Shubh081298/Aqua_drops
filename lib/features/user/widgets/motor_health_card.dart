@@ -4,6 +4,7 @@ import '../../../app_constants.dart';
 import '../../../models/device_status_model.dart';
 import '../providers/user_device_provider.dart';
 import '../../../l10n/l10n.dart';
+import '../../../l10n/locale_controller.dart';
 
 /// Motor health from the hub's current (CT) readings. Advice only: the hub
 /// protects the motor on its own. Shows the verdict in plain words, how the
@@ -90,7 +91,7 @@ class _MotorHealthCardState extends State<MotorHealthCard> {
               color: AppColors.textSecondary),
           const SizedBox(width: 6),
           Text(context.l10n.motorHealthMotorHealthHeader, style: TextStyle(fontSize: 11,
-              fontWeight: FontWeight.w700, letterSpacing: 1.0,
+              fontWeight: FontWeight.w700, letterSpacing: ls(1.0),
               color: AppColors.textSecondary)),
         ]),
         const SizedBox(height: 14),

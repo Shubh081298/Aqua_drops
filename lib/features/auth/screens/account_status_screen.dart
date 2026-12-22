@@ -5,6 +5,7 @@ import '../../../app_constants.dart';
 import '../../../l10n/app_localizations.dart';
 import '../providers/auth_providers.dart';
 import '../repositories/auth_repository.dart';
+import '../../../l10n/locale_controller.dart';
 
 /// Shown to a signed-in owner whose account is not active:
 ///   pending   -> waiting for Super Admin approval
@@ -103,7 +104,7 @@ class _Body extends StatelessWidget {
                 style: TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
+                    letterSpacing: ls(-0.3),
                     color: AppColors.textPrimary)),
             const SizedBox(height: 10),
             Text(message,

@@ -4,6 +4,7 @@ import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import '../../../services/notification_service.dart';
 import '../providers/notification_settings_provider.dart';
+import '../../../l10n/locale_controller.dart';
 
 /// Phone notifications for alerts only: a master switch, one switch per alert
 /// type and a test button. Switches save at once (they are per user, not per
@@ -62,7 +63,7 @@ class _NotificationsCardState extends ConsumerState<NotificationsCard> {
                 color: AppColors.textSecondary),
             const SizedBox(width: 6),
             Text('PHONE NOTIFICATIONS', style: TextStyle(fontSize: 11,
-                fontWeight: FontWeight.w700, letterSpacing: 1.0,
+                fontWeight: FontWeight.w700, letterSpacing: ls(1.0),
                 color: AppColors.textSecondary)),
           ]),
           const SizedBox(height: 4),
