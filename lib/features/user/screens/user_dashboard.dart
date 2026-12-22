@@ -20,6 +20,8 @@ import '../widgets/motor_health_card.dart';
 import '../widgets/notifications_card.dart';
 import '../../../app_constants.dart';
 import 'history_screen.dart';
+import '../providers/history_provider.dart';
+import '../../../models/history_entry_model.dart';
 import 'alerts_screen.dart';
 
 // ─── Shared style ─────────────────────────────────────────────────────────────
@@ -283,6 +285,11 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
           else
             _narrowLayout(deviceId, status, config),
 
+          const SizedBox(height: 14),
+
+          // Last 24 h at a glance (tap to open History)
+          _TodayTiles(deviceId: deviceId,
+              onTap: () => setState(() => _currentTab = 1)),
           const SizedBox(height: 14),
 
           // Motor health (from the CT readings)
@@ -1853,6 +1860,172 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
           stop ? AppConstants.cmdMotorOff : AppConstants.cmdMotorOn);
     }
   }
+}
+
+/// Two small tiles with the last 24 hours: how long the motor ran, and the
+/// highest current. Numbers come from the history readings; tap opens History.
+class _TodayTiles extends ConsumerStatefulWidget {
+  const _TodayTiles({required this.deviceId, required this.onTap});
+  final String deviceId;
+  final VoidCallback onTap;
+  @override
+  ConsumerState<_TodayTiles> createState() => _TodayTilesState();
+}
+
+class _TodayTilesState extends ConsumerState<_TodayTiles> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    // History is read once per load, so refresh it every few minutes.
+    _timer = Timer.periodic(const Duration(minutes: 3), (_) {
+      if (!mounted) return;
+      ref.invalidate(deviceHistoryProvider(
+          (deviceId: widget.deviceId, range: HistoryRange.h24)));
+    });
+  }
+
+  @override
+  void dispose() { _timer?.cancel(); super.dispose(); }
+
+  static String _fmt(Duration d) {
+    final h = d.inHours, m = d.inMinutes % 60;
+    if (h > 0) return '${h}h ${m}m';
+    return '${d.inMinutes}m';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(deviceHistoryProvider(
+        (deviceId: widget.deviceId, range: HistoryRange.h24)));
+    final List<HistoryEntryModel>? rows = async.valueOrNull;
+
+    final now   = DateTime.now();
+    final start = now.subtract(const Duration(hours: 24));
+    const gap   = Duration(minutes: 15);   // longer than this = no data
+
+    var total = Duration.zero;
+    var runs  = 0;
+    double? peak;
+    final spans = <List<double>>[];        // [from, to] as 0..1 of 24 h
+    if (rows != null) {
+      var prevRunning = false;
+      DateTime? prevTime;
+      for (var i = 0; i < rows.length; i++) {
+        final e = rows[i];
+        final a = e.motorCurrentAmps;
+        if (a != null && (peak == null || a > peak)) peak = a;
+        final running = e.motorState == AppConstants.motorRunning;
+        if (running) {
+          final nextT = i + 1 < rows.length ? rows[i + 1].timestamp : now;
+          var len = nextT.difference(e.timestamp);
+          if (len > gap) len = gap;
+          if (len.isNegative) len = Duration.zero;
+          total += len;
+          final from = e.timestamp.difference(start).inSeconds / 86400.0;
+          final to   = e.timestamp.add(len).difference(start).inSeconds / 86400.0;
+          spans.add([from.clamp(0.0, 1.0), to.clamp(0.0, 1.0)]);
+          final newRun = !prevRunning ||
+              (prevTime != null && e.timestamp.difference(prevTime) > gap);
+          if (newRun) runs++;
+        }
+        prevRunning = running;
+        prevTime = e.timestamp;
+      }
+    }
+    final loading = rows == null && async.isLoading;
+    final noData  = rows == null || rows.isEmpty;
+
+    Widget tile({required String label, required Widget body}) =>
+      Expanded(child: GestureDetector(
+        onTap: widget.onTap,
+        child: _SaasCard(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min, children: [
+            Text(label, style: TextStyle(fontSize: 10,
+                fontWeight: FontWeight.w700, letterSpacing: 0.9,
+                color: AppColors.textSecondary)),
+            const SizedBox(height: 4),
+            body,
+          ]),
+        ),
+      ));
+
+    Widget big(String v, {String? unit, Color? color}) => Text.rich(TextSpan(
+        children: [
+          TextSpan(text: v, style: TextStyle(fontSize: 22,
+              fontWeight: FontWeight.w900, height: 1.1,
+              color: color ?? AppColors.textPrimary)),
+          if (unit != null)
+            TextSpan(text: ' $unit', style: TextStyle(fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary)),
+        ]));
+
+    final small = TextStyle(fontSize: 11, color: AppColors.textSecondary);
+
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      tile(
+        label: 'MOTOR \u00b7 LAST 24 H',
+        body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          big(loading || noData ? '\u2014' : _fmt(total)),
+          const SizedBox(height: 2),
+          Text(loading ? 'Loading\u2026'
+              : noData ? 'No readings yet'
+              : runs == 1 ? '1 run' : '$runs runs', style: small),
+          const SizedBox(height: 8),
+          SizedBox(height: 8, child: CustomPaint(
+              painter: _RunStripPainter(spans: spans,
+                  on: AppColors.success,
+                  track: AppColors.border.withValues(alpha: 0.6)),
+              size: const Size(double.infinity, 8))),
+        ]),
+      ),
+      const SizedBox(width: 10),
+      tile(
+        label: 'PEAK CURRENT',
+        body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          big(peak == null ? '\u2014' : peak.toStringAsFixed(1), unit: 'A',
+              color: peak == null ? null : AppColors.forCurrent(peak)),
+          const SizedBox(height: 2),
+          Text('Limit ${AppConstants.ctOverloadThresholdAmps.toStringAsFixed(0)} A',
+              style: small),
+          const SizedBox(height: 8),
+          _CurrentBar(amps: peak),
+        ]),
+      ),
+    ]);
+  }
+}
+
+/// 24 h strip: grey track with green blocks where the motor was on.
+class _RunStripPainter extends CustomPainter {
+  _RunStripPainter({required this.spans, required this.on, required this.track});
+  final List<List<double>> spans;
+  final Color on;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = RRect.fromRectAndRadius(
+        Offset.zero & size, const Radius.circular(4));
+    canvas.save();
+    canvas.clipRRect(r);
+    canvas.drawRect(Offset.zero & size, Paint()..color = track);
+    final paint = Paint()..color = on;
+    for (final s in spans) {
+      final x1 = size.width * s[0];
+      final x2 = math.max(size.width * s[1], x1 + 2);   // keep short runs visible
+      canvas.drawRect(Rect.fromLTRB(x1, 0, x2, size.height), paint);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_RunStripPainter o) =>
+      o.spans != spans || o.on != on || o.track != track;
 }
 
 /// Thin current bar: green / amber / red zones on a 0..15 A scale, the live
