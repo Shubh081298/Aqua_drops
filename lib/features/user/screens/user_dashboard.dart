@@ -21,6 +21,7 @@ import '../widgets/notifications_card.dart';
 import '../../../app_constants.dart';
 import 'history_screen.dart';
 import '../providers/history_provider.dart';
+import '../providers/water_usage.dart';
 import '../../../models/history_entry_model.dart';
 import 'alerts_screen.dart';
 
@@ -316,8 +317,9 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
 
           const SizedBox(height: 14),
 
-          // Today's stats card
-          _TodayStatsCard(deviceId: deviceId, config: config),
+          // Water filled / used today (estimated from the level history)
+          _WaterTodayCard(deviceId: deviceId, config: config,
+              onTap: () => setState(() => _currentTab = 1)),
         ]),
       );
     });
@@ -889,150 +891,83 @@ class _CommandStatusBannerState extends ConsumerState<_CommandStatusBanner> {
 // ═══════════════════════════════════════════════════════════════════════════════
 // TODAY'S STATS CARD
 // ═══════════════════════════════════════════════════════════════════════════════
-class _TodayStatsCard extends ConsumerWidget {
-  const _TodayStatsCard({required this.deviceId, this.config});
-  final String            deviceId;
+class _WaterTodayCard extends ConsumerWidget {
+  const _WaterTodayCard({required this.deviceId, this.config, this.onTap});
+  final String             deviceId;
   final DeviceConfigModel? config;
+  final VoidCallback?      onTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final statsAsync = ref.watch(deviceDailyStatsProvider(deviceId));
-    return _SaasCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // Header
-        Row(children: [
-          Icon(Icons.bar_chart_rounded, size: 14,
-              color: AppColors.textSecondary),
-          const SizedBox(width: 6),
-          Text('TODAY\'S ACTIVITY',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary, letterSpacing: 1.0)),
-          const Spacer(),
-          Text('Last 24 h',
-              style: TextStyle(fontSize: 10, color: AppColors.textDisabled)),
-        ]),
-        const SizedBox(height: 10),
-        Divider(height: 1, color: AppColors.border),
-        const SizedBox(height: 12),
+    final rows = ref.watch(deviceHistoryProvider(
+        (deviceId: deviceId, range: HistoryRange.h24))).valueOrNull;
+    final u   = rows == null ? null : computeWaterUsage(rows);
+    final cap = config?.tankCapacityLitres ?? 0;
+    final has = u != null && u.hasData;
 
-        statsAsync.when(
-          loading: () => SizedBox(height: 56,
-              child: Center(child: CircularProgressIndicator(
-                  color: AppColors.primary, strokeWidth: 2))),
-          error: (_, _) => Text('Could not load stats',
-              style: TextStyle(color: AppColors.textDisabled, fontSize: 12)),
-          data: (stats) => _StatsRow(stats: stats, config: config),
-        ),
-      ]),
+    String vol(int pct) => cap > 0
+        ? _fmtVol(WaterUsage.litres(pct, cap)) : '$pct';
+    final unit = cap > 0 ? 'L' : '%';
+
+    Widget stat(String label, String value, String? u2, Color color) =>
+      Expanded(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text.rich(TextSpan(children: [
+          TextSpan(text: value, style: TextStyle(fontSize: 20,
+              fontWeight: FontWeight.w900, height: 1.1, color: color)),
+          if (u2 != null)
+            TextSpan(text: ' $u2', style: TextStyle(fontSize: 11,
+                fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+        ])),
+        const SizedBox(height: 2),
+        Text(label, style: TextStyle(fontSize: 11,
+            color: AppColors.textSecondary)),
+      ]));
+
+    Widget vDiv() => Container(width: 1, height: 36,
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        color: AppColors.border);
+
+    return GestureDetector(
+      onTap: onTap,
+      child: _SaasCard(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            Icon(Icons.water_drop_outlined, size: 14,
+                color: AppColors.textSecondary),
+            const SizedBox(width: 6),
+            Text('WATER TODAY', style: TextStyle(fontSize: 11,
+                fontWeight: FontWeight.w700, letterSpacing: 1.0,
+                color: AppColors.textSecondary)),
+            const Spacer(),
+            Text('Last 24 h', style: TextStyle(fontSize: 10,
+                color: AppColors.textDisabled)),
+          ]),
+          const SizedBox(height: 8),
+          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            stat('Filled', has ? '+${vol(u!.filledPct)}' : '\u2014',
+                has ? unit : null, AppColors.success),
+            vDiv(),
+            stat('Used', has ? vol(u!.usedPct) : '\u2014',
+                has ? unit : null, AppColors.secondary),
+            vDiv(),
+            stat('Level range',
+                has ? '${u!.minLevel}\u2013${u!.maxLevel}' : '\u2014',
+                has ? '%' : null, AppColors.textPrimary),
+          ]),
+          const SizedBox(height: 6),
+          Text(cap > 0
+                  ? 'Logic-based consumption estimate from the tank level '
+                    'sensors \u00b7 tank size $cap L'
+                  : 'Logic-based consumption estimate from the tank level '
+                    'sensors \u00b7 set the tank size in Settings for litres',
+              style: TextStyle(fontSize: 10, height: 1.3,
+                  color: AppColors.textDisabled)),
+        ]),
+      ),
     );
   }
-}
-
-class _StatsRow extends StatelessWidget {
-  const _StatsRow({required this.stats, this.config});
-  final DailyStats        stats;
-  final DeviceConfigModel? config;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasData   = stats.totalReadings > 0;
-    final volGained = config != null && stats.levelGainedPct > 0
-        ? (config!.tankCapacityLitres * stats.levelGainedPct / 100).round()
-        : null;
-
-    return Row(children: [
-      // Motor runtime
-      Expanded(child: _StatTile(
-        icon: Icons.power_settings_new_outlined,
-        iconColor: stats.motorRunMinutes > 0
-            ? AppColors.success : AppColors.textDisabled,
-        label: 'Motor Runtime',
-        value: stats.motorRunFormatted,
-        sub: stats.lastMotorStartTime != null
-            ? 'Last: ${_fmtAgo(stats.lastMotorStartTime!)}' : null,
-      )),
-      _vDivider(),
-      // Level range
-      Expanded(child: _StatTile(
-        icon: Icons.show_chart_rounded,
-        iconColor: AppColors.primary,
-        label: 'Level Range',
-        value: hasData
-            ? '${stats.minLevel}%–${stats.maxLevel}%'
-            : '—',
-        sub: hasData ? '${stats.validReadings} readings' : 'No data',
-      )),
-      _vDivider(),
-      // Water gained / pumped
-      Expanded(child: _StatTile(
-        icon: Icons.water_drop_outlined,
-        iconColor: AppColors.secondary,
-        label: 'Water Gained',
-        value: stats.levelGainedPct > 0
-            ? '+${stats.levelGainedPct}%' : '—',
-        sub: volGained != null
-            ? '≈ ${_fmtVol(volGained)} L' : null,
-      )),
-    ]);
-  }
-
-  Widget _vDivider() => Container(
-    width: 1, height: 48, margin: const EdgeInsets.symmetric(horizontal: 4),
-    color: AppColors.border,
-  );
-
-  String _fmtAgo(DateTime dt) {
-    final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 1)  return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours   < 24) return '${diff.inHours}h ago';
-    return '${diff.inDays}d ago';
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.icon,
-    required this.iconColor,
-    required this.label,
-    required this.value,
-    this.sub,
-  });
-  final IconData icon;
-  final Color    iconColor;
-  final String   label;
-  final String   value;
-  final String?  sub;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.center,
-    children: [
-      Container(
-        padding: const EdgeInsets.all(7),
-        decoration: BoxDecoration(
-          color: iconColor.withValues(alpha: 0.08),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(icon, size: 15, color: iconColor),
-      ),
-      const SizedBox(height: 6),
-      Text(value, style: TextStyle(
-          fontSize: 15, fontWeight: FontWeight.w900,
-          color: AppColors.textPrimary, letterSpacing: -0.5)),
-      const SizedBox(height: 2),
-      Text(label, style: TextStyle(
-          fontSize: 9, fontWeight: FontWeight.w600,
-          color: AppColors.textSecondary, letterSpacing: 0.3),
-          textAlign: TextAlign.center),
-      if (sub != null) ...[
-        const SizedBox(height: 1),
-        Text(sub!, style: TextStyle(
-            fontSize: 9, color: AppColors.textDisabled),
-            textAlign: TextAlign.center),
-      ],
-    ],
-  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

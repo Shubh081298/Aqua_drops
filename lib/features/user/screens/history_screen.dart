@@ -1,8 +1,10 @@
+import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/history_provider.dart';
 import '../providers/user_device_provider.dart';
+import '../providers/water_usage.dart';
 import '../../../models/history_entry_model.dart';
 import '../../../models/motor_log_model.dart';
 import '../../../app_colors.dart';
@@ -146,6 +148,11 @@ class _HistoryContent extends StatelessWidget {
 
       const SizedBox(height: 14),
 
+      // Water used per day (own 7-day query)
+      _WaterPerDayCard(deviceId: deviceId),
+
+      const SizedBox(height: 14),
+
       // Level chart card
       _LevelChartCard(entries: validEntries, range: range),
 
@@ -176,6 +183,117 @@ class _HistoryContent extends StatelessWidget {
       wasRunning = running;
     }
     return runs;
+  }
+}
+
+// ── Water used per day (estimated from the level history) ────────────────────
+class _WaterPerDayCard extends ConsumerWidget {
+  const _WaterPerDayCard({required this.deviceId});
+  final String deviceId;
+
+  static const _wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rows = ref.watch(waterWeekHistoryProvider(deviceId)).valueOrNull;
+    final cap  = ref.watch(deviceConfigProvider(deviceId))
+        .valueOrNull?.tankCapacityLitres ?? 0;
+    final days = rows == null ? <DayUsage>[] : computeDailyUsage(rows);
+    final unit = cap > 0 ? 'L' : '%';
+    int amount(DayUsage d) =>
+        cap > 0 ? WaterUsage.litres(d.usedPct, cap) : d.usedPct;
+    String fmt(int v) => v >= 1000
+        ? '${v ~/ 1000},${(v % 1000).toString().padLeft(3, '0')}' : '$v';
+
+    final shown = days.where((d) => d.hasData).toList();
+    // Average over finished days; today is partial so it is left out when
+    // there is anything else to average.
+    final finished = shown.where((d) => d.day != days.last.day).toList();
+    final base = finished.isNotEmpty ? finished : shown;
+    final avg = base.isEmpty
+        ? null
+        : (base.map(amount).reduce((a, b) => a + b) / base.length).round();
+    final peakAmt = days.isEmpty ? 0 : days.map(amount).reduce(math.max);
+
+    return Container(
+      decoration: BoxDecoration(color: AppColors.card,
+          borderRadius: BorderRadius.circular(16), boxShadow: _kShadow),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.water_drop_outlined, size: 14,
+              color: AppColors.textSecondary),
+          const SizedBox(width: 6),
+          Text('WATER USED PER DAY', style: TextStyle(fontSize: 11,
+              fontWeight: FontWeight.w700, letterSpacing: 1.0,
+              color: AppColors.textSecondary)),
+          const Spacer(),
+          Text('Last 7 days', style: TextStyle(fontSize: 10,
+              color: AppColors.textDisabled)),
+        ]),
+        const SizedBox(height: 8),
+        if (rows == null)
+          SizedBox(height: 60, child: Center(child: Text('Loading\u2026',
+              style: TextStyle(fontSize: 12,
+                  color: AppColors.textDisabled))))
+        else if (shown.isEmpty)
+          SizedBox(height: 60, child: Center(child: Text('No readings yet',
+              style: TextStyle(fontSize: 12,
+                  color: AppColors.textDisabled))))
+        else ...[
+          Text.rich(TextSpan(children: [
+            TextSpan(text: avg == null ? '\u2014' : fmt(avg),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900,
+                    color: AppColors.textPrimary)),
+            TextSpan(text: ' $unit average per day',
+                style: TextStyle(fontSize: 12,
+                    color: AppColors.textSecondary)),
+          ])),
+          const SizedBox(height: 10),
+          SizedBox(height: 96, child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (var i = 0; i < days.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end, children: [
+                Text(days[i].hasData ? fmt(amount(days[i])) : '\u2014',
+                    style: TextStyle(fontSize: 9,
+                        color: AppColors.textSecondary)),
+                const SizedBox(height: 2),
+                Container(
+                  height: peakAmt <= 0 || !days[i].hasData
+                      ? 2.0
+                      : math.max(2.0, 64.0 * amount(days[i]) / peakAmt),
+                  decoration: BoxDecoration(
+                    color: i == days.length - 1
+                        ? AppColors.secondary
+                        : AppColors.secondary.withValues(alpha: 0.55),
+                    borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(4))),
+                ),
+              ])),
+            ],
+          ])),
+          const SizedBox(height: 4),
+          Row(children: [
+            for (var i = 0; i < days.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(child: Text(
+                  i == days.length - 1 ? 'Today'
+                      : _wd[days[i].day.weekday - 1],
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 9,
+                      color: AppColors.textDisabled))),
+            ],
+          ]),
+        ],
+        const SizedBox(height: 6),
+        Text('Logic-based consumption estimate from the tank level sensors. '
+            'Accurate to about one level step; today is partial until midnight.',
+            style: TextStyle(fontSize: 10, height: 1.3,
+                color: AppColors.textDisabled)),
+      ]),
+    );
   }
 }
 
