@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../app_colors.dart';
+import '../l10n/locale_controller.dart';
 
 /// Shared page title block (same look as the login "Welcome back" heading).
 /// Use at the top of every Super Admin and Owner page so all pages follow
@@ -23,7 +24,7 @@ class PageHeader extends StatelessWidget {
                   fontSize: narrow ? 22 : 26,
                   fontWeight: FontWeight.w800,
                   color: AppColors.primary,
-                  letterSpacing: -0.5)),
+                  letterSpacing: ls(-0.5))),
           if (subtitle != null) ...[
             const SizedBox(height: 4),
             Text(subtitle!,

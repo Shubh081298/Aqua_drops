@@ -7,6 +7,7 @@ import '../repositories/auth_repository.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../l10n/locale_controller.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -83,9 +84,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     child: Image.asset(AppConstants.logoIcon),
                   ),
                   const SizedBox(height: 24),
-                  const Text(AppConstants.appName,
+                  Text(AppConstants.appName,
                       style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800,
-                          color: Colors.white, letterSpacing: -0.5)),
+                          color: Colors.white, letterSpacing: ls(-0.5))),
                 ],
               )),
               // Footer credit
@@ -100,16 +101,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
-                          letterSpacing: 0.4,
+                          letterSpacing: ls(0.4),
                           color: Colors.white.withValues(alpha: 0.6),
                         ),
                       ),
-                      const TextSpan(
+                      TextSpan(
                         text: 'SK',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: 1.5,
+                          letterSpacing: ls(1.5),
                           color: Colors.white,
                         ),
                       ),

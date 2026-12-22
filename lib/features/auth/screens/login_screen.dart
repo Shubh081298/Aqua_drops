@@ -216,7 +216,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         // Heading
         Text(l.loginWelcomeBack,
             style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800,
-                color: _kNavy, letterSpacing: -0.5)),
+                color: _kNavy, letterSpacing: ls(-0.5))),
         const SizedBox(height: 6),
         Text(l.loginSignAquaDropsAccount,
             style: TextStyle(fontSize: 15, color: _kMuted, height: 1.4)),
@@ -311,8 +311,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         child: CircularProgressIndicator(
                             color: Colors.white, strokeWidth: 2.5))
                     : Text(l.signIn,
-                        style: const TextStyle(fontSize: 15,
-                            fontWeight: FontWeight.w700, letterSpacing: 0.1)),
+                        style: TextStyle(fontSize: 15,
+                            fontWeight: FontWeight.w700, letterSpacing: ls(0.1))),
               ),
             ),
 
@@ -427,9 +427,9 @@ class _BrandingPanel extends StatelessWidget {
                     Icons.water_drop_outlined, color: Colors.white, size: 48)),
           ),
           const SizedBox(height: 28),
-          const Text(AppConstants.appName,
+          Text(AppConstants.appName,
               style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800,
-                  color: Colors.white, letterSpacing: -0.5)),
+                  color: Colors.white, letterSpacing: ls(-0.5))),
           const SizedBox(height: 10),
           const Text(AppConstants.appTagline,
               textAlign: TextAlign.center,
@@ -464,7 +464,7 @@ class _CompactBrandHeader extends StatelessWidget {
     const SizedBox(height: 14),
     Text(AppConstants.appName,
         style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800,
-            color: _kNavy, letterSpacing: -0.4)),
+            color: _kNavy, letterSpacing: ls(-0.4))),
     const SizedBox(height: 4),
     Text(AppConstants.appTagline,
         style: TextStyle(fontSize: 13, color: _kMuted),

@@ -30,7 +30,7 @@ class LanguageCard extends StatelessWidget {
               child: Text(l.languageHeader,
                   maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary, letterSpacing: 1.0)),
+                      color: AppColors.textSecondary, letterSpacing: ls(1.0))),
             ),
           ]),
           const SizedBox(height: 12),

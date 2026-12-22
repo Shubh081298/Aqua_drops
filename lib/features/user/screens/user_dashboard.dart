@@ -243,8 +243,8 @@ class _UserDashboardState extends ConsumerState<UserDashboard>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
           Text(title, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
-                  letterSpacing: -0.2, height: 1.1)),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
+                  letterSpacing: ls(-0.2), height: 1.1)),
           Text(sourceType == 'custom' && sourceName.isNotEmpty
                   ? sourceName : src.label,
               style: TextStyle(fontSize: 10, color: AppColors.textSecondary,
@@ -507,7 +507,7 @@ class _WaterSystemPanel extends StatelessWidget {
           const SizedBox(width: 5),
           Text(context.l10n.homeWaterSystemHeader,
               style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                  color: Colors.white70, letterSpacing: 1.0)),
+                  color: Colors.white70, letterSpacing: ls(1.0))),
           const Spacer(),
           if (status.lastSeenAt != null) ...[
             const Icon(Icons.access_time, size: 11, color: Colors.white60),
@@ -573,7 +573,7 @@ class _WaterSystemPanel extends StatelessWidget {
                       textAlign: TextAlign.right,
                       style: TextStyle(
                           fontSize: 9, fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary, letterSpacing: 0.5)),
+                          color: AppColors.textSecondary, letterSpacing: ls(0.5))),
                   const SizedBox(height: 2),
                   Text(
                     isRunning ? context.l10n.homeRunning : _motorStaticLabel(status.motorState),
@@ -772,14 +772,14 @@ class _TankInfoBlock extends StatelessWidget {
         children: [
       Text(title, style: TextStyle(fontSize: 10,
           fontWeight: FontWeight.w800, color: AppColors.textSecondary,
-          letterSpacing: 0.8)),
+          letterSpacing: ls(0.8))),
       const SizedBox(height: 5),
       _StatusMark(label: state.label, color: state.color),
       const SizedBox(height: 5),
       line([
         Text(valid ? '$percent%' : '—', style: TextStyle(fontSize: 26,
             fontWeight: FontWeight.w900, color: color, height: 1.0,
-            letterSpacing: -1)),
+            letterSpacing: ls(-1))),
         if (stageLabel != null) ...[
           const SizedBox(width: 6),
           Text(stageLabel!, style: TextStyle(fontSize: 11,
@@ -1002,7 +1002,7 @@ class _WaterTodayCard extends ConsumerWidget {
                 color: AppColors.textSecondary),
             const SizedBox(width: 6),
             Text(context.l10n.homeMotorWaterTodayHeader, style: TextStyle(fontSize: 11,
-                fontWeight: FontWeight.w700, letterSpacing: 1.0,
+                fontWeight: FontWeight.w700, letterSpacing: ls(1.0),
                 color: AppColors.textSecondary)),
             const Spacer(),
             Text(context.l10n.homeMotorLast24H, style: TextStyle(fontSize: 10,
@@ -1071,7 +1071,7 @@ class _CompactStatusCard extends StatelessWidget {
           children: [
         Text(label, style: TextStyle(fontSize: 10,
             fontWeight: FontWeight.w600, color: AppColors.textSecondary,
-            letterSpacing: 0.4)),
+            letterSpacing: ls(0.4))),
         const SizedBox(height: 2),
         Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
             color: valueColor), overflow: TextOverflow.ellipsis),
@@ -1346,7 +1346,7 @@ class _NodeCardState extends ConsumerState<_NodeCard> {
         SizedBox(width: 6),
         Text(context.l10n.nodeTankNodeHeader, style: TextStyle(fontSize: 11,
             fontWeight: FontWeight.w700, color: AppColors.textSecondary,
-            letterSpacing: 1.0)),
+            letterSpacing: ls(1.0))),
       ]),
       const SizedBox(height: 10),
       Divider(height: 1, color: AppColors.border),
@@ -1546,7 +1546,7 @@ class _NodeSignalCard extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(context.l10n.nodeTankNodeSignalHeader, style: TextStyle(fontSize: 10,
-          fontWeight: FontWeight.w700, letterSpacing: 0.8,
+          fontWeight: FontWeight.w700, letterSpacing: ls(0.8),
           color: AppColors.textSecondary)),
       const SizedBox(height: 6),
       _SignalRow(status: status),
@@ -1725,7 +1725,7 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(three ? context.l10n.homeMotorCurrent3PhaseHeader : context.l10n.homeMotorMotorCurrentHeader,
                 style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                    letterSpacing: 0.9, color: AppColors.textSecondary)),
+                    letterSpacing: ls(0.9), color: AppColors.textSecondary)),
             const SizedBox(height: 2),
             Text.rich(TextSpan(children: [
               TextSpan(text: amps == null ? '\u2014' : amps.toStringAsFixed(1),
@@ -1811,7 +1811,7 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
     final lit = enabled || glow;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
-          letterSpacing: 1.3,
+          letterSpacing: ls(1.3),
           color: lit ? AppColors.textPrimary : AppColors.textDisabled)),
       const SizedBox(height: 6),
       AnimatedBuilder(
@@ -1941,7 +1941,7 @@ class _TodayTilesState extends ConsumerState<_TodayTiles> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min, children: [
             Text(label, style: TextStyle(fontSize: 10,
-                fontWeight: FontWeight.w700, letterSpacing: 0.9,
+                fontWeight: FontWeight.w700, letterSpacing: ls(0.9),
                 color: AppColors.textSecondary)),
             const SizedBox(height: 4),
             body,
@@ -3036,7 +3036,7 @@ class _DeviceSettingsEditorState
             const SizedBox(width: 4),
             Expanded(child: Text(d.title, style: TextStyle(fontSize: 20,
                 fontWeight: FontWeight.w800, color: AppColors.textPrimary,
-                letterSpacing: -0.4))),
+                letterSpacing: ls(-0.4)))),
           ]),
           const SizedBox(height: 12),
           for (final g in d.groups) _groupById(g, flat: true),
@@ -3055,7 +3055,7 @@ class _DeviceSettingsEditorState
       children: [
         Text(context.l10n.navSettings, style: TextStyle(fontSize: 20,
             fontWeight: FontWeight.w800, color: AppColors.textPrimary,
-            letterSpacing: -0.4)),
+            letterSpacing: ls(-0.4))),
         const SizedBox(height: 12),
         TextField(
           controller: _searchCtrl,
@@ -3420,7 +3420,7 @@ class _DeviceSettingsEditorState
         Expanded(child: Column(
             crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(context.l10n.settingsUgLevelHeader, style: TextStyle(fontSize: 10,
-              fontWeight: FontWeight.w700, letterSpacing: 0.6,
+              fontWeight: FontWeight.w700, letterSpacing: ls(0.6),
               color: AppColors.textSecondary)),
           const SizedBox(height: 2),
           Text(ok ? '$lvl %' : context.l10n.settingsNoReading, style: TextStyle(fontSize: 20,
@@ -3429,7 +3429,7 @@ class _DeviceSettingsEditorState
         Expanded(child: Column(
             crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(context.l10n.settingsUgVolumeHeader, style: TextStyle(fontSize: 10,
-              fontWeight: FontWeight.w700, letterSpacing: 0.6,
+              fontWeight: FontWeight.w700, letterSpacing: ls(0.6),
               color: AppColors.textSecondary)),
           const SizedBox(height: 2),
           Text(vol != null
@@ -4009,7 +4009,7 @@ class _DeviceSettingsEditorState
     Icon(icon, size: 14, color: AppColors.textSecondary),
     const SizedBox(width: 6),
     Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-        color: AppColors.textSecondary, letterSpacing: 1.0)),
+        color: AppColors.textSecondary, letterSpacing: ls(1.0))),
   ]);
 
   Widget _sliderRow({

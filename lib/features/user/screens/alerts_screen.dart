@@ -5,6 +5,7 @@ import '../../../models/alert_model.dart';
 import '../../../app_colors.dart';
 import '../../../app_constants.dart';
 import '../../../l10n/l10n.dart';
+import '../../../l10n/locale_controller.dart';
 
 Color get _kBg => AppColors.background;
 const _kShadow = [
@@ -59,7 +60,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                 Row(children: [
                   Text(context.l10n.navAlerts, style: TextStyle(fontSize: 20,
                       fontWeight: FontWeight.w800, color: AppColors.textPrimary,
-                      letterSpacing: -0.4)),
+                      letterSpacing: ls(-0.4))),
                   if (activeCount > 0) ...[
                     const SizedBox(width: 8),
                     Container(
@@ -243,7 +244,7 @@ class _SectionLabel extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
     child: Row(children: [
       Expanded(child: Text(text, style: TextStyle(fontSize: 11,
-          fontWeight: FontWeight.w700, letterSpacing: 0.9,
+          fontWeight: FontWeight.w700, letterSpacing: ls(0.9),
           color: AppColors.textSecondary))),
       if (actionLabel != null)
         GestureDetector(
