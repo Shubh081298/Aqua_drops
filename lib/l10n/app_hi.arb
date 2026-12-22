@@ -686,7 +686,7 @@
   "hubMsgLevelBad2Min": "टंकी का स्तर 2 मिनट से {state} — मोटर रुकी",
   "hubMsgShortCycle": "पिछले घंटे में मोटर {count} बार चालू हुई — फ्लोट, रिसाव या न्यूनतम/अधिकतम स्तर जाँचें",
   "hubMsgImbalanceWarn": "फेज करंट {percent}% असंतुलित — सप्लाई वोल्टेज या मोटर की वाइंडिंग जाँचें",
-  "hubMsgDrift": "चलने का करंट बढ़ रहा है (सामान्य का {percent}%), पंप या बेयरिंग जाँचें",
+  "hubMsgDrift": "चालू करंट बढ़ रहा है (सामान्य का {percent}%), पंप या बेयरिंग जाँचें",
   "hubMsgUgEmptyStopped": "भूमिगत टंकी खाली — मोटर रुकी",
   "hubMsgUgEmptyBlocked": "भूमिगत टंकी खाली — मोटर चालू नहीं होगी",
   "hubMsgPhaseMissingStart": "चालू करते समय फेज नहीं (L{phase})",
@@ -699,6 +699,6 @@
   "hubMsgDryRunCurrent": "ड्राई रन: {amps} A, {baseline} A के 60% से कम",
   "hubMsgInletDry": "{seconds} सेकंड से इनलेट पर पानी नहीं — ड्राई रन या मोटर काम नहीं कर रही",
   "hubMsgNoRise": "{minutes} मिनट से टंकी का स्तर नहीं बढ़ रहा — फ्लोट, वाल्व, पाइप या पंप जाँचें",
-  "notifTestFailedCode": "टेस्ट नोटिफ़िकेशन नहीं भेज सके ({code})।",
-  "notifTestFailed": "टेस्ट नोटिफ़िकेशन नहीं भेज सके।"
+  "notifTestFailedCode": "परीक्षण सूचना नहीं भेज सके ({code})।",
+  "notifTestFailed": "परीक्षण सूचना नहीं भेज सके।"
 }
