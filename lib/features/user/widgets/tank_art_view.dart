@@ -67,8 +67,10 @@ class TankArtView extends StatelessWidget {
     this.showLid = true,         // status-sensor lid + label (OHT only)
     this.levelFontSize = 76,
     this.levelColor,
+    this.borderWidth = 6,
   });
 
+  final double    borderWidth;  // tank outline, in artboard units
   final Color?    levelColor;   // stage colour; falls back to the % colour
   final bool      showPipe;
   final bool      showLid;
@@ -117,6 +119,18 @@ class TankArtView extends StatelessWidget {
                 ),
               ),
               _layer('tank_front.png'),
+              // Clear outline around the tank body (the artwork's own line is
+              // only a hairline).
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _BorderPainter(
+                    width: borderWidth,
+                    color: AppColors.dark
+                        ? const Color(0xFF9FC3DA).withValues(alpha: 0.90)
+                        : const Color(0xFF0B1B27).withValues(alpha: 0.85),
+                  ),
+                ),
+              ),
               if (showPipe) ...[
                 _layer('pipe.png'),
                 Positioned.fill(
@@ -154,6 +168,37 @@ class TankArtView extends StatelessWidget {
       ),
     );
   }
+}
+
+// ── Tank outline ─────────────────────────────────────────────────────────────
+class _BorderPainter extends CustomPainter {
+  _BorderPainter({required this.width, required this.color});
+  final double width;
+  final Color  color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / _aw, size.height / _ah);
+    // left side, curved bottom, right side (the lid already has its own edge)
+    final path = Path()
+      ..moveTo(_wl, 222)
+      ..lineTo(_wl, _wb)
+      ..arcTo(
+          Rect.fromCenter(
+              center: const Offset(_cx, _wb),
+              width: _ww, height: _bottomRy * 2),
+          math.pi, -math.pi, false)
+      ..lineTo(_wr, 222);
+    canvas.drawPath(path, Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round);
+  }
+
+  @override
+  bool shouldRepaint(_BorderPainter o) => o.width != width || o.color != color;
 }
 
 // ── Live water ───────────────────────────────────────────────────────────────
@@ -621,6 +666,7 @@ class WaterSystemScene extends StatelessWidget {
                   showLid:       false,
                   levelFontSize: 120,
                   levelColor:    ugColor,
+                  borderWidth:   12,   // UG is drawn at about half size
                 ),
               ),
             // continuous pipe work
