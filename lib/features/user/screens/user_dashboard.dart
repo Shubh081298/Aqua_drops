@@ -3958,6 +3958,7 @@ class _DeviceSettingsEditorState
         hintText: 'e.g. 10.0',
         prefixIcon: Icon(Icons.bolt_outlined),
         helperText: context.l10n.settingsAlertWhenMotorCurrent,
+        helperMaxLines: 2,               // Hindi needs a second line
         border: OutlineInputBorder(),
       ),
       onChanged: (v) =>

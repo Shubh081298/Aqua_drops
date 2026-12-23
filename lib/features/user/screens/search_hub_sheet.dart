@@ -156,11 +156,14 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
 
         Divider(height: 1, color: AppColors.divider),
 
+        // Everything below the header scrolls together: with the help open (or
+        // the keyboard up) the content can be taller than the sheet.
+        Expanded(child: CustomScrollView(slivers: [
         // Help: how to put a new hub on Wi-Fi (hotspot setup)
-        const _NewHubHelp(),
+        const SliverToBoxAdapter(child: _NewHubHelp()),
 
         // Device code entry (label above the field, same style as login)
-        Padding(
+        SliverToBoxAdapter(child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(context.l10n.addHubDeviceCode,
@@ -215,15 +218,19 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
             Text(context.l10n.addHubCodeHelp,
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
           ]),
-        ),
+        )),
 
-        // Body
-        Expanded(child: _buildBody()),
+        // Body: found hubs, or a message filling the space that is left
+        if (!_loading && _error == null && _hubs.isNotEmpty)
+          _buildHubList()
+        else
+          SliverFillRemaining(hasScrollBody: false, child: _buildMessage()),
+        ])),
       ]),
     ));
   }
 
-  Widget _buildBody() {
+  Widget _buildMessage() {
     if (_loading) {
       return Center(child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -269,8 +276,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
       );
     }
 
-    if (_hubs.isEmpty) {
-      return Center(child: Padding(
+    return Center(child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Container(
@@ -307,10 +313,12 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
           ),
         ]),
       ));
-    }
+  }
 
-    return ListView.separated(
+  Widget _buildHubList() {
+    return SliverPadding(
       padding: const EdgeInsets.all(16),
+      sliver: SliverList.separated(
       itemCount: _hubs.length,
       separatorBuilder: (_, __) => const SizedBox(height: 10),
       itemBuilder: (context, i) => _HubTile(
@@ -322,7 +330,7 @@ class _SearchHubSheetState extends State<SearchHubSheet> {
           }
         },
       ),
-    );
+    ));
   }
 }
 
