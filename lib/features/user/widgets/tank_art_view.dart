@@ -19,7 +19,7 @@ import 'flow_art.dart';
 const double _sceneW = 320;
 const double _maxW   = 400;            // largest on-screen width
 const double _cx     = 96;             // centre line of the left column
-const double _infoX  = 204;            // left edge of the status column
+const double _infoX  = 214;            // left edge of the status column (clear of the UG ruler labels)
 
 const double _ohtW = 120, _ohtH = 140, _ohtTop = 46, _ohtRy = 10;
 const double _ugW0 = 118, _ugH0 = 80, _ugRy = 9;
