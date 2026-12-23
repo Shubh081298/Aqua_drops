@@ -683,7 +683,9 @@ class _NewHubHelp extends StatelessWidget {
       ),
       child: Theme(
       data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
+      child: Material(
+        type: MaterialType.transparency,
+        child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(horizontal: 14),
         childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
         leading: Icon(Icons.help_outline_rounded,
@@ -715,6 +717,6 @@ class _NewHubHelp extends StatelessWidget {
             ),
         ],
       ),
-    ));
+    )));
   }
 }
