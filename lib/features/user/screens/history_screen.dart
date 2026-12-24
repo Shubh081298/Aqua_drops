@@ -774,6 +774,18 @@ class _MotorRunRow extends StatelessWidget {
                   style: TextStyle(fontSize: 11,
                       color: AppColors.textSecondary)),
           ]),
+          if (log.waterArrivalSeconds != null || log.fillSeconds != null)
+            Text([
+              if (log.waterArrivalSeconds != null)
+                context.l10n.historyWaterIn(
+                    fmtDuration(Duration(seconds: log.waterArrivalSeconds!))),
+              if (log.fillSeconds != null)
+                context.l10n.historyFillFor(
+                    fmtDuration(Duration(seconds: log.fillSeconds!))),
+            ].join(' \u00b7 '),
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 10.5,
+                    color: AppColors.textSecondary)),
         ])),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(fmtDuration(log.duration), style: TextStyle(

@@ -1601,6 +1601,51 @@
       }
     }
   },
+  "fillWaterReached": "Water reached the tank in {duration}",
+  "@fillWaterReached": {
+    "description": "Home > motor card: time from motor start until water touched the inlet sensor",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "fillFilling": "Filling for {duration}",
+  "@fillFilling": {
+    "description": "Home > motor card: live timer since water touched the inlet sensor",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "fillTimeLeft": "About {minutes} min left",
+  "@fillTimeLeft": {
+    "description": "Home > motor card: estimated minutes until the tank is full",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "historyWaterIn": "Water in {duration}",
+  "@historyWaterIn": {
+    "description": "History > run row: time for water to reach the tank",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "historyFillFor": "Filling {duration}",
+  "@historyFillFor": {
+    "description": "History > run row: time spent filling after water arrived",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "homeMotorMotorOffNoCurrent": "Motor is off · no current",
   "@homeMotorMotorOffNoCurrent": {
     "description": "Home > motor card: text"

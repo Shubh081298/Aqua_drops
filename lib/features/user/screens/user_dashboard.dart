@@ -1230,6 +1230,82 @@ class _CmdButton extends StatelessWidget {
   }
 }
 
+// ── Fill timer: water reached the tank + live "filling for" timer ─────────────
+// Fields come from hub fw 2.7.0+: inletWetSince, fillMinutesPerPercent.
+// The caller shows this only while the motor runs and inletWetSince != null.
+class _FillTimer extends StatefulWidget {
+  const _FillTimer({required this.status, required this.maxLevel});
+  final DeviceStatusModel status;
+  final int               maxLevel;
+  @override
+  State<_FillTimer> createState() => _FillTimerState();
+}
+
+class _FillTimerState extends State<_FillTimer> {
+  Timer? _t;
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() { _t?.cancel(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final st  = widget.status;
+    final wet = st.inletWetSince;
+    if (wet == null) return const SizedBox.shrink();
+    final l = context.l10n;
+
+    var filling = DateTime.now().difference(wet);
+    if (filling.isNegative) filling = Duration.zero;
+
+    // Motor start -> water at the inlet. Only when both times are known.
+    final started = st.motorRunningSince;
+    final arrival = started == null ? null : wet.difference(started);
+
+    // Estimate = learned minutes per % x % still to fill.
+    final perPct = st.fillMinutesPerPercent;
+    final toFill = widget.maxLevel - st.waterLevelPercent;
+    final minLeft = (perPct != null && perPct > 0 && toFill > 0)
+        ? (perPct * toFill).ceil() : null;
+
+    final color = AppColors.info;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.30)),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.water_drop_rounded, size: 18, color: color),
+        const SizedBox(width: 8),
+        Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(l.fillFilling(fmtDuration(filling)),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800,
+                  color: color)),
+          if (arrival != null && !arrival.isNegative)
+            Text(l.fillWaterReached(fmtDuration(arrival)),
+                style: TextStyle(fontSize: 12, height: 1.4,
+                    color: AppColors.textSecondary)),
+          if (minLeft != null)
+            Text(l.fillTimeLeft('$minLeft'),
+                style: TextStyle(fontSize: 12, height: 1.4,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary)),
+        ])),
+      ]),
+    );
+  }
+}
+
 // ── Cooldown countdown (needs hub fields motorStateSince + cooldownSeconds) ───
 class _CooldownText extends StatefulWidget {
   const _CooldownText({required this.since, required this.seconds});
@@ -1744,6 +1820,11 @@ class _MotorQuickBarState extends State<_MotorQuickBar>
               style: TextStyle(fontSize: 12,
                   color: AppColors.textSecondary)),
         ])),
+        // Fill timer (hub fw 2.7.0+): only while water is at the inlet sensor.
+        if (running && !status.isStale && status.inletWetSince != null) ...[
+          const SizedBox(height: 8),
+          _FillTimer(status: status, maxLevel: config?.maxLevelPercent ?? 100),
+        ],
         if (three) ...[
           const SizedBox(height: 4),
           Row(children: [
