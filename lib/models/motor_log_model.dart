@@ -15,6 +15,8 @@ class MotorLogModel {
     this.timeApprox = false,
     this.runAvgAmps,
     this.runPeakAmps,
+    this.waterArrivalSeconds,
+    this.fillSeconds,
   });
 
   final String   id;
@@ -31,6 +33,11 @@ class MotorLogModel {
   /// null for runs too short to measure (< 35 s) and for older hubs.
   final double?  runAvgAmps;
   final double?  runPeakAmps;
+  /// Hub fw 2.7.0+: seconds from the motor start until water reached the inlet,
+  /// and from then until the run ended. Both null when the inlet never got wet
+  /// in this run (and for older hubs).
+  final int?     waterArrivalSeconds;
+  final int?     fillSeconds;
 
   Duration get duration => Duration(seconds: durationSeconds);
 
@@ -46,11 +53,15 @@ class MotorLogModel {
 
   factory MotorLogModel.fromFirestore(
       DocumentSnapshot<Map<String, dynamic>> doc) {
-    final d = doc.data() ?? {};
+    return MotorLogModel.fromMap(doc.id, doc.data() ?? {});
+  }
+
+  /// Parses one motorLogs map (fields missing on older hubs → defaults / null).
+  factory MotorLogModel.fromMap(String id, Map<String, dynamic> d) {
     final ts = d['startedAt'];
     final te = d['endedAt'];
     return MotorLogModel(
-      id:              doc.id,
+      id:              id,
       startedAt:       ts is Timestamp ? ts.toDate() : DateTime.now(),
       endedAt:         te is Timestamp ? te.toDate() : DateTime.now(),
       durationSeconds: (d['durationSeconds'] as num?)?.toInt() ?? 0,
@@ -62,6 +73,8 @@ class MotorLogModel {
       timeApprox:      d['timeApprox'] as bool? ?? false,
       runAvgAmps:      (d['runAvgAmps']  as num?)?.toDouble(),
       runPeakAmps:     (d['runPeakAmps'] as num?)?.toDouble(),
+      waterArrivalSeconds: (d['waterArrivalSeconds'] as num?)?.toInt(),
+      fillSeconds:         (d['fillSeconds']         as num?)?.toInt(),
     );
   }
 }

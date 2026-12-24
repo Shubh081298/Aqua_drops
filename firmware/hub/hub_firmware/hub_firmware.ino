@@ -91,6 +91,7 @@ void setup() {
   buttonBegin();
   if (BUZZER_PIN >= 0)     { pinMode(BUZZER_PIN, OUTPUT);     digitalWrite(BUZZER_PIN, LOW); }
   if (STATUS_LED_PIN >= 0) { pinMode(STATUS_LED_PIN, OUTPUT); digitalWrite(STATUS_LED_PIN, LOW); }
+  if (LORA_LED_PIN >= 0)   { pinMode(LORA_LED_PIN, OUTPUT);   digitalWrite(LORA_LED_PIN, LOW); }
 
   g_mx = xSemaphoreCreateMutex();
 

@@ -52,6 +52,7 @@ String jsonEscape(const String& in) {
 static String fsStr(const String& s)  { return "{\"stringValue\":\"" + jsonEscape(s) + "\"}"; }
 static String fsInt(long v)           { return "{\"integerValue\":\"" + String(v) + "\"}"; }
 static String fsDbl(float v)          { return "{\"doubleValue\":" + String(v, 2) + "}"; }
+static String fsDbl3(float v)         { return "{\"doubleValue\":" + String(v, 3) + "}"; }   // 2.7.0 fill speed
 static String fsBool(bool v)          { return v ? "{\"booleanValue\":true}" : "{\"booleanValue\":false}"; }
 static String fsTime(time_t t)        { return "{\"timestampValue\":\"" + epochISO(t) + "\"}"; }
 static String fsNull()                { return "{\"nullValue\":null}"; }
@@ -318,6 +319,8 @@ bool pushStatus() {
     "\"baselineAmps\":"          + (s.hLearnN ? fsDbl(s.hBase) : fsNull()) + ","
     "\"baselineAmpsPhases\":"    + basePh + ","
     "\"baselineRunsLearned\":"   + fsInt(s.hLearnN) + ","
+    "\"inletWetSince\":"         + (s.inletWetSince && timeSynced() ? fsTime(time(nullptr) - (time_t)((millis() - s.inletWetSince) / 1000UL)) : fsNull()) + ","
+    "\"fillMinutesPerPercent\":" + (s.msPerPct ? fsDbl3(s.msPerPct / 60000.0f) : fsNull()) + ","
     "\"lastSeenAt\":{\"timestampValue\":\"" + nowISO() + "\"}";
   if (s.motor == M_RUNNING && s.motorStartedAt)
     b += ",\"motorRunningSince\":{\"timestampValue\":\"" + millisISO(s.motorStartedAt) + "\"}";
@@ -604,6 +607,8 @@ static bool uploadEvent(const HubEvent& e, time_t t, bool approx) {
       "\"endLevel\":"        + fsInt(e.level) + ","
       "\"peakCurrentAmps\":" + fsDbl(e.amps) +
       (e.runAvg > 0 ? ",\"runAvgAmps\":" + fsDbl(e.runAvg) + ",\"runPeakAmps\":" + fsDbl(e.runPeak) : String("")) +
+      ",\"waterArrivalSeconds\":" + (e.waterArrivalS >= 0 ? fsInt(e.waterArrivalS) : fsNull()) +
+      ",\"fillSeconds\":"         + (e.fillS >= 0 ? fsInt(e.fillS) : fsNull()) +
       ap + "}}";
     ok = firestoreCreate(p + "/motorLogs", b);
   }
