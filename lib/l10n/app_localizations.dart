@@ -2149,6 +2149,36 @@ abstract class AppLocalizations {
   /// **'Running normally · {duration}'**
   String homeMotorRunningFor(String duration);
 
+  /// Home > motor card: time from motor start until water touched the inlet sensor
+  ///
+  /// In en, this message translates to:
+  /// **'Water reached the tank in {duration}'**
+  String fillWaterReached(String duration);
+
+  /// Home > motor card: live timer since water touched the inlet sensor
+  ///
+  /// In en, this message translates to:
+  /// **'Filling for {duration}'**
+  String fillFilling(String duration);
+
+  /// Home > motor card: estimated minutes until the tank is full
+  ///
+  /// In en, this message translates to:
+  /// **'About {minutes} min left'**
+  String fillTimeLeft(String minutes);
+
+  /// History > run row: time for water to reach the tank
+  ///
+  /// In en, this message translates to:
+  /// **'Water in {duration}'**
+  String historyWaterIn(String duration);
+
+  /// History > run row: time spent filling after water arrived
+  ///
+  /// In en, this message translates to:
+  /// **'Filling {duration}'**
+  String historyFillFor(String duration);
+
   /// Home > motor card: text
   ///
   /// In en, this message translates to:

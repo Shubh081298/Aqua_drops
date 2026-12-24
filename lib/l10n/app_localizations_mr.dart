@@ -1211,6 +1211,31 @@ class AppLocalizationsMr extends AppLocalizations {
   }
 
   @override
+  String fillWaterReached(String duration) {
+    return 'पाणी टाकीत $duration मध्ये पोहोचले';
+  }
+
+  @override
+  String fillFilling(String duration) {
+    return 'टाकी भरत आहे · $duration';
+  }
+
+  @override
+  String fillTimeLeft(String minutes) {
+    return 'सुमारे $minutes मिनिटे बाकी';
+  }
+
+  @override
+  String historyWaterIn(String duration) {
+    return 'पाणी आले: $duration';
+  }
+
+  @override
+  String historyFillFor(String duration) {
+    return 'भरणे: $duration';
+  }
+
+  @override
   String get homeMotorMotorOffNoCurrent => 'मोटर बंद · करंट नाही';
 
   @override

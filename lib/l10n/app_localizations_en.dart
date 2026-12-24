@@ -1209,6 +1209,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String fillWaterReached(String duration) {
+    return 'Water reached the tank in $duration';
+  }
+
+  @override
+  String fillFilling(String duration) {
+    return 'Filling for $duration';
+  }
+
+  @override
+  String fillTimeLeft(String minutes) {
+    return 'About $minutes min left';
+  }
+
+  @override
+  String historyWaterIn(String duration) {
+    return 'Water in $duration';
+  }
+
+  @override
+  String historyFillFor(String duration) {
+    return 'Filling $duration';
+  }
+
+  @override
   String get homeMotorMotorOffNoCurrent => 'Motor is off · no current';
 
   @override
