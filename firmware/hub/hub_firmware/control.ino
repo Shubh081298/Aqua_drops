@@ -11,6 +11,7 @@
 //                            └──── motor_fault_clear / Serial CLEAR ──────────────┘ (→ cooldown)
 //  A fault is kept in flash: it survives a power cut until the owner clears it.
 //  The relay is switched ONLY by setRelay(), called only from this file.
+//  Fill timer (2.7.0, fillTimerTick) and the LoRa LED only observe: they never touch the relay.
 // ═══════════════════════════════════════════════════════════════════
 
 static volatile uint8_t g_buzzPat = BZ_NONE;
@@ -219,6 +220,13 @@ void logMotorRun(const char* endedBy) {
   e.amps   = gs.peakAmps;
   strlcpy(e.text,  endedBy,      sizeof(e.text));
   strlcpy(e.text2, gs.startedBy, sizeof(e.text2));
+  // fill timer (2.7.0): start → first water at the inlet, then → end. -1 = never wet (null).
+  e.waterArrivalS = e.fillS = -1;
+  if (gs.inletFirstWet) {
+    unsigned long wet = (long)(gs.inletFirstWet - e.ms2) > 0 ? gs.inletFirstWet : e.ms2;   // wet while starting → 0
+    e.waterArrivalS = (int32_t)((wet - e.ms2) / 1000UL);
+    e.fillS         = (int32_t)((e.ms - wet) / 1000UL);
+  }
   healthRunEnd(strncmp(endedBy, "fault", 5) == 0, &e);   // fills runAvg / runPeak
   pushEvent(e);
 }
@@ -272,6 +280,7 @@ String startMotor(const char* source) {
   gs.motorStartedAt = 0;
   gs.faultReason[0] = 0;
   resetProtection();
+  gs.inletWetSince = gs.inletGapSince = gs.inletFirstWet = 0;   // fill timer starts fresh
   setRelay(true);
   setMotor(M_REQUESTED);
   if (strcmp(source, "auto") == 0)
@@ -470,6 +479,40 @@ static void learnFillSpeed(unsigned long ms, int dPct) {
     Preferences p; p.begin(NVS_NAMESPACE, false); p.putUInt("msppct", gs.msPerPct); p.end();
   }
   Serial.printf("[MOT ] Fill speed %.1f s per %% (step took %lu s)\n", gs.msPerPct / 1000.0f, ms / 1000UL);
+}
+
+// ── Fill timer (2.7.0) — observe only, never switches the relay ─────
+// inletWetSince = when inletFlowDetected went false → true while the motor runs (requested or
+// running) with valid node data. Cleared when the motor stops or faults, when the node data is
+// not valid, or after the inlet has been dry INLET_WET_GAP_MS (a shorter dry gap is ignored).
+// inletFirstWet keeps the first wet time of the run for the motor log.
+void fillTimerTick(unsigned long now) {
+  bool wet = gs.inlet1 || gs.inlet2;
+  bool ok  = motorOn() && (levelValid() || gs.simInlet >= 0);
+  bool was = gs.inletPrevWet;
+  gs.inletPrevWet = wet;
+  if (!motorOn()) gs.inletFirstWet = 0;            // the run is over (already logged)
+  if (!ok) {
+    if (gs.inletWetSince) { gs.inletWetSince = 0; gs.statusDirty = true; }
+    gs.inletGapSince = 0;
+    return;
+  }
+  if (gs.inletWetSince) {
+    if (wet) gs.inletGapSince = 0;
+    else {
+      if (!gs.inletGapSince) gs.inletGapSince = now;
+      if (now - gs.inletGapSince >= INLET_WET_GAP_MS) {
+        gs.inletWetSince = 0; gs.inletGapSince = 0; gs.statusDirty = true;
+      }
+    }
+  } else if (wet && !was) {
+    gs.inletWetSince = now | 1;                    // never 0 while set
+    gs.inletGapSince = 0;
+    if (!gs.inletFirstWet) gs.inletFirstWet = gs.inletWetSince;
+    gs.statusDirty = true;
+    Serial.printf("[FILL] Water at the inlet after %lu s\n",
+                  (now - (gs.motorStartedAt ? gs.motorStartedAt : gs.relayOnAt)) / 1000UL);
+  }
 }
 
 // ── Current-based protection ────────────────────────────────────────
@@ -700,6 +743,7 @@ void controlTick(unsigned long now) {
     Serial.println(F("[LoRa] Discovery scan ended"));
   }
   updateLevel(now);
+  fillTimerTick(now);           // 2.7.0, observe only
   historyTick(now);
   ugUpdate(now);
   motorProtect(now);
@@ -758,6 +802,14 @@ void uiTick(unsigned long now) {
       !seq && now - lastOfflineBeep > 60000UL) {
     lastOfflineBeep = now;
     buzz(BZ_NODE_OFFLINE);
+  }
+
+  // ── LoRa LED (2.7.0): 50 ms flash per accepted DATA packet, plus one every second while
+  //    the motor runs. Non-blocking (compares millis()). ──
+  if (LORA_LED_PIN >= 0) {
+    bool pkt = gs.loraFlashAt && now - gs.loraFlashAt < LORA_LED_FLASH_MS;
+    bool run = motorOn() && (now % LORA_LED_RUN_MS) < LORA_LED_FLASH_MS;
+    digitalWrite(LORA_LED_PIN, (pkt || run) ? HIGH : LOW);
   }
 
   // ── LED: off=booting, slow=setup, fast=connecting, solid=online, double=fault ──

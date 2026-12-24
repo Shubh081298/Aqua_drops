@@ -21,7 +21,7 @@
 #include <LittleFS.h>
 
 #define EVQ_FILE   "/evq.bin"
-#define EVQ_MAGIC  0xE7A3   // 2.6.2: record grew (nodeRssi, nodeSnr, nodeHeard); 0xE7A2 = 2.6.0
+#define EVQ_MAGIC  0xE7A4   // 2.7.0: record grew (waterArrivalS, fillS); 0xE7A3 = 2.6.2; 0xE7A2 = 2.6.0
 
 bool            g_evqOk   = false;
 static uint32_t g_evqN    = 0;       // slots in the file
@@ -113,6 +113,7 @@ static void evqAppend(const HubEvent& e) {
   r.level = e.level; r.level2 = e.level2; r.amps = e.amps;
   r.runAvg = e.runAvg; r.runPeak = e.runPeak;
   r.nodeRssi = e.nodeRssi; r.nodeSnr = e.nodeSnr; r.nodeHeard = e.nodeHeard;
+  r.waterArrivalS = e.waterArrivalS; r.fillS = e.fillS;
   r.inlet = e.inlet; r.motorSt = e.motorSt;
   memcpy(r.validity, e.validity, sizeof(r.validity));
   memcpy(r.text, e.text, sizeof(r.text));
@@ -157,6 +158,7 @@ bool evqPeek(HubEvent& e, time_t& t, bool& approx) {
       e.level = r.level; e.level2 = r.level2; e.amps = r.amps;
       e.runAvg = r.runAvg; e.runPeak = r.runPeak;
       e.nodeRssi = r.nodeRssi; e.nodeSnr = r.nodeSnr; e.nodeHeard = r.nodeHeard;
+      e.waterArrivalS = r.waterArrivalS; e.fillS = r.fillS;
       e.inlet = r.inlet; e.motorSt = r.motorSt;
       memcpy(e.validity, r.validity, sizeof(e.validity)); e.validity[sizeof(e.validity) - 1] = 0;
       memcpy(e.text, r.text, sizeof(e.text));             e.text[sizeof(e.text) - 1] = 0;

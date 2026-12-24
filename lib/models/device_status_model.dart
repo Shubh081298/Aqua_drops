@@ -38,6 +38,8 @@ class DeviceStatusModel {
     this.baselineAmps,
     this.baselineAmpsPhases = const [],
     this.baselineRunsLearned = 0,
+    this.inletWetSince,
+    this.fillMinutesPerPercent,
   });
 
   final int     waterLevelPercent;
@@ -92,6 +94,13 @@ class DeviceStatusModel {
   final List<double> baselineAmpsPhases;
   /// Good runs learned into the baseline (0–5). Health is 'unknown' below 3.
   final int       baselineRunsLearned;
+  /// Hub fw 2.7.0+: when water reached the tank inlet in the current run (the
+  /// inlet went dry → wet while the motor runs with valid node data). null when
+  /// the motor is off, the inlet is dry, the node data is not valid, or the hub is older.
+  final DateTime? inletWetSince;
+  /// Hub fw 2.7.0+: learned fill speed in minutes per level %. null until the
+  /// hub has timed one whole float step (and on older hubs).
+  final double?   fillMinutesPerPercent;
 
   /// Number of the lowest float the level settings need that has never been seen
   /// wet, or null when all needed floats have been seen (or the hub is too old).
@@ -154,8 +163,10 @@ class DeviceStatusModel {
 
   factory DeviceStatusModel.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> doc,
-  ) {
-    final d = doc.data() ?? {};
+  ) => DeviceStatusModel.fromMap(doc.data() ?? {});
+
+  /// Parses a status/current map (fields missing on older hubs → defaults / null).
+  factory DeviceStatusModel.fromMap(Map<String, dynamic> d) {
     return DeviceStatusModel(
       waterLevelPercent:    (d['waterLevelPercent']    as num?)?.toInt() ?? 0,
       levelValidity:        d['levelValidity']          as String? ?? 'unknown',
@@ -197,6 +208,9 @@ class DeviceStatusModel {
       baselineAmpsPhases:   ((d['baselineAmpsPhases'] as List?) ?? const [])
           .map((e) => (e as num).toDouble()).toList(),
       baselineRunsLearned:  (d['baselineRunsLearned']   as num?)?.toInt() ?? 0,
+      inletWetSince:        (d['inletWetSince'] is Timestamp)
+          ? (d['inletWetSince'] as Timestamp).toDate() : null,
+      fillMinutesPerPercent: (d['fillMinutesPerPercent'] as num?)?.toDouble(),
     );
   }
 }

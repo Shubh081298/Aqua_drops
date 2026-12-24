@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════
 #pragma once
 
-#define FW_VERSION         "2.6.3"
+#define FW_VERSION         "2.7.0"
 
 // ── Firebase (FB_API_KEY + FB_HUB_PASS live in git-ignored secrets.h) ──
 #define FB_PROJECT_ID      "water-level-moinitoring"   // typo is in the real project name
@@ -29,6 +29,10 @@
 #define RESET_BTN_PIN      0     // BOOT button: hold 10 s = forget Wi-Fi
 #define MOTOR_BTN_PIN      16    // local motor push button to GND (INPUT_PULLUP). Hold 3 s = ON/OFF.
                                  //   ⚠ GPIO16 is free on ESP32-WROOM-32 only (WROVER uses it for PSRAM).
+#define LORA_LED_PIN       17    // LoRa activity LED (2.7.0), HIGH = on, series resistor to GND.
+                                 //   50 ms flash per accepted node DATA packet; flashes while the
+                                 //   motor runs. -1 = none. ⚠ Free on WROOM-32 only (WROVER: PSRAM).
+                                 //   Power LED + relay LED are hardwired on the PCB (no GPIO).
 
 // Current transformers — ADC1 pins only (ADC2 does not work while Wi-Fi is on)
 #define CT1_PIN            34    // phase L1 (also the only CT for 1-phase)
@@ -106,6 +110,8 @@
 // Inlet no-water rule: config inletWaitSeconds (set per site in the app, 0 = off).
 // Motor running and the inlet probe dry that long → fault "dry run" (owner clears).
 #define INLET_WAIT_MIN_S      10
+#define INLET_WET_GAP_MS      1000UL    // fill timer (2.7.0): a dry gap shorter than this does not reset
+                                        //   inletWetSince (same as the node's INLET_DEBOUNCE_MS)
 #define INLET_WAIT_MAX_S      1800
 #define AUTO_START_DELAY_MS   30000UL   // auto: level must stay low 30 s before start
 #define POWERUP_DELAY_MS      (3UL * 60UL * 1000UL)  // after power-on / reboot: no start for 3 min (or the
@@ -175,6 +181,8 @@
 #define PAIR_TRIES            5
 #define PAIR_RETRY_MS         1500UL
 #define WDT_TIMEOUT_S         30
+#define LORA_LED_FLASH_MS     50UL      // LoRa LED: one flash per accepted DATA packet
+#define LORA_LED_RUN_MS       1000UL    //   motor running: one 50 ms flash every second as well
 
 // ── OTA update (ota.ino) ──
 #define OTA_RELEASE_DOC       "firmware/latest"   // written by scripts/publish_firmware.js

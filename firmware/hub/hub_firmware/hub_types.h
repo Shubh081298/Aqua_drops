@@ -107,6 +107,13 @@ struct HubState {
   float    dryBaseline  = 0;
   unsigned long dryLowSince = 0;
   unsigned long inletDrySince = 0;  // inlet rule: running and no water at the inlet since
+  // fill timer (2.7.0). Observe only: never switches the relay.
+  unsigned long inletWetSince = 0;  // inlet went dry → wet while the motor runs with valid node data
+                                    //   (status inletWetSince). 0 = not wet / not timing
+  unsigned long inletGapSince = 0;  // inlet dry since (while inletWetSince is set)
+  unsigned long inletFirstWet = 0;  // first time water reached the inlet in this run (motor log)
+  bool     inletPrevWet = false;    // last inletFlowDetected value seen by the fill timer
+  unsigned long loraFlashAt = 0;    // LoRa LED: last accepted DATA packet (0 = none yet)
   unsigned long relayOffAmpsSince = 0;   // current seen with the relay OFF since
   double   baseSum      = 0;        // dry-run baseline: running sum over the learn window
   uint32_t baseN        = 0;
@@ -180,6 +187,7 @@ struct HubEvent {
   float    runAvg, runPeak;         // motor log: settled run average / peak (0 = run too short)
   int16_t  nodeRssi;  float nodeSnr;  // history (2.6.2): node signal when recorded
   bool     nodeHeard;                 //   false → nodeRssi/nodeSnr written as null
+  int32_t  waterArrivalS, fillS;      // motor log (2.7.0): start → inlet wet, inlet wet → end. -1 = never wet
   bool     inlet;
   uint8_t  motorSt;
   char     validity[8];
@@ -201,6 +209,7 @@ struct __attribute__((packed)) EvRec {
   float    amps;
   float    runAvg, runPeak;  // 2.6.0 (record size changed → queue file recreated once)
   int16_t  nodeRssi;  float nodeSnr;  uint8_t nodeHeard;   // 2.6.2 (size changed again)
+  int32_t  waterArrivalS, fillS;                            // 2.7.0 (size changed again)
   uint8_t  inlet, motorSt;
   char     validity[8];
   char     text[72];

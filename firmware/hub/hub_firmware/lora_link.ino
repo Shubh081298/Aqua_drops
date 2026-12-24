@@ -115,6 +115,7 @@ void loraPoll() {
   } else if (type == PKT_DATA && n == PKT_LEN_DATA) {
     if (gs.nodePaired && id == gs.nodeId && pktGet32(b + 5) == g_hubId) {
       applyNodeData(b[10], b[11], now);           // control.ino
+      gs.loraFlashAt = now | 1;                    // LoRa LED: 50 ms flash (uiTick). Good frames only
       if (rssi != gs.nodeRssi) gs.nodeRssi = rssi;
       gs.nodeSnr = snr;
       if (g_link.active && id == g_link.nodeId) linkTestPacket(now, rssi, snr, ferr / 1000.0f, true);

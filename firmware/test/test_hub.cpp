@@ -1034,6 +1034,109 @@ TEST(t70_node_offline_beep_setting) {             // 2.6.3 config buzzerNodeOffl
 }
 
 // ═══════════════════════════════════════════════════════════════════
+//  2.7.0 — FILL TIMER (status inletWetSince, motor log waterArrival/fill) + LORA LED
+// ═══════════════════════════════════════════════════════════════════
+static void startManualRun() {
+  setManual(); settle();
+  CHECK(cmdStart("app").isEmpty(), "manual start accepted");
+  runUntil([] { return gs.motor == M_RUNNING; }, 15000);
+}
+
+TEST(t71_fill_timer_starts_when_water_arrives) {
+  fresh(); P.oht = 10; startManualRun();
+  CHECK(gs.inletWetSince == 0, "no water yet → inletWetSince not set");
+  unsigned long run0 = gs.motorStartedAt;
+  long t = runUntil([] { return gs.inletWetSince != 0; }, 60000);
+  CHECK(t > 0 && (gs.inlet1 || gs.inlet2), "inlet wet → inletWetSince set");
+  CHECK(gs.inletWetSince - run0 >= P.inletDelayMs && gs.inletWetSince - run0 <= P.inletDelayMs + P.nodePeriod + 50,
+        "set when the node reports the inlet wet (pipe 8 s + up to one node period)");
+  unsigned long wetAt = gs.inletWetSince;
+  runUntil([] { return gs.motor == M_STOPPING; }, 3 * 3600000UL);
+  const HubEvent* L = lastMotorLog();
+  CHECK(L && !strcmp(L->text, "tank_full"), "run ends tank_full");
+  if (L) {
+    long dur = (long)((L->ms - L->ms2) / 1000UL);
+    CHECK(L->waterArrivalS == (int32_t)((wetAt - run0) / 1000UL), "waterArrivalSeconds = start → inlet wet");
+    CHECK(std::abs(L->waterArrivalS + L->fillS - dur) <= 1, "waterArrivalSeconds + fillSeconds = durationSeconds");
+  }
+  run(100);
+  CHECK(gs.inletWetSince == 0 && gs.inletFirstWet == 0, "motor stopped → inletWetSince cleared");
+}
+
+TEST(t72_fill_timer_short_dry_gap_ignored) {
+  fresh(); P.oht = 10; startManualRun();
+  runUntil([] { return gs.inletWetSince != 0; }, 60000);
+  unsigned long wetAt = gs.inletWetSince, first = gs.inletFirstWet;
+  // (the real node sends at once when the inlet changes → feedNode right after the gap)
+  gs.simInlet = 0; run(900); gs.simInlet = -1; feedNode(g_fakeMs); run(200);   // 0.9 s dry
+  CHECK(gs.inletWetSince == wetAt, "dry gap < 1 s → inletWetSince kept");
+  gs.simInlet = 0; run(1100);                                 // 1.1 s dry
+  CHECK(gs.inletWetSince == 0, "dry ≥ 1 s → inletWetSince cleared");
+  gs.simInlet = -1; feedNode(g_fakeMs); run(50);
+  CHECK(gs.inletWetSince > wetAt, "wet again → new inletWetSince");
+  CHECK(gs.inletFirstWet == first, "motor log keeps the first arrival");
+  CHECK(gs.motor == M_RUNNING, "fill timer never stops the motor");
+}
+
+TEST(t73_fill_timer_cleared_when_node_data_not_valid) {
+  fresh(); P.oht = 10; startManualRun();
+  runUntil([] { return gs.inletWetSince != 0; }, 60000);
+  P.nodeAlive = false;
+  long t = runUntil([] { return gs.inletWetSince == 0; }, 90000);
+  CHECK(t > 0 && strcmp(gs.validity, "valid") != 0, "node data stale → inletWetSince cleared");
+  CHECK(motorOn(), "motor itself still follows the existing 2 min rule");
+}
+
+TEST(t74_fill_timer_cleared_on_fault_and_logged) {
+  fresh(); P.oht = 10; startManualRun();
+  runUntil([] { return gs.inletWetSince != 0; }, 60000);
+  run(30000);
+  P.trips = true;                                             // starter overload opens
+  runUntil([] { return gs.motor == M_FAULT; }, 20000);
+  const HubEvent* L = lastMotorLog();
+  CHECK(L && !strncmp(L->text, "fault", 5) && L->waterArrivalS >= 0 && L->fillS > 0,
+        "fault run still logs waterArrival + fill");
+  run(50);
+  CHECK(gs.inletWetSince == 0, "fault → inletWetSince cleared");
+}
+
+TEST(t75_never_wet_logs_null) {
+  fresh(); P.oht = 10; P.sourceDry = true; P.dryA = 5.9f; startManualRun();
+  run(60000);
+  CHECK(gs.inletWetSince == 0, "no water → never set");
+  stopMotor("app");
+  const HubEvent* L = lastMotorLog();
+  CHECK(L && L->waterArrivalS == -1 && L->fillS == -1, "never wet → both null in the motor log");
+}
+
+TEST(t76_inlet_wet_before_start_not_timed) {     // spec: only a false → true change starts it
+  fresh(); P.oht = 10; gs.simInlet = 1; setManual(); settle();
+  cmdStart("app");
+  run(30000);
+  CHECK(gs.inletWetSince == 0, "inlet already wet at start → no change seen → not set");
+}
+
+TEST(t77_lora_led) {
+  fresh(); P.oht = 50; settle();
+  run(2000);
+  CHECK(g_pinOut[LORA_LED_PIN] == LOW, "idle, no packet → LED off");
+  gs.loraFlashAt = g_fakeMs | 1;                              // what lora_link does on a good DATA
+  run(20);
+  CHECK(g_pinOut[LORA_LED_PIN] == HIGH, "accepted DATA → LED on");
+  run(60);
+  CHECK(g_pinOut[LORA_LED_PIN] == LOW, "off again after 50 ms");
+  setManual(); cmdStart("app");
+  int highTicks = 0, edges = 0, prev = LOW;
+  for (int i = 0; i < 300; i++) {                             // 3 s
+    run(10);
+    if (g_pinOut[LORA_LED_PIN] == HIGH) highTicks++;
+    if (g_pinOut[LORA_LED_PIN] == HIGH && prev == LOW) edges++;
+    prev = g_pinOut[LORA_LED_PIN];
+  }
+  CHECK(edges >= 3 && highTicks <= 3 * 6, "motor running → one 50 ms flash per second");
+}
+
+// ═══════════════════════════════════════════════════════════════════
 int main(int argc, char** argv) {
   g_verbose = argc > 1 && strcmp(argv[1], "-v") == 0;
   const char* only = (argc > 1 && argv[argc - 1][0] == 't') ? argv[argc - 1] : nullptr;
