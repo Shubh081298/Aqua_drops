@@ -804,12 +804,11 @@ void uiTick(unsigned long now) {
     buzz(BZ_NODE_OFFLINE);
   }
 
-  // ── LoRa LED (2.7.0): 50 ms flash per accepted DATA packet, plus one every second while
-  //    the motor runs. Non-blocking (compares millis()). ──
+  // ── LoRa LED (2.7.0): 50 ms flash per accepted DATA packet (good checksum, this hub's ID,
+  //    paired node), nothing else. Non-blocking (compares millis()). ──
   if (LORA_LED_PIN >= 0) {
     bool pkt = gs.loraFlashAt && now - gs.loraFlashAt < LORA_LED_FLASH_MS;
-    bool run = motorOn() && (now % LORA_LED_RUN_MS) < LORA_LED_FLASH_MS;
-    digitalWrite(LORA_LED_PIN, (pkt || run) ? HIGH : LOW);
+    digitalWrite(LORA_LED_PIN, pkt ? HIGH : LOW);
   }
 
   // ── LED: off=booting, slow=setup, fast=connecting, solid=online, double=fault ──

@@ -11,7 +11,7 @@ Source of truth for values is `firmware/hub/hub_firmware/hub_config.h`.
 | Board | ESP32 DevKit / ESP32-WROOM-32 (not WROVER: GPIO16 + GPIO17 used) |
 | Arduino core | esp32 3.3.8 |
 | Partition scheme | **Minimal SPIFFS (1.9MB APP with OTA)**, required for OTA |
-| Firmware size | 2.7.0: 1,283,663 B = 65 % of the 1,966,080 B app slot (2.6.x: 1,260,615 B) |
+| Firmware size | 2.7.0: 1,283,627 B = 65 % of the 1,966,080 B app slot (2.6.x: 1,260,615 B) |
 | Firebase project | `water-level-moinitoring` (typo is real) |
 | Hub account | `hub@aquadrops.com` (password in git-ignored `secrets.h`) |
 
@@ -38,7 +38,7 @@ Source of truth for values is `firmware/hub/hub_firmware/hub_config.h`.
 | 15 | 25 | UG float 1 (bottom) | Dry = UG tank empty |
 | 16 | 13 | UG float 2 (middle) | |
 | 17 | 4 | UG float 3 (top) | Wet = UG tank full |
-| 18 | 17 | LoRa LED (2.7.0) | HIGH = on, series resistor (330 Ω–1 kΩ) to GND. LOW at boot. 50 ms flash per accepted node DATA packet (good checksum, this hub's ID, paired node); bad frames do not flash. While the motor runs (requested/running) also one 50 ms flash per second. Non-blocking (`uiTick`). Free on WROOM-32 only (WROVER uses GPIO16/17 for PSRAM) |
+| 18 | 17 | LoRa LED (2.7.0) | HIGH = on, series resistor (330 Ω–1 kΩ) to GND. LOW at boot. 50 ms flash per accepted node DATA packet (good checksum, this hub's ID, paired node); bad frames do not flash. No other pattern (no motor-run heartbeat). Non-blocking (`uiTick`). Free on WROOM-32 only (WROVER uses GPIO16/17 for PSRAM) |
 | — | — | Power LED, relay LED | Hardwired on the PCB, no firmware |
 
 **LoRa module:** CentIoT RFM95W-868S2 (SX1276), powered from 3.3 V. Antenna must be connected before power-on.
@@ -221,7 +221,7 @@ STATUS (incl. "Floats: highest seen wet N/4", "Health: …"), HELP, SCAN, PAIR, 
 
 ## 11. PC logic tests (`firmware/test`)
 
-2.7.0: 257 hub checks, 3076 node checks, all pass (t71–t77: fill timer set / short gap ignored / cleared on stale data, fault and stop / motor log fields / never wet → null / already wet at start / LoRa LED). 2.6.1: 187 hub checks (t61 = UG only for the UG tank source). `bash firmware/test/run_tests.sh` builds the **real** `control.ino`, `ug_tank.ino`, `motor_button.ino` and the node's `float_logic.h` on the PC (LLVM MinGW clang++, Arduino stand-ins in `stub/`) and runs them against a plant model (motor current, overhead tank, UG tank, node). 61 hub scenarios (UG on/off, every protection, power cuts, flicker, stuck contactor, bad settings, commands, button, 24 h day) + node decoding of all 256 float patterns. `-v <test>` prints the hub's Serial log. fw 2.6.0 / node 1.2.0: all pass (181 hub checks incl. motor health t54–t60, 3076 node checks); the 2.5.0 scenarios on 2.4.0 fail 20.
+2.7.0: 259 hub checks, 3076 node checks, all pass (t71–t77: fill timer set / short gap ignored / cleared on stale data, fault and stop / motor log fields / never wet → null / already wet at start / LoRa LED packet-only). 2.6.1: 187 hub checks (t61 = UG only for the UG tank source). `bash firmware/test/run_tests.sh` builds the **real** `control.ino`, `ug_tank.ino`, `motor_button.ino` and the node's `float_logic.h` on the PC (LLVM MinGW clang++, Arduino stand-ins in `stub/`) and runs them against a plant model (motor current, overhead tank, UG tank, node). 61 hub scenarios (UG on/off, every protection, power cuts, flicker, stuck contactor, bad settings, commands, button, 24 h day) + node decoding of all 256 float patterns. `-v <test>` prints the hub's Serial log. fw 2.6.0 / node 1.2.0: all pass (181 hub checks incl. motor health t54–t60, 3076 node checks); the 2.5.0 scenarios on 2.4.0 fail 20.
 The tests prove the decisions, not the hardware.
 
 ## 12. Not yet verified on hardware

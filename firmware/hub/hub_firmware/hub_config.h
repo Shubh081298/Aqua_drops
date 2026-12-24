@@ -30,8 +30,8 @@
 #define MOTOR_BTN_PIN      16    // local motor push button to GND (INPUT_PULLUP). Hold 3 s = ON/OFF.
                                  //   ⚠ GPIO16 is free on ESP32-WROOM-32 only (WROVER uses it for PSRAM).
 #define LORA_LED_PIN       17    // LoRa activity LED (2.7.0), HIGH = on, series resistor to GND.
-                                 //   50 ms flash per accepted node DATA packet; flashes while the
-                                 //   motor runs. -1 = none. ⚠ Free on WROOM-32 only (WROVER: PSRAM).
+                                 //   50 ms flash per accepted node DATA packet only (no other
+                                 //   pattern). -1 = none. ⚠ Free on WROOM-32 only (WROVER: PSRAM).
                                  //   Power LED + relay LED are hardwired on the PCB (no GPIO).
 
 // Current transformers — ADC1 pins only (ADC2 does not work while Wi-Fi is on)
@@ -182,7 +182,6 @@
 #define PAIR_RETRY_MS         1500UL
 #define WDT_TIMEOUT_S         30
 #define LORA_LED_FLASH_MS     50UL      // LoRa LED: one flash per accepted DATA packet
-#define LORA_LED_RUN_MS       1000UL    //   motor running: one 50 ms flash every second as well
 
 // ── OTA update (ota.ino) ──
 #define OTA_RELEASE_DOC       "firmware/latest"   // written by scripts/publish_firmware.js

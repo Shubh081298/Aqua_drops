@@ -1126,14 +1126,14 @@ TEST(t77_lora_led) {
   run(60);
   CHECK(g_pinOut[LORA_LED_PIN] == LOW, "off again after 50 ms");
   setManual(); cmdStart("app");
-  int highTicks = 0, edges = 0, prev = LOW;
-  for (int i = 0; i < 300; i++) {                             // 3 s
-    run(10);
-    if (g_pinOut[LORA_LED_PIN] == HIGH) highTicks++;
-    if (g_pinOut[LORA_LED_PIN] == HIGH && prev == LOW) edges++;
-    prev = g_pinOut[LORA_LED_PIN];
-  }
-  CHECK(edges >= 3 && highTicks <= 3 * 6, "motor running → one 50 ms flash per second");
+  runUntil([] { return gs.motor == M_RUNNING; }, 15000);
+  int highTicks = 0;
+  for (int i = 0; i < 300; i++) { run(10); if (g_pinOut[LORA_LED_PIN] == HIGH) highTicks++; }   // 3 s
+  CHECK(highTicks == 0, "motor running, no packet → LED stays off (packet-only)");
+  gs.loraFlashAt = g_fakeMs | 1; run(20);
+  CHECK(g_pinOut[LORA_LED_PIN] == HIGH, "packet while running → flash");
+  run(60);
+  CHECK(g_pinOut[LORA_LED_PIN] == LOW, "off again after 50 ms");
 }
 
 // ═══════════════════════════════════════════════════════════════════
